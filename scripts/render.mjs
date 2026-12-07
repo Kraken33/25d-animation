@@ -59,7 +59,7 @@ try {
     codec: "h264",
     crf: 16,
     scale,
-    concurrency: 4,
+    concurrency: 3,
     frameRange,
     outputLocation: rawVideo,
     inputProps,

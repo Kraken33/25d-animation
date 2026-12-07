@@ -104,8 +104,15 @@ export const PostStack: React.FC<PostStackProps> = ({
     const tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
     const gradeEffect = new GradeEffect(GRADES.day, 0);
 
-    const finalPass = new EffectPass(camera, bloom, tone, gradeEffect);
-    composer.addPass(finalPass);
+    // CRITICAL: Keep GradeEffect in its OWN EffectPass AFTER bloom+tone!
+    // GradeEffect samples `inputBuffer` for radial chromatic aberration (R/B channels).
+    // Merging it into the same EffectPass as Bloom+Tone caused R/B to read pre-bloom/pre-tonemap
+    // pixels while G kept post-bloom/post-tonemap values — turning every warm bulb halo neon green!
+    const bloomTonePass = new EffectPass(camera, bloom, tone);
+    composer.addPass(bloomTonePass);
+
+    const gradePass = new EffectPass(camera, gradeEffect);
+    composer.addPass(gradePass);
 
     if (smaa) {
       const smaaEffect = new SMAAEffect({ preset: SMAAPreset.HIGH });

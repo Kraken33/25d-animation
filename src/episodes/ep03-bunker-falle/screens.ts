@@ -1,5 +1,14 @@
 import * as THREE from "three";
 import timelineData from "../../../episodes/ep03-bunker-falle/voice/timeline.json";
+import {
+  createPainterlyBunkerBlocks,
+  createPainterlyGround,
+  createPainterlySoilStrata,
+  createPainterlyTexture,
+  createPainterlyWood,
+  createSeededRng,
+  paintPaperGrain,
+} from "../../engine/diorama";
 
 export const B3 = timelineData;
 
@@ -28,6 +37,10 @@ export type Ep03TexturePack = {
   hazardStripe: THREE.CanvasTexture;
   woodClapboard: THREE.CanvasTexture;
   fenceWood: THREE.CanvasTexture;
+  deskWood: THREE.CanvasTexture;
+  grassDay: THREE.CanvasTexture;
+  grassNight: THREE.CanvasTexture;
+  paintedMetal: THREE.CanvasTexture;
   soilStrata: THREE.CanvasTexture;
   yardDirt: THREE.CanvasTexture;
   dispose: () => void;
@@ -255,24 +268,32 @@ export function createEp03Textures(): Ep03TexturePack {
   const deskMonitor = makeCanvas(512, 512);
   paintDeskMonitorHud(deskMonitor, { dayText: "TAG 03 16:14:24", t: 0 });
 
-  // 1. Food shelf sign: VORRAT · 60 TAGE
+  // 1. Food shelf sign: VORRAT · 60 TAGE (weathered painterly enamel)
   const fs = makeCanvas(768, 180);
-  fs.ctx.fillStyle = "#d9a226";
+  const fsG = fs.ctx.createLinearGradient(0, 0, 0, 180);
+  fsG.addColorStop(0, "#e3b034");
+  fsG.addColorStop(1, "#c48c1e");
+  fs.ctx.fillStyle = fsG;
   fs.ctx.fillRect(0, 0, 768, 180);
-  fs.ctx.strokeStyle = "#1b1412";
+  paintPaperGrain(fs.ctx, 768, 180, createSeededRng(101), 0.045, false);
+  fs.ctx.strokeStyle = "#1b1418";
   fs.ctx.lineWidth = 14;
   fs.ctx.strokeRect(8, 8, 752, 164);
-  fs.ctx.fillStyle = "#1b1412";
+  fs.ctx.fillStyle = "#1b1418";
   fs.ctx.textAlign = "center";
   fs.ctx.textBaseline = "middle";
   fs.ctx.font = `900 72px "Arial Black", system-ui, sans-serif`;
   fs.ctx.fillText("VORRAT · 60 TAGE", 384, 94);
   fs.tex.needsUpdate = true;
 
-  // 2. Water shelf sign: WASSER · 400 L
+  // 2. Water shelf sign: WASSER · 400 L (weathered painterly enamel)
   const ws = makeCanvas(768, 180);
-  ws.ctx.fillStyle = "#d8e6f2";
+  const wsG = ws.ctx.createLinearGradient(0, 0, 0, 180);
+  wsG.addColorStop(0, "#e2edf7");
+  wsG.addColorStop(1, "#c4d6e6");
+  ws.ctx.fillStyle = wsG;
   ws.ctx.fillRect(0, 0, 768, 180);
+  paintPaperGrain(ws.ctx, 768, 180, createSeededRng(102), 0.042, false);
   ws.ctx.strokeStyle = "#182c45";
   ws.ctx.lineWidth = 14;
   ws.ctx.strokeRect(8, 8, 752, 164);
@@ -342,48 +363,17 @@ export function createEp03Textures(): Ep03TexturePack {
   fl.ctx.fillText("FILTER", 192, 84);
   fl.tex.needsUpdate = true;
 
-  // 6. Stylized inked concrete bunker masonry block wall (neutral cool slate-concrete so lights color it cleanly!)
-  const bb = makeCanvas(512, 512);
-  bb.ctx.fillStyle = "#767d85";
-  bb.ctx.fillRect(0, 0, 512, 512);
-  const rows = 8;
-  const rh = 512 / rows;
-  for (let r = 0; r < rows; r++) {
-    const y = r * rh;
-    const cols = 4;
-    const cw = 512 / cols;
-    const off = (r % 2) * (cw * 0.5);
-    for (let c = -1; c <= cols; c++) {
-      const x = c * cw + off;
-      const shade = ((r * 31 + c * 17) % 16) - 8;
-      bb.ctx.fillStyle = `rgb(${120 + shade}, ${126 + shade}, ${134 + shade})`;
-      bb.ctx.fillRect(x + 3, y + 3, cw - 6, rh - 6);
-      // Soft top bevel highlight + bottom shadow bevel for 3D block depth
-      bb.ctx.fillStyle = "rgba(255,255,255,0.09)";
-      bb.ctx.fillRect(x + 4, y + 4, cw - 8, 5);
-      bb.ctx.fillStyle = "rgba(10,14,20,0.18)";
-      bb.ctx.fillRect(x + 4, y + rh - 8, cw - 8, 5);
-      bb.ctx.strokeStyle = "rgba(18, 22, 28, 0.72)";
-      bb.ctx.lineWidth = 4.5;
-      bb.ctx.strokeRect(x + 1, y + 1, cw - 2, rh - 2);
-    }
-  }
-  // Subtle concrete grain speckles
-  for (let i = 0; i < 650; i++) {
-    const x = (i * 97) % 512;
-    const y = (i * 53) % 512;
-    bb.ctx.fillStyle = i % 2 === 0 ? "rgba(0,0,0,0.07)" : "rgba(255,255,255,0.04)";
-    bb.ctx.fillRect(x, y, 4, 4);
-  }
-  bb.tex.wrapS = bb.tex.wrapT = THREE.RepeatWrapping;
-  bb.tex.repeat.set(3, 2);
-  bb.tex.needsUpdate = true;
+  // 6. Hand-painted gouache concrete bunker masonry block wall (zero diagonal pixel artifacts!)
+  const bunkerBlock = createPainterlyBunkerBlocks({ seed: 301, repeatX: 3, repeatY: 2 });
 
-  // 7. Bold yellow-black industrial diagonal hazard stripes (hatch frame)
+  // 7. Bold yellow-black industrial diagonal hazard stripes (with subtle gouache wear)
   const hz = makeCanvas(512, 512);
-  hz.ctx.fillStyle = "#e0a522";
+  const hzG = hz.ctx.createLinearGradient(0, 0, 0, 512);
+  hzG.addColorStop(0, "#e6ae2c");
+  hzG.addColorStop(1, "#c98f1a");
+  hz.ctx.fillStyle = hzG;
   hz.ctx.fillRect(0, 0, 512, 512);
-  hz.ctx.fillStyle = "#19151c";
+  hz.ctx.fillStyle = "#1b1622";
   const sw = 64;
   for (let i = -512; i < 1024; i += sw * 2) {
     hz.ctx.beginPath();
@@ -394,94 +384,110 @@ export function createEp03Textures(): Ep03TexturePack {
     hz.ctx.closePath();
     hz.ctx.fill();
   }
+  paintPaperGrain(hz.ctx, 512, 512, createSeededRng(302), 0.04, true);
   hz.tex.wrapS = hz.tex.wrapT = THREE.RepeatWrapping;
   hz.tex.repeat.set(2, 1);
   hz.tex.needsUpdate = true;
 
-  // 8. Suburban wooden clapboard house siding (for Shots #02 & #04!)
-  const wc = makeCanvas(512, 512);
-  wc.ctx.fillStyle = "#b59674";
-  wc.ctx.fillRect(0, 0, 512, 512);
-  for (let y = 0; y < 512; y += 42) {
-    const d = ((y * 7) % 14) - 7;
-    wc.ctx.fillStyle = `rgb(${182 + d}, ${150 + d}, ${116 + d})`;
-    wc.ctx.fillRect(0, y, 512, 38);
-    wc.ctx.fillStyle = "rgba(38, 22, 12, 0.42)";
-    wc.ctx.fillRect(0, y + 36, 512, 6);
-    wc.ctx.fillStyle = "rgba(255, 244, 220, 0.16)";
-    wc.ctx.fillRect(0, y + 2, 512, 4);
-  }
-  wc.tex.wrapS = wc.tex.wrapT = THREE.RepeatWrapping;
-  wc.tex.repeat.set(2, 2);
-  wc.tex.needsUpdate = true;
+  // 8. Painterly suburban wooden clapboard house siding (gouache grain + warm/cool tonal drift)
+  const woodClapboard = createPainterlyWood({
+    orientation: "horizontal",
+    planks: 12,
+    baseTop: "#c4a37d",
+    baseBottom: "#a38361",
+    warmBlotch: "#e0c49d",
+    coolBlotch: "#6a5552",
+    grooveAlpha: 0.50,
+    seed: 303,
+    repeatX: 2,
+    repeatY: 2,
+  });
 
-  // 9. Vertical garden fence wooden planks
-  const fw = makeCanvas(512, 512);
-  fw.ctx.fillStyle = "#967452";
-  fw.ctx.fillRect(0, 0, 512, 512);
-  const planks = 8;
-  const pw = 512 / planks;
-  for (let i = 0; i < planks; i++) {
-    const x = i * pw;
-    const d = ((i * 23) % 18) - 9;
-    fw.ctx.fillStyle = `rgb(${152 + d}, ${118 + d}, ${84 + d})`;
-    fw.ctx.fillRect(x + 3, 0, pw - 6, 512);
-    fw.ctx.fillStyle = "rgba(28, 16, 10, 0.72)";
-    fw.ctx.fillRect(x, 0, 4, 512);
-  }
-  fw.tex.wrapS = fw.tex.wrapT = THREE.RepeatWrapping;
-  fw.tex.repeat.set(3, 1);
-  fw.tex.needsUpdate = true;
+  // 9. Painterly single-board vertical fence wood (each 3D picket gets rich natural grain without squished repeats!)
+  const fenceWood = createPainterlyWood({
+    orientation: "vertical",
+    planks: 1,
+    baseTop: "#ab8660",
+    baseBottom: "#846244",
+    warmBlotch: "#cca47a",
+    coolBlotch: "#4f3a36",
+    grooveAlpha: 0.35,
+    seed: 304,
+    repeatX: 1,
+    repeatY: 1,
+  });
 
-  // 10. Subterranean cross-section earth/soil strata texture (Shots #16a, #29c, #37)
-  const ss = makeCanvas(512, 512);
-  ss.ctx.fillStyle = "#262321";
-  ss.ctx.fillRect(0, 0, 512, 512);
-  const bands = [
-    { y: 0, h: 42, col: "#1e2e24" },
-    { y: 42, h: 110, col: "#362c25" },
-    { y: 152, h: 150, col: "#2a231e" },
-    { y: 302, h: 210, col: "#1f1b18" },
-  ];
-  for (const b of bands) {
-    ss.ctx.fillStyle = b.col;
-    ss.ctx.fillRect(0, b.y, 512, b.h);
-  }
-  for (let i = 0; i < 420; i++) {
-    const x = (i * 83) % 512;
-    const y = 36 + ((i * 67) % 470);
-    const r = 3 + (i % 7);
-    ss.ctx.fillStyle = i % 3 === 0 ? "rgba(95, 86, 78, 0.45)" : "rgba(12, 10, 10, 0.55)";
-    ss.ctx.beginPath();
-    ss.ctx.ellipse(x, y, r * 1.4, r, (i % 5) * 0.4, 0, Math.PI * 2);
-    ss.ctx.fill();
-  }
-  ss.tex.wrapS = ss.tex.wrapT = THREE.RepeatWrapping;
-  ss.tex.repeat.set(2, 1);
-  ss.tex.needsUpdate = true;
+  // 9b. Rich warm gouache timber for bunker desk
+  const deskWood = createPainterlyWood({
+    orientation: "horizontal",
+    planks: 3,
+    baseTop: "#8a6240",
+    baseBottom: "#61432c",
+    warmBlotch: "#b08256",
+    coolBlotch: "#3d2624",
+    grooveAlpha: 0.28,
+    seed: 305,
+    repeatX: 1,
+    repeatY: 1,
+  });
 
-  // 11. Clean dusty olive-grey CCTV yard soil texture (puddles are placed as real 3D world-space meshes!)
-  const yd = makeCanvas(512, 512);
-  yd.ctx.fillStyle = "#626a58";
-  yd.ctx.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 1600; i++) {
-    const x = (i * 97) % 512;
-    const y = (i * 59) % 512;
-    yd.ctx.fillStyle = i % 2 === 0 ? "rgba(255,255,240,0.055)" : "rgba(18,22,16,0.095)";
-    yd.ctx.fillRect(x, y, 4 + (i % 4), 4 + (i % 3));
-  }
-  // Subtle organic tonal blotches (no repeating hard ovals)
-  for (let i = 0; i < 24; i++) {
-    const x = (i * 137) % 512;
-    const y = (i * 89) % 512;
-    yd.ctx.fillStyle = i % 2 === 0 ? "rgba(38, 44, 34, 0.14)" : "rgba(125, 134, 112, 0.10)";
-    yd.ctx.beginPath();
-    yd.ctx.ellipse(x, y, 36 + (i % 25), 22 + (i % 16), (i % 5) * 0.4, 0, Math.PI * 2);
-    yd.ctx.fill();
-  }
-  yd.tex.wrapS = yd.tex.wrapT = THREE.RepeatWrapping;
-  yd.tex.repeat.set(3, 3);
-  yd.tex.needsUpdate = true;
+  // 9c. Painterly sunlit & cobalt-night grass lawns
+  const grassDay = createPainterlyGround({
+    topColor: "#6d9c54",
+    midColor: "#5c8847",
+    bottomColor: "#48703d",
+    warmBlotch: "#9bc268",
+    coolBlotch: "#325846",
+    tufts: true,
+    seed: 306,
+    repeatX: 4,
+    repeatY: 4,
+  });
+  const grassNight = createPainterlyGround({
+    topColor: "#2d486b",
+    midColor: "#223857",
+    bottomColor: "#172742",
+    warmBlotch: "#40638f",
+    coolBlotch: "#121b38",
+    tufts: true,
+    seed: 307,
+    repeatX: 4,
+    repeatY: 4,
+  });
+
+  // 9d. Neutral gouache-brushed metal/plastic surface (multiplies cleanly with any material color!)
+  const paintedMetal = createPainterlyTexture({
+    width: 512,
+    height: 512,
+    seed: 308,
+    topColor: "#eceef2",
+    midColor: "#dedfe6",
+    bottomColor: "#c8cbd6",
+    warmBlotch: "#fff8eb",
+    coolBlotch: "#9fa4ba",
+    blotchCount: 44,
+    blotchAlpha: 0.16,
+    strokeStretch: 1.6,
+    paperGrain: 0.042,
+    repeatX: 1,
+    repeatY: 1,
+  });
+
+  // 10. Painterly subterranean cross-section earth/soil strata
+  const soilStrata = createPainterlySoilStrata(309);
+
+  // 11. Painterly dusty olive-grey CCTV yard earth (zero pixel-grid noise!)
+  const yardDirt = createPainterlyGround({
+    topColor: "#6e7762",
+    midColor: "#606856",
+    bottomColor: "#4f5749",
+    warmBlotch: "#8e967a",
+    coolBlotch: "#39423a",
+    tufts: false,
+    seed: 310,
+    repeatX: 3,
+    repeatY: 3,
+  });
 
   return {
     tvScreen,
@@ -491,12 +497,16 @@ export function createEp03Textures(): Ep03TexturePack {
     canLabel: cl.tex,
     genWarning: gw.tex,
     filterSign: fl.tex,
-    bunkerBlock: bb.tex,
+    bunkerBlock,
     hazardStripe: hz.tex,
-    woodClapboard: wc.tex,
-    fenceWood: fw.tex,
-    soilStrata: ss.tex,
-    yardDirt: yd.tex,
+    woodClapboard,
+    fenceWood,
+    deskWood,
+    grassDay,
+    grassNight,
+    paintedMetal,
+    soilStrata,
+    yardDirt,
     dispose: () => {
       tvScreen.tex.dispose();
       deskMonitor.tex.dispose();
@@ -505,12 +515,16 @@ export function createEp03Textures(): Ep03TexturePack {
       cl.tex.dispose();
       gw.tex.dispose();
       fl.tex.dispose();
-      bb.tex.dispose();
+      bunkerBlock.dispose();
       hz.tex.dispose();
-      wc.tex.dispose();
-      fw.tex.dispose();
-      ss.tex.dispose();
-      yd.tex.dispose();
+      woodClapboard.dispose();
+      fenceWood.dispose();
+      deskWood.dispose();
+      grassDay.dispose();
+      grassNight.dispose();
+      paintedMetal.dispose();
+      soilStrata.dispose();
+      yardDirt.dispose();
     },
   };
 }

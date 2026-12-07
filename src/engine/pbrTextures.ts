@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createPainterlyTexture, createSeededRng, paintPaperGrain } from "./diorama";
 
 function mkTex(
   w: number,
@@ -102,55 +103,66 @@ export function createBunkerWallPBR(repeatX = 4, repeatY = 2) {
 }
 
 /**
- * Glossy-matte industrial bunker tile floor that catches dramatic orange/red/cyan light pools.
+ * Painterly gouache industrial bunker tile floor that catches dramatic orange/red/cyan light pools.
  */
 export function createBunkerFloorPBR(repeatX = 6, repeatY = 12) {
-  const map = mkTex(
-    512,
-    512,
-    (ctx, w, h) => {
-      ctx.fillStyle = "#262b33";
-      ctx.fillRect(0, 0, w, h);
+  const map = createPainterlyTexture({
+    width: 512,
+    height: 512,
+    seed: 202,
+    topColor: "#3a424d",
+    midColor: "#313844",
+    bottomColor: "#282e3a",
+    warmBlotch: "#585654",
+    coolBlotch: "#1f2538",
+    blotchCount: 42,
+    blotchAlpha: 0.16,
+    paperGrain: 0.04,
+    repeatX,
+    repeatY,
+    overlay: (ctx, w, h, rng) => {
       const n = 4;
       const cell = w / n;
       for (let r = 0; r < n; r++) {
         for (let c = 0; c < n; c++) {
-          const v = 34 + ((r * 7 + c * 13) % 10);
-          ctx.fillStyle = `rgb(${v}, ${v + 5}, ${v + 10})`;
+          const dv = Math.round((rng() - 0.5) * 14);
+          ctx.fillStyle = `rgba(${52 + dv}, ${58 + dv}, ${68 + dv}, 0.42)`;
           ctx.fillRect(c * cell + 3, r * cell + 3, cell - 6, cell - 6);
+          // Subtle warm beveled tile rim
+          ctx.fillStyle = "rgba(255, 246, 232, 0.06)";
+          ctx.fillRect(c * cell + 4, r * cell + 4, cell - 8, 3);
         }
       }
-      // Subtle diagonal scuffing
-      ctx.strokeStyle = "rgba(255,255,255,0.03)";
-      ctx.lineWidth = 2;
-      for (let i = 0; i < 40; i++) {
-        const x = (i * 73) % w;
-        const y = (i * 131) % h;
+      // Deep indigo-slate grout seams
+      ctx.strokeStyle = "rgba(18, 16, 30, 0.62)";
+      ctx.lineWidth = 4;
+      for (let i = 0; i <= n; i++) {
         ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + 28, y + 12);
+        ctx.moveTo(i * cell, 0);
+        ctx.lineTo(i * cell, h);
+        ctx.moveTo(0, i * cell);
+        ctx.lineTo(w, i * cell);
         ctx.stroke();
       }
     },
-    { repeatX, repeatY, srgb: true }
-  );
+  });
 
   const roughnessMap = mkTex(
     512,
     512,
     (ctx, w, h) => {
-      ctx.fillStyle = "#5c5c5c"; // semi-reflective tiles (~0.36) so lights spill nicely on floor!
+      const rng = createSeededRng(203);
+      ctx.fillStyle = "#686868";
       ctx.fillRect(0, 0, w, h);
       const n = 4;
       const cell = w / n;
       for (let r = 0; r < n; r++) {
         for (let c = 0; c < n; c++) {
-          const v = 78 + ((r * 11 + c * 17) % 36);
+          const v = Math.round(88 + rng() * 34);
           ctx.fillStyle = `rgb(${v},${v},${v})`;
           ctx.fillRect(c * cell + 4, r * cell + 4, cell - 8, cell - 8);
         }
       }
-      // Matte dark grout lines
       ctx.strokeStyle = "#d8d8d8";
       ctx.lineWidth = 6;
       for (let i = 0; i <= n; i++) {
@@ -161,6 +173,7 @@ export function createBunkerFloorPBR(repeatX = 6, repeatY = 12) {
         ctx.lineTo(w, i * cell);
         ctx.stroke();
       }
+      paintPaperGrain(ctx, w, h, rng, 0.03, true);
     },
     { repeatX, repeatY, srgb: false }
   );
@@ -242,14 +255,14 @@ export function createGlowSpriteTexture(
   });
 }
 
-/** Soft oval contact shadow to ground every 2D character naturally onto the 3D floor */
+/** Soft deep indigo-purple oval contact shadow to ground every 2D character naturally onto the 3D floor */
 export function createContactShadowTexture() {
   return mkTex(256, 256, (ctx, w, h) => {
     const g = ctx.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2 - 4);
-    g.addColorStop(0, "rgba(0, 0, 0, 0.88)");
-    g.addColorStop(0.38, "rgba(0, 0, 0, 0.58)");
-    g.addColorStop(0.72, "rgba(0, 0, 0, 0.18)");
-    g.addColorStop(1, "rgba(0, 0, 0, 0)");
+    g.addColorStop(0, "rgba(18, 10, 34, 0.88)");
+    g.addColorStop(0.38, "rgba(22, 13, 42, 0.56)");
+    g.addColorStop(0.72, "rgba(26, 16, 50, 0.16)");
+    g.addColorStop(1, "rgba(26, 16, 50, 0)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
   });

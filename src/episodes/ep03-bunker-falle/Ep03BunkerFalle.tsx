@@ -10,7 +10,8 @@ import {
   createBunkerFloorPBR,
   createContactShadowTexture,
   createGlowSpriteTexture,
-} from "../ep01-bunker/pbrLocal";
+} from "../../engine/pbrTextures";
+import { BeveledBox, createBeveledBoxGeometry } from "../../engine/diorama";
 import { createLiveCharCard } from "../../engine/liveChar";
 import { applyKlausWorldShader, setKlausMood } from "../../engine/klausShade";
 import { Subtitles } from "../../engine/Subtitles";
@@ -20,6 +21,7 @@ import wordsData from "../../../episodes/ep03-bunker-falle/voice/words.json";
 import { HERO_CFG, HERO_TIRED_CFG, NEIGHBOR_CFG } from "./cast";
 import { B3, createEp03Textures, paintDeskMonitorHud, paintTvAlert } from "./screens";
 import { CctvHudOverlay, type CctvHudProps } from "./CctvHudOverlay";
+import { createCrowCard } from "./crowCard";
 import { createZombieCard, ZOMBIE_VARIANTS, zombieLurchProgress } from "./zombieChar";
 
 export const EP03_FRAMES = B3.total_frames; // 2825 frames = 94.18s @ 30fps
@@ -263,43 +265,27 @@ const DUST_MOTES = Array.from({ length: 24 }, (_, i) => ({
   sp: 0.22 + (i % 4) * 0.09,
 }));
 
-/** Stylized 3D silhouette of a motionless black crow perched on the wooden fence (planted clue in #18 & hero prop in Act 3!) */
-const PerchedCrow: React.FC<{ position: [number, number, number]; scale?: number }> = ({
-  position,
-  scale = 1,
-}) => (
-  <group position={position} scale={[scale, scale, scale]}>
-    {/* Plump dark body */}
-    <mesh position={[0, 0.08, 0]} rotation={[0, 0, 0.25]} castShadow>
-      <sphereGeometry args={[0.078, 12, 10]} />
-      <meshStandardMaterial color="#111316" roughness={0.8} />
-    </mesh>
-    {/* Tail feathers angling down-left */}
-    <mesh position={[-0.085, 0.035, 0]} rotation={[0, 0, 0.72]}>
-      <boxGeometry args={[0.11, 0.032, 0.045]} />
-      <meshStandardMaterial color="#111316" roughness={0.8} />
-    </mesh>
-    {/* Head perched forward-right */}
-    <mesh position={[0.065, 0.145, 0]}>
-      <sphereGeometry args={[0.046, 10, 10]} />
-      <meshStandardMaterial color="#111316" roughness={0.8} />
-    </mesh>
-    {/* Sharp pointing beak */}
-    <mesh position={[0.12, 0.142, 0]} rotation={[0, 0, -Math.PI / 2]}>
-      <coneGeometry args={[0.018, 0.068, 8]} />
-      <meshStandardMaterial color="#1b1f24" roughness={0.6} />
-    </mesh>
-    {/* Thin perched legs */}
-    <mesh position={[-0.01, 0.015, 0.014]}>
-      <cylinderGeometry args={[0.007, 0.007, 0.06, 6]} />
-      <meshStandardMaterial color="#17191d" roughness={0.8} />
-    </mesh>
-    <mesh position={[0.02, 0.015, -0.014]}>
-      <cylinderGeometry args={[0.007, 0.007, 0.06, 6]} />
-      <meshStandardMaterial color="#17191d" roughness={0.8} />
-    </mesh>
-  </group>
-);
+/** Stylized 2D Bézier illustrated crow perched flush on the wooden fence (planted clue in #18 & hero prop at 6× zoom in Act 3!) */
+const PerchedCrow: React.FC<{
+  position: [number, number, number];
+  scale?: number;
+  material: THREE.Material;
+}> = ({ position, scale = 1, material }) => {
+  const cardSize = 0.34;
+  return (
+    <group position={position} scale={[scale, scale, scale]}>
+      {/* Foot contact baseline is at 16.8% from bottom of 1024×1024 canvas -> center at +0.332 * cardSize seats talons flush on fence top! */}
+      <mesh
+        position={[0.015, cardSize * 0.332, 0]}
+        rotation={[0, 0.04, 0]}
+        material={material}
+        onUpdate={(m) => m.layers.set(NOINK)}
+      >
+        <planeGeometry args={[cardSize, cardSize]} />
+      </mesh>
+    </group>
+  );
+};
 
 const Ep03World: React.FC = () => {
   const frame = useCurrentFrame();
@@ -312,9 +298,9 @@ const Ep03World: React.FC = () => {
     const bunkerFloor = createBunkerFloorPBR(5, 5);
     const shadowTex = createContactShadowTexture();
     const glowWarm = createGlowSpriteTexture(
-      "rgba(255, 222, 145, 0.92)",
-      "rgba(255, 166, 62, 0.34)",
-      "rgba(255, 132, 35, 0.04)"
+      "rgba(255, 214, 118, 0.94)",
+      "rgba(255, 148, 36, 0.38)",
+      "rgba(255, 108, 18, 0.05)"
     );
     const glowRed = createGlowSpriteTexture(
       "rgba(255, 80, 68, 0.95)",
@@ -331,6 +317,9 @@ const Ep03World: React.FC = () => {
 
   const epTex = useMemo(() => createEp03Textures(), []);
   useEffect(() => () => epTex.dispose(), [epTex]);
+
+  const crowCard = useMemo(() => createCrowCard(), []);
+  useEffect(() => () => crowCard.dispose(), [crowCard]);
 
   // Update dynamic TV broadcast texture (used in Act 1 #03 living room AND Act 4 #29b / Act 5 #33b glowing background house window!)
   if (
@@ -355,49 +344,50 @@ const Ep03World: React.FC = () => {
         metalness: 0.08,
         color: "#6b737d",
       }),
-      bunkerCeiling: new THREE.MeshStandardMaterial({ color: "#3d424a", roughness: 0.92, metalness: 0.08 }),
-      steelDark: new THREE.MeshStandardMaterial({ color: "#2d333d", roughness: 0.55, metalness: 0.65 }),
-      steelMid: new THREE.MeshStandardMaterial({ color: "#586270", roughness: 0.45, metalness: 0.72 }),
+      bunkerCeiling: new THREE.MeshStandardMaterial({ map: epTex.paintedMetal, color: "#444a54", roughness: 0.92, metalness: 0.06 }),
+      steelDark: new THREE.MeshStandardMaterial({ map: epTex.paintedMetal, color: "#323945", roughness: 0.55, metalness: 0.55 }),
+      steelMid: new THREE.MeshStandardMaterial({ map: epTex.paintedMetal, color: "#626d7d", roughness: 0.45, metalness: 0.62 }),
       steelBolt: new THREE.MeshStandardMaterial({ color: "#d5dde8", roughness: 0.3, metalness: 0.85 }),
-      boltLatchRed: new THREE.MeshStandardMaterial({ color: "#c9322c", roughness: 0.48, metalness: 0.35 }),
-      shelfMetal: new THREE.MeshStandardMaterial({ color: "#373f4a", roughness: 0.58, metalness: 0.6 }),
+      boltLatchRed: new THREE.MeshStandardMaterial({ map: epTex.paintedMetal, color: "#cf3730", roughness: 0.48, metalness: 0.32 }),
+      shelfMetal: new THREE.MeshStandardMaterial({ map: epTex.paintedMetal, color: "#3f4855", roughness: 0.58, metalness: 0.52 }),
       hazardStripe: new THREE.MeshStandardMaterial({ map: epTex.hazardStripe, roughness: 0.72, metalness: 0.12 }),
       canRed: new THREE.MeshStandardMaterial({ map: epTex.canLabel, roughness: 0.42, metalness: 0.38 }),
       canLid: new THREE.MeshStandardMaterial({ color: "#a4acb8", roughness: 0.36, metalness: 0.78 }),
       waterBlue: new THREE.MeshStandardMaterial({
-        color: "#2a7fd4",
+        map: epTex.paintedMetal,
+        color: "#328ae0",
         emissive: "#0c3566",
-        emissiveIntensity: 0.22,
-        roughness: 0.26,
+        emissiveIntensity: 0.20,
+        roughness: 0.30,
         metalness: 0.06,
       }),
       waterCap: new THREE.MeshStandardMaterial({ color: "#eef4fa", roughness: 0.5, metalness: 0.05 }),
       foodSign: new THREE.MeshStandardMaterial({ map: epTex.foodSign, roughness: 0.68 }),
       waterSign: new THREE.MeshStandardMaterial({ map: epTex.waterSign, roughness: 0.68 }),
-      genYellow: new THREE.MeshStandardMaterial({ color: "#c99422", roughness: 0.52, metalness: 0.28 }),
-      genRedTank: new THREE.MeshStandardMaterial({ color: "#8a2224", roughness: 0.48, metalness: 0.34 }),
-      genDark: new THREE.MeshStandardMaterial({ color: "#1c2028", roughness: 0.75, metalness: 0.4 }),
+      genYellow: new THREE.MeshStandardMaterial({ map: epTex.paintedMetal, color: "#d49c28", roughness: 0.52, metalness: 0.24 }),
+      genRedTank: new THREE.MeshStandardMaterial({ map: epTex.paintedMetal, color: "#962729", roughness: 0.48, metalness: 0.28 }),
+      genDark: new THREE.MeshStandardMaterial({ map: epTex.paintedMetal, color: "#222732", roughness: 0.75, metalness: 0.36 }),
       genWarning: new THREE.MeshStandardMaterial({ map: epTex.genWarning, roughness: 0.62 }),
-      filterGreen: new THREE.MeshStandardMaterial({ color: "#3c6945", roughness: 0.56, metalness: 0.28 }),
+      filterGreen: new THREE.MeshStandardMaterial({ map: epTex.paintedMetal, color: "#43744d", roughness: 0.56, metalness: 0.24 }),
       filterSign: new THREE.MeshStandardMaterial({ map: epTex.filterSign, roughness: 0.66 }),
-      ventSteel: new THREE.MeshStandardMaterial({ color: "#5c6f82", roughness: 0.48, metalness: 0.58 }),
-      ventCapSteel: new THREE.MeshStandardMaterial({ color: "#4c5f73", roughness: 0.44, metalness: 0.62 }),
-      camHousing: new THREE.MeshStandardMaterial({ color: "#c8d2de", roughness: 0.46, metalness: 0.22 }),
+      ventSteel: new THREE.MeshStandardMaterial({ map: epTex.paintedMetal, color: "#65798e", roughness: 0.48, metalness: 0.52 }),
+      ventCapSteel: new THREE.MeshStandardMaterial({ map: epTex.paintedMetal, color: "#54697f", roughness: 0.44, metalness: 0.56 }),
+      camHousing: new THREE.MeshStandardMaterial({ map: epTex.paintedMetal, color: "#d2dce8", roughness: 0.46, metalness: 0.20 }),
       camLens: new THREE.MeshStandardMaterial({ color: "#101620", roughness: 0.15, metalness: 0.8 }),
       crankSleeve: new THREE.MeshStandardMaterial({ color: "#5c7242", roughness: 0.85 }),
       crankSkin: new THREE.MeshStandardMaterial({ color: "#f6cda6", roughness: 0.78 }),
-      crankHandleRed: new THREE.MeshStandardMaterial({ color: "#cc332b", roughness: 0.42, metalness: 0.25 }),
+      crankHandleRed: new THREE.MeshStandardMaterial({ map: epTex.paintedMetal, color: "#d4382f", roughness: 0.42, metalness: 0.22 }),
       ribbonRed: new THREE.MeshStandardMaterial({ color: "#d62929", roughness: 0.62, side: THREE.DoubleSide }),
-      deskWood: new THREE.MeshStandardMaterial({ color: "#6e4e34", roughness: 0.84 }),
-      eavesConcrete: new THREE.MeshStandardMaterial({ color: "#aeb6bf", roughness: 0.78 }),
-      eavesWall: new THREE.MeshStandardMaterial({ map: epTex.woodClapboard, color: "#808c99", roughness: 0.86 }),
-      cctvFenceMat: new THREE.MeshStandardMaterial({ color: "#232820", roughness: 0.94 }),
-      cctvBenchMat: new THREE.MeshStandardMaterial({ color: "#3d4438", roughness: 0.9 }),
+      deskWood: new THREE.MeshStandardMaterial({ map: epTex.deskWood, color: "#f5ebe0", roughness: 0.82 }),
+      eavesConcrete: new THREE.MeshStandardMaterial({ map: epTex.paintedMetal, color: "#b8c0c9", roughness: 0.78 }),
+      eavesWall: new THREE.MeshStandardMaterial({ map: epTex.woodClapboard, color: "#8894a2", roughness: 0.86 }),
+      cctvFenceMat: new THREE.MeshStandardMaterial({ map: epTex.fenceWood, color: "#363e32", roughness: 0.94 }),
+      cctvBenchMat: new THREE.MeshStandardMaterial({ map: epTex.fenceWood, color: "#525c4c", roughness: 0.9 }),
       puddleMat: new THREE.MeshStandardMaterial({ color: "#191f1a", roughness: 0.14, metalness: 0.35 }),
-      cobaltHouse: new THREE.MeshStandardMaterial({ map: epTex.woodClapboard, color: "#3868ad", roughness: 0.86 }),
-      cobaltFence: new THREE.MeshStandardMaterial({ map: epTex.fenceWood, color: "#2d5794", roughness: 0.88 }),
-      cobaltPipe: new THREE.MeshStandardMaterial({ color: "#3e6ca8", roughness: 0.42, metalness: 0.5 }),
-      cobaltCap: new THREE.MeshStandardMaterial({ color: "#4d82c7", roughness: 0.38, metalness: 0.52 }),
+      cobaltHouse: new THREE.MeshStandardMaterial({ map: epTex.woodClapboard, color: "#4072ba", roughness: 0.86 }),
+      cobaltFence: new THREE.MeshStandardMaterial({ map: epTex.fenceWood, color: "#3664a6", roughness: 0.88 }),
+      cobaltPipe: new THREE.MeshStandardMaterial({ map: epTex.paintedMetal, color: "#4676b8", roughness: 0.42, metalness: 0.44 }),
+      cobaltCap: new THREE.MeshStandardMaterial({ map: epTex.paintedMetal, color: "#578ed6", roughness: 0.38, metalness: 0.46 }),
       litWindowWarm: new THREE.MeshBasicMaterial({ color: "#c2b48e" }),
       woodSidingDay: new THREE.MeshStandardMaterial({ map: epTex.woodClapboard, roughness: 0.86 }),
       woodSidingNight: new THREE.MeshStandardMaterial({
@@ -405,19 +395,19 @@ const Ep03World: React.FC = () => {
         color: "#607ea8",
         roughness: 0.88,
       }),
-      fenceDay: new THREE.MeshStandardMaterial({ map: epTex.fenceWood, roughness: 0.88 }),
+      fenceDay: new THREE.MeshStandardMaterial({ map: epTex.fenceWood, roughness: 0.86 }),
       fenceNight: new THREE.MeshStandardMaterial({
         map: epTex.fenceWood,
         color: "#547299",
         roughness: 0.88,
       }),
-      grassDay: new THREE.MeshStandardMaterial({ color: "#5d8a4b", roughness: 0.95 }),
-      grassNight: new THREE.MeshStandardMaterial({ color: "#223852", roughness: 0.95 }),
+      grassDay: new THREE.MeshStandardMaterial({ map: epTex.grassDay, roughness: 0.94 }),
+      grassNight: new THREE.MeshStandardMaterial({ map: epTex.grassNight, roughness: 0.94 }),
       yardDirt: new THREE.MeshStandardMaterial({ map: epTex.yardDirt, roughness: 0.92 }),
       soilStrata: new THREE.MeshStandardMaterial({ map: epTex.soilStrata, roughness: 0.96 }),
       windowDark: new THREE.MeshStandardMaterial({ color: "#080f1c", roughness: 0.3, metalness: 0.2 }),
-      roomWallNight: new THREE.MeshStandardMaterial({ color: "#1c3359", roughness: 0.92 }),
-      tvFrame: new THREE.MeshStandardMaterial({ color: "#141820", roughness: 0.45, metalness: 0.4 }),
+      roomWallNight: new THREE.MeshStandardMaterial({ map: epTex.paintedMetal, color: "#223c68", roughness: 0.92 }),
+      tvFrame: new THREE.MeshStandardMaterial({ map: epTex.paintedMetal, color: "#1c222e", roughness: 0.45, metalness: 0.38 }),
       tvScreen: new THREE.MeshStandardMaterial({
         map: epTex.tvScreen.tex,
         emissiveMap: epTex.tvScreen.tex,
@@ -430,11 +420,11 @@ const Ep03World: React.FC = () => {
         transparent: true,
         depthWrite: false,
       }),
-      crateYellow: new THREE.MeshStandardMaterial({ color: "#d6a028", roughness: 0.72 }),
+      crateYellow: new THREE.MeshStandardMaterial({ map: epTex.paintedMetal, color: "#deb034", roughness: 0.72 }),
       bulbGlow: new THREE.MeshStandardMaterial({
-        color: "#fff3cc",
-        emissive: "#ffcc66",
-        emissiveIntensity: 2.2,
+        color: "#ffefc2",
+        emissive: "#ffaa33",
+        emissiveIntensity: 2.1,
         roughness: 0.2,
       }),
       redLampOn: new THREE.MeshStandardMaterial({
@@ -587,18 +577,18 @@ const Ep03World: React.FC = () => {
     leftFence.position.set(-2.95, 0.82, -0.45);
     scene.add(leftFence);
 
-    // 3D oblique wooden bench
-    const bMat = new THREE.MeshStandardMaterial({ color: "#3d4438", roughness: 0.9 });
+    // 3D oblique wooden bench (beveled diorama geometry!)
+    const bMat = new THREE.MeshStandardMaterial({ map: epTex.fenceWood, color: "#4e5848", roughness: 0.9 });
     const bench = new THREE.Group();
     bench.position.set(-1.32, 0, -2.18);
     bench.rotation.y = 0.35;
-    const bTop = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.09, 0.38), bMat);
+    const bTop = new THREE.Mesh(createBeveledBoxGeometry(0.96, 0.09, 0.38, 0.018), bMat);
     bTop.position.y = 0.44;
     bTop.castShadow = true;
-    const bL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.44, 0.32), bMat);
+    const bL = new THREE.Mesh(createBeveledBoxGeometry(0.09, 0.44, 0.32, 0.014), bMat);
     bL.position.set(-0.38, 0.22, 0);
     bL.castShadow = true;
-    const bR = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.44, 0.32), bMat);
+    const bR = new THREE.Mesh(createBeveledBoxGeometry(0.09, 0.44, 0.32, 0.014), bMat);
     bR.position.set(0.38, 0.22, 0);
     bR.castShadow = true;
     bench.add(bTop, bL, bR);
@@ -622,19 +612,14 @@ const Ep03World: React.FC = () => {
     pipeG.add(pShaft, pCap);
     scene.add(pipeG);
 
-    // 3D motionless crow perched on fence (shown in #19 empty morning feed!)
+    // Stylized 2D Bézier motionless crow perched on fence (shown in #19 empty morning feed!)
     const crowG = new THREE.Group();
-    crowG.position.set(-1.42, 1.72, -3.28);
-    crowG.scale.set(2.1, 2.1, 2.1);
-    const cMat = new THREE.MeshStandardMaterial({ color: "#101215", roughness: 0.8 });
-    const cBody = new THREE.Mesh(new THREE.SphereGeometry(0.078, 12, 10), cMat);
-    cBody.position.set(0, 0.08, 0);
-    const cHead = new THREE.Mesh(new THREE.SphereGeometry(0.046, 10, 10), cMat);
-    cHead.position.set(0.065, 0.145, 0);
-    const cBeak = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.068, 8), cMat);
-    cBeak.position.set(0.12, 0.142, 0);
-    cBeak.rotation.z = -Math.PI / 2;
-    crowG.add(cBody, cHead, cBeak);
+    crowG.position.set(-1.42, 1.71, -3.28);
+    const rtCrowSize = 0.72;
+    const crowMesh = new THREE.Mesh(new THREE.PlaneGeometry(rtCrowSize, rtCrowSize), crowCard.mat);
+    crowMesh.position.set(0.03, rtCrowSize * 0.332, 0);
+    crowMesh.rotation.y = 0.08;
+    crowG.add(crowMesh);
     scene.add(crowG);
 
     // Live animated 3D zombies walking inside yard (with soft blurred contact shadow blobs beneath their feet!)
@@ -659,7 +644,7 @@ const Ep03World: React.FC = () => {
 
     const screenMat = new THREE.MeshBasicMaterial({ map: rt.texture });
     return { rt, scene, cam, crowG, zombieMesh, zombieMesh2, zombieBlob1, zombieBlob2, screenMat };
-  }, [epTex.yardDirt, cards.infected, pbr.shadowTex]);
+  }, [epTex.yardDirt, epTex.fenceWood, cards.infected, pbr.shadowTex, crowCard.mat]);
 
   useEffect(() => {
     return () => {
@@ -1652,14 +1637,14 @@ const Ep03World: React.FC = () => {
       {/* ===================================================================== */}
       {world === "bunker_interior" && (
         <>
-          <hemisphereLight args={["#95acc4", "#2e271f", t >= S.s09_generator ? 0.38 : 0.48]} />
+          <hemisphereLight args={["#bfa078", "#2e2116", t >= S.s09_generator ? 0.36 : 0.44]} />
           <directionalLight
             position={[2.2, 4.4, 3.0]}
-            intensity={t >= S.s09_generator ? 0.95 : 1.45}
-            color="#ffe4ba"
+            intensity={t >= S.s09_generator ? 0.85 : 1.15}
+            color="#ffd18a"
             castShadow
             shadow-mapSize={[2048, 2048]}
-            shadow-bias={-0.0003}
+            shadow-bias={-0.0005}
             shadow-normalBias={0.025}
             shadow-radius={3.5}
             shadow-camera-left={-6}
@@ -1669,12 +1654,12 @@ const Ep03World: React.FC = () => {
           />
           <pointLight
             position={[0, 3.05, 0.4]}
-            intensity={t >= S.s09_generator ? 2.2 : 4.8}
+            intensity={t >= S.s09_generator ? 1.9 : 3.4}
             distance={9.5}
-            color="#ffcb7a"
+            color="#ffb84d"
           />
           {t >= S.s09_generator && (
-            <pointLight position={[4.1, 1.85, 1.15]} intensity={4.2} distance={6.0} color="#ffd899" />
+            <pointLight position={[4.1, 1.85, 1.15]} intensity={2.9} distance={6.0} color="#ffc266" />
           )}
 
           <mesh position={[1.6, 0, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mats.bunkerFloor} receiveShadow>
@@ -1708,16 +1693,16 @@ const Ep03World: React.FC = () => {
             </sprite>
           </group>
 
-          {/* Storage Rack Assembly */}
+          {/* Storage Rack Assembly (beveled diorama shelves, signs & molded 20L water jugs!) */}
           <group position={[0, 0, -1.55]}>
             {[-1.72, -0.58, 0.58, 1.72].map((x, idx) => (
               <mesh key={idx} position={[x, 1.5, 0]} material={mats.shelfMetal} castShadow receiveShadow>
-                <boxGeometry args={[0.075, 3.0, 0.58]} />
+                <BeveledBox args={[0.075, 3.0, 0.58]} radius={0.014} />
               </mesh>
             ))}
             {[0.42, 1.02, 1.56, 2.1, 2.64].map((y, idx) => (
               <mesh key={idx} position={[0, y, 0]} material={mats.shelfMetal} castShadow receiveShadow>
-                <boxGeometry args={[3.56, 0.06, 0.62]} />
+                <BeveledBox args={[3.56, 0.06, 0.62]} radius={0.014} />
               </mesh>
             ))}
 
@@ -1735,27 +1720,27 @@ const Ep03World: React.FC = () => {
             )}
 
             <mesh position={[0, 2.02, 0.34]} material={mats.foodSign} castShadow>
-              <boxGeometry args={[1.32, 0.30, 0.04]} />
+              <BeveledBox args={[1.32, 0.30, 0.04]} radius={0.01} />
             </mesh>
 
             {[0.72, 1.28].map((wy, rIdx) =>
               jugCols.map((jx, cIdx) => (
                 <group key={`w-${rIdx}-${cIdx}`} position={[jx, wy, 0.04]}>
                   <mesh material={mats.waterBlue} castShadow receiveShadow>
-                    <boxGeometry args={[0.36, 0.44, 0.34]} />
+                    <BeveledBox args={[0.36, 0.44, 0.34]} radius={0.055} />
                   </mesh>
                   <mesh position={[0.09, 0.25, 0.05]} material={mats.waterCap}>
                     <cylinderGeometry args={[0.045, 0.045, 0.06, 12]} />
                   </mesh>
                   <mesh position={[-0.07, 0.24, 0]} material={mats.waterBlue}>
-                    <boxGeometry args={[0.14, 0.05, 0.09]} />
+                    <BeveledBox args={[0.14, 0.05, 0.09]} radius={0.014} />
                   </mesh>
                 </group>
               ))
             )}
 
             <mesh position={[0, 1.54, 0.34]} material={mats.waterSign} castShadow>
-              <boxGeometry args={[1.28, 0.29, 0.04]} />
+              <BeveledBox args={[1.28, 0.29, 0.04]} radius={0.01} />
             </mesh>
           </group>
 
@@ -1770,28 +1755,28 @@ const Ep03World: React.FC = () => {
             </group>
           )}
 
-          {/* Dormant Yellow Diesel Generator */}
+          {/* Dormant Yellow Diesel Generator (beveled industrial casings catch warm rim light!) */}
           <group position={[4.55, 0, -0.38]}>
             <mesh position={[0, 0.015, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mats.shadowMat} onUpdate={(m) => m.layers.set(NOINK)}>
               <planeGeometry args={[1.95, 1.45]} />
             </mesh>
             <mesh position={[0, 0.09, 0]} material={mats.genDark} castShadow receiveShadow>
-              <boxGeometry args={[1.38, 0.18, 0.88]} />
+              <BeveledBox args={[1.38, 0.18, 0.88]} radius={0.03} />
             </mesh>
             <mesh position={[0, 0.68, 0]} material={mats.genYellow} castShadow receiveShadow>
-              <boxGeometry args={[1.22, 1.02, 0.78]} />
+              <BeveledBox args={[1.22, 1.02, 0.78]} radius={0.045} />
             </mesh>
             <mesh position={[-0.78, 0.44, 0.02]} material={mats.genYellow} castShadow receiveShadow>
-              <boxGeometry args={[0.38, 0.54, 0.68]} />
+              <BeveledBox args={[0.38, 0.54, 0.68]} radius={0.035} />
             </mesh>
             <mesh position={[0.04, 1.32, -0.02]} material={mats.genRedTank} castShadow receiveShadow>
-              <boxGeometry args={[0.96, 0.28, 0.56]} />
+              <BeveledBox args={[0.96, 0.28, 0.56]} radius={0.05} />
             </mesh>
             <mesh position={[0, 0.96, 0.40]} rotation={[Math.PI / 2, 0, 0]} material={mats.genDark}>
               <cylinderGeometry args={[0.145, 0.145, 0.05, 20]} />
             </mesh>
             <mesh position={[0, 0.55, 0.405]} material={mats.genWarning} castShadow>
-              <boxGeometry args={[0.64, 0.48, 0.025]} />
+              <BeveledBox args={[0.64, 0.48, 0.025]} radius={0.008} />
             </mesh>
           </group>
         </>
@@ -1853,10 +1838,10 @@ const Ep03World: React.FC = () => {
 
           <group position={[0, 0, 0.22]}>
             <mesh position={[0, 0.34, -0.05]} material={isDayYard ? mats.fenceDay : mats.fenceNight} castShadow>
-              <boxGeometry args={[6.4, 0.08, 0.05]} />
+              <BeveledBox args={[6.4, 0.08, 0.05]} radius={0.012} />
             </mesh>
             <mesh position={[0, 0.84, -0.05]} material={isDayYard ? mats.fenceDay : mats.fenceNight} castShadow>
-              <boxGeometry args={[6.4, 0.08, 0.05]} />
+              <BeveledBox args={[6.4, 0.08, 0.05]} radius={0.012} />
             </mesh>
             {Array.from({ length: 23 }, (_, i) => (
               <mesh
@@ -1866,7 +1851,7 @@ const Ep03World: React.FC = () => {
                 castShadow
                 receiveShadow
               >
-                <boxGeometry args={[0.155, 1.12, 0.045]} />
+                <BeveledBox args={[0.155, 1.12, 0.045]} radius={0.012} />
               </mesh>
             ))}
           </group>
@@ -1943,14 +1928,14 @@ const Ep03World: React.FC = () => {
       {/* ===================================================================== */}
       {world === "bunker_hatch" && (
         <>
-          <hemisphereLight args={["#95acc9", "#2a2016", 0.42]} />
+          <hemisphereLight args={["#95acc9", "#2a2016", 0.36]} />
           <directionalLight
             position={[-1.4, 1.8, 2.4]}
-            intensity={1.45}
+            intensity={1.08}
             color="#ffcf87"
             castShadow
             shadow-mapSize={[2048, 2048]}
-            shadow-bias={-0.0003}
+            shadow-bias={-0.0005}
             shadow-normalBias={0.025}
             shadow-radius={3.5}
             shadow-camera-left={-4.5}
@@ -1958,7 +1943,7 @@ const Ep03World: React.FC = () => {
             shadow-camera-top={4.5}
             shadow-camera-bottom={-4.5}
           />
-          <pointLight position={[-0.78, 2.65, 0.38]} intensity={7.2} distance={8.5} color="#ffb952" />
+          <pointLight position={[-0.78, 2.65, 0.38]} intensity={3.8} distance={7.5} decay={2} color="#ffb952" />
 
           <mesh position={[0, 1.5, -1.8]} material={mats.bunkerWall} receiveShadow><boxGeometry args={[8.5, 4.5, 0.25]} /></mesh>
           <mesh position={[-2.2, 1.5, 0]} rotation={[0, Math.PI / 2, 0]} material={mats.bunkerWall} receiveShadow><boxGeometry args={[6.5, 4.5, 0.25]} /></mesh>
@@ -2159,12 +2144,12 @@ const Ep03World: React.FC = () => {
             </mesh>
             {Array.from({ length: 30 }, (_, i) => (
               <mesh key={i} position={[-4.5 + i * 0.31, 0.85, 0]} material={mats.cctvFenceMat} castShadow>
-                <boxGeometry args={[0.24, 1.72, 0.07]} />
+                <BeveledBox args={[0.24, 1.72, 0.07]} radius={0.016} />
               </mesh>
             ))}
-            {/* MOTIONLESS BLACK CROW silhouetted cleanly against bright hazy morning sky in Shot #18 & #21b (ZOOM x6.0)! */}
+            {/* MOTIONLESS STYLIZED BÉZIER CROW silhouetted cleanly against bright hazy morning sky in Shot #18 & #21b (ZOOM x6.0)! */}
             {((t >= S.s18_cctv_empty && t < S.s19_desk_empty) || (t >= S.s21b_crow_zoom && t < S.s22_archive_ots)) && (
-              <PerchedCrow position={[-1.42, 1.72, 0.04]} scale={1.95} />
+              <PerchedCrow position={[-1.42, 1.71, 0.042]} scale={2.05} material={crowCard.mat} />
             )}
           </group>
           {/* Left receding side fence creating strong 3D yard enclosure perspective! */}
@@ -2172,18 +2157,18 @@ const Ep03World: React.FC = () => {
             <mesh position={[0, 0.82, -0.08]} material={mats.cctvFenceMat}><boxGeometry args={[6.2, 1.65, 0.08]} /></mesh>
             {Array.from({ length: 18 }, (_, i) => (
               <mesh key={i} position={[-2.8 + i * 0.32, 0.85, 0]} material={mats.cctvFenceMat} castShadow>
-                <boxGeometry args={[0.24, 1.72, 0.07]} />
+                <BeveledBox args={[0.24, 1.72, 0.07]} radius={0.016} />
               </mesh>
             ))}
           </group>
 
-          {/* 3D Oblique-Angled Wooden Yard Bench (real 3D top + backrest + legs!) */}
+          {/* 3D Oblique-Angled Wooden Yard Bench (beveled diorama geometry!) */}
           <group position={[-1.32, 0, -2.18]} rotation={[0, 0.35, 0]}>
             <mesh position={[0, 0.44, 0]} material={mats.cctvBenchMat} castShadow receiveShadow>
-              <boxGeometry args={[0.96, 0.09, 0.38]} />
+              <BeveledBox args={[0.96, 0.09, 0.38]} radius={0.018} />
             </mesh>
-            <mesh position={[-0.38, 0.22, 0]} material={mats.cctvBenchMat} castShadow><boxGeometry args={[0.09, 0.44, 0.32]} /></mesh>
-            <mesh position={[0.38, 0.22, 0]} material={mats.cctvBenchMat} castShadow><boxGeometry args={[0.09, 0.44, 0.32]} /></mesh>
+            <mesh position={[-0.38, 0.22, 0]} material={mats.cctvBenchMat} castShadow><BeveledBox args={[0.09, 0.44, 0.32]} radius={0.014} /></mesh>
+            <mesh position={[0.38, 0.22, 0]} material={mats.cctvBenchMat} castShadow><BeveledBox args={[0.09, 0.44, 0.32]} radius={0.014} /></mesh>
           </group>
 
           {/* 3D Steel Mushroom Ventilation Pipe in lower-left foreground */}
@@ -2285,12 +2270,12 @@ const Ep03World: React.FC = () => {
             </mesh>
             {/* 3D Roof eaves overhang converging steeply into depth */}
             <mesh position={[0, 3.85, 0.45]} rotation={[0.18, 0, 0]} material={mats.steelDark} castShadow>
-              <boxGeometry args={[6.2, 0.24, 1.85]} />
+              <BeveledBox args={[6.2, 0.24, 1.85]} radius={0.03} />
             </mesh>
-            {/* Recessed 3D dark doorway + 3D doorframe trim */}
+            {/* Recessed 3D dark doorway + 3D beveled doorframe trim */}
             <mesh position={[0.25, 1.22, 0.62]} material={mats.windowDark}><boxGeometry args={[0.88, 2.02, 0.08]} /></mesh>
-            <mesh position={[0.25, 2.26, 0.66]} material={mats.cobaltCap}><boxGeometry args={[0.98, 0.09, 0.12]} /></mesh>
-            {/* Recessed 3D window + sill (with glowing biohazard TV broadcast visible inside during #29b, exact ORIG #15 callback!) */}
+            <mesh position={[0.25, 2.26, 0.66]} material={mats.cobaltCap}><BeveledBox args={[0.98, 0.09, 0.12]} radius={0.018} /></mesh>
+            {/* Recessed 3D window + beveled sill (with glowing biohazard TV broadcast visible inside during #29b, exact ORIG #15 callback!) */}
             <mesh position={[-1.25, 1.98, 0.62]} material={mats.windowDark}><boxGeometry args={[0.92, 0.96, 0.08]} /></mesh>
             {isHuddledPipe29b && (
               <>
@@ -2300,11 +2285,11 @@ const Ep03World: React.FC = () => {
                 <pointLight position={[-1.25, 2.0, 0.95]} intensity={1.8} distance={3.5} color="#68b8ff" />
               </>
             )}
-            <mesh position={[-1.25, 1.48, 0.66]} material={mats.cobaltCap}><boxGeometry args={[1.02, 0.08, 0.14]} /></mesh>
+            <mesh position={[-1.25, 1.48, 0.66]} material={mats.cobaltCap}><BeveledBox args={[1.02, 0.08, 0.14]} radius={0.018} /></mesh>
             {/* Exterior CCTV security camera mounted under upper-right eaves (visible in ORIG #13-#15!) */}
             {isHuddledPipe29b && (
               <group position={[1.15, 3.45, 0.72]} rotation={[0.18, -0.35, 0]}>
-                <mesh material={mats.steelMid} castShadow><boxGeometry args={[0.24, 0.16, 0.36]} /></mesh>
+                <mesh material={mats.steelMid} castShadow><BeveledBox args={[0.24, 0.16, 0.36]} radius={0.025} /></mesh>
                 <mesh position={[0.04, -0.02, 0.19]} material={camLedBlink ? mats.redLampOn : mats.steelDark} onUpdate={(m) => m.layers.set(NOINK)}>
                   <sphereGeometry args={[0.024, 8, 8]} />
                 </mesh>
@@ -2316,7 +2301,7 @@ const Ep03World: React.FC = () => {
           <group position={[-1.55, 0, -2.05]} rotation={[0, 0.42, 0]}>
             {Array.from({ length: 12 }, (_, i) => (
               <mesh key={i} position={[-1.2 + i * 0.24, 0.62, 0]} material={mats.cobaltFence} castShadow>
-                <boxGeometry args={[0.17, 1.24, 0.05]} />
+                <BeveledBox args={[0.17, 1.24, 0.05]} radius={0.012} />
               </mesh>
             ))}
           </group>
@@ -2413,7 +2398,7 @@ const Ep03World: React.FC = () => {
           {/* Primary Warm/Cold Key Light (2048x2048 PCFSoftShadowMap, shadow.bias = -0.0005) */}
           <directionalLight
             position={isColdShock ? [-2.2, 3.1, 2.4] : [-1.5, 3.7, 2.6]}
-            intensity={isColdShock ? 1.25 : isPipeDarkMood ? 1.18 : 1.55}
+            intensity={isColdShock ? 1.05 : isPipeDarkMood ? 0.98 : 1.20}
             color={isColdShock ? "#96d2ff" : isPipeDarkMood ? "#a6c5e0" : "#ffdfb0"}
             castShadow
             shadow-mapSize={[2048, 2048]}
@@ -2428,7 +2413,7 @@ const Ep03World: React.FC = () => {
           {/* Focused overhead tungsten bulb radial falloff */}
           <pointLight
             position={[-0.46, 2.40, -0.35]}
-            intensity={isColdShock ? 2.1 : isPipeDarkMood ? 1.5 : 3.2}
+            intensity={isColdShock ? 1.65 : isPipeDarkMood ? 1.15 : 2.25}
             distance={8.5}
             decay={2}
             color={isColdShock || isPipeDarkMood ? "#72b0f5" : "#ffd082"}
@@ -2474,7 +2459,7 @@ const Ep03World: React.FC = () => {
           {isColdShock && (
             <pointLight
               position={[-0.78, 1.32, 0.92]}
-              intensity={3.6}
+              intensity={2.6}
               distance={5.5}
               decay={2}
               color="#7ecaff"
@@ -2492,11 +2477,11 @@ const Ep03World: React.FC = () => {
             </mesh>
           )}
           <mesh position={[0.5, 3.35, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.bunkerCeiling}><planeGeometry args={[10, 7]} /></mesh>
-          {/* Heavy 3D Concrete Ceiling Support Beams & Steel Corner Column! */}
-          <mesh position={[0.5, 2.95, -1.45]} material={mats.steelDark} castShadow><boxGeometry args={[6.0, 0.34, 0.38]} /></mesh>
-          <mesh position={[0.5, 2.95, -0.25]} material={mats.steelDark} castShadow><boxGeometry args={[6.0, 0.28, 0.28]} /></mesh>
+          {/* Heavy 3D Concrete Ceiling Support Beams & Steel Corner Column (beveled edges catch rim light!) */}
+          <mesh position={[0.5, 2.95, -1.45]} material={mats.steelDark} castShadow><BeveledBox args={[6.0, 0.34, 0.38]} radius={0.032} /></mesh>
+          <mesh position={[0.5, 2.95, -0.25]} material={mats.steelDark} castShadow><BeveledBox args={[6.0, 0.28, 0.28]} radius={0.028} /></mesh>
           {!(t >= S.s12_hand_crank && t < S.s13_cam_ext) && !isPipeDarkMood && !isRibbonMacro32 && !isCrankDilemma33a && (
-            <mesh position={[1.52, 1.65, -1.55]} material={mats.steelDark} castShadow><boxGeometry args={[0.24, 3.5, 0.24]} /></mesh>
+            <mesh position={[1.52, 1.65, -1.55]} material={mats.steelDark} castShadow><BeveledBox args={[0.24, 3.5, 0.24]} radius={0.024} /></mesh>
           )}
 
           {/* Overhead Tungsten Bulb (top-left) + Wall-Mounted Red Status Beacon (top-center-right) */}
@@ -2517,26 +2502,41 @@ const Ep03World: React.FC = () => {
             </group>
           )}
 
-          {/* 3D Warm Wooden Bunker Desk + Deep 3D CRT Monitor Box + Keyboard (hidden during front Hero CUs, pipe macros, #32 & #33a!) */}
+          {/* 3D Warm Wooden Bunker Desk + Deep 3D Beveled CRT Monitor Box + Keyboard + 3-prop cluster */}
           {!isBunkerFrontHero && !isPipeDarkMood && !isRibbonMacro32 && !isCrankDilemma33a && (
             <group position={[0.42, 0, -1.05]} rotation={[0, -0.28, 0]}>
               <mesh position={[0, 0.84, 0.22]} material={mats.deskWood} castShadow receiveShadow>
-                <boxGeometry args={[1.95, 0.10, 0.96]} />
+                <BeveledBox args={[1.95, 0.10, 0.96]} radius={0.022} />
               </mesh>
-              <mesh position={[-0.82, 0.42, 0.22]} material={mats.deskWood} castShadow><boxGeometry args={[0.10, 0.84, 0.82]} /></mesh>
-              <mesh position={[0.82, 0.42, 0.22]} material={mats.deskWood} castShadow><boxGeometry args={[0.10, 0.84, 0.82]} /></mesh>
+              <mesh position={[-0.82, 0.42, 0.22]} material={mats.deskWood} castShadow><BeveledBox args={[0.10, 0.84, 0.82]} radius={0.018} /></mesh>
+              <mesh position={[0.82, 0.42, 0.22]} material={mats.deskWood} castShadow><BeveledBox args={[0.10, 0.84, 0.82]} radius={0.018} /></mesh>
               <mesh position={[0.02, 0.91, 0.48]} rotation={[0.08, 0, 0]} material={mats.steelDark} castShadow>
-                <boxGeometry args={[0.74, 0.045, 0.28]} />
+                <BeveledBox args={[0.74, 0.045, 0.28]} radius={0.012} />
               </mesh>
-              <mesh position={[0, 0.96, 0.04]} material={mats.steelDark}><boxGeometry args={[0.30, 0.16, 0.24]} /></mesh>
-              <mesh position={[0, 1.46, 0.02]} material={mats.tvFrame} castShadow><boxGeometry args={[1.02, 0.98, 0.34]} /></mesh>
-              <mesh position={[0, 1.46, -0.24]} material={mats.steelDark} castShadow><boxGeometry args={[0.74, 0.70, 0.32]} /></mesh>
+              <mesh position={[0, 0.96, 0.04]} material={mats.steelDark}><BeveledBox args={[0.30, 0.16, 0.24]} radius={0.022} /></mesh>
+              <mesh position={[0, 1.46, 0.02]} material={mats.tvFrame} castShadow><BeveledBox args={[1.02, 0.98, 0.34]} radius={0.048} /></mesh>
+              <mesh position={[0, 1.46, -0.24]} material={mats.steelDark} castShadow><BeveledBox args={[0.74, 0.70, 0.32]} radius={0.045} /></mesh>
               <mesh position={[0, 1.46, 0.194]} material={cctvRt.screenMat} onUpdate={(m) => m.layers.set(NOINK)}>
                 <planeGeometry args={[0.88, 0.84]} />
               </mesh>
               <mesh position={[0, 1.46, 0.199]} material={mats.deskMonitor} onUpdate={(m) => m.layers.set(NOINK)}>
                 <planeGeometry args={[0.88, 0.84]} />
               </mesh>
+              {/* Small lived-in 3-prop cluster (Big thermos + Medium mug + Small logbook) on right desk corner */}
+              <group position={[0.48, 0.89, 0.46]}>
+                <mesh position={[0.09, 0.11, -0.08]} material={mats.steelMid} castShadow>
+                  <cylinderGeometry args={[0.040, 0.042, 0.21, 16]} />
+                </mesh>
+                <mesh position={[0.09, 0.225, -0.08]} material={mats.boltLatchRed} castShadow>
+                  <cylinderGeometry args={[0.042, 0.042, 0.040, 16]} />
+                </mesh>
+                <mesh position={[-0.02, 0.046, 0.05]} material={mats.crateYellow} castShadow>
+                  <cylinderGeometry args={[0.036, 0.034, 0.092, 16]} />
+                </mesh>
+                <mesh position={[0.02, 0.012, 0.03]} rotation={[0, 0.22, 0]} material={mats.genDark} castShadow>
+                  <BeveledBox args={[0.15, 0.020, 0.20]} radius={0.005} />
+                </mesh>
+              </group>
             </group>
           )}
 
@@ -2770,14 +2770,14 @@ const Ep03World: React.FC = () => {
       {/* ===================================================================== */}
       {world === "cross_section" && (
         <>
-          <hemisphereLight args={["#7ba6e0", "#1b140d", 0.62]} />
+          <hemisphereLight args={["#7ba6e0", "#1b140d", 0.46]} />
           <directionalLight
             position={[-2.5, 5.5, 4.5]}
-            intensity={1.32}
+            intensity={0.95}
             color="#a2cafe"
             castShadow
             shadow-mapSize={[2048, 2048]}
-            shadow-bias={-0.0003}
+            shadow-bias={-0.0005}
             shadow-normalBias={0.025}
             shadow-radius={3.5}
             shadow-camera-left={-4.5}
@@ -2785,7 +2785,7 @@ const Ep03World: React.FC = () => {
             shadow-camera-top={4.5}
             shadow-camera-bottom={-4.5}
           />
-          <pointLight position={[0.62, -0.58, 1.15]} intensity={7.2} distance={4.8} color="#ffc261" />
+          <pointLight position={[0.62, -0.58, 1.15]} intensity={1.95} distance={4.2} decay={2} color="#ffa838" />
 
           {/* ---- ABOVE GROUND: NOCTURNAL YARD & 2-STORY HOUSE (y >= 1.15) ---- */}
           <group position={[0, 1.15, 0]}>
@@ -2860,9 +2860,19 @@ const Ep03World: React.FC = () => {
             )}
           </group>
 
-          {/* ---- SUBTERRANEAN EARTH CUTAWAY ---- */}
-          <mesh position={[0, -0.85, -0.58]} material={mats.soilStrata}>
-            <boxGeometry args={[6.8, 4.0, 0.85]} />
+          {/* ---- SUBTERRANEAN EARTH CUTAWAY (4 cleanly framed slabs around bunker cavity — ZERO Z-fighting inside bunker!) ---- */}
+          {/* Bunker outer frame in world space: x in [-0.84, +1.88], y in [-1.76, +0.40] */}
+          <mesh position={[-2.12, -0.85, -0.54]} material={mats.soilStrata}>
+            <boxGeometry args={[2.56, 4.0, 0.90]} />
+          </mesh>
+          <mesh position={[2.64, -0.85, -0.54]} material={mats.soilStrata}>
+            <boxGeometry args={[1.52, 4.0, 0.90]} />
+          </mesh>
+          <mesh position={[0.52, 0.775, -0.54]} material={mats.soilStrata}>
+            <boxGeometry args={[2.72, 0.75, 0.90]} />
+          </mesh>
+          <mesh position={[0.52, -2.305, -0.54]} material={mats.soilStrata}>
+            <boxGeometry args={[2.72, 1.09, 0.90]} />
           </mesh>
           <mesh position={[0, 1.15, -0.02]} material={mats.grassNight}>
             <boxGeometry args={[6.8, 0.14, 0.82]} />
@@ -2904,24 +2914,24 @@ const Ep03World: React.FC = () => {
               );
             })}
 
-          {/* ---- DEEP RECESSED, BRIGHTLY LIT & FULLY STOCKED 3D UNDERGROUND BUNKER ROOM (matching ORIG #16a!) ---- */}
+          {/* ---- DEEP RECESSED, BRIGHTLY LIT & FULLY STOCKED 3D UNDERGROUND BUNKER ROOM (ZERO coplanar Z-fighting!) ---- */}
           <group position={[0.52, -0.68, -0.06]}>
-            {/* Bright internal ceiling tungsten lights illuminating every shelf, crate, can & water jug! */}
-            <pointLight position={[-0.35, 0.62, 0.55]} intensity={7.5} distance={4.5} color="#ffd48a" />
-            <pointLight position={[0.62, 0.45, 0.65]} intensity={8.2} distance={4.5} color="#ffe0a6" />
+            {/* Warm golden-amber tungsten bunker bulbs matching thumbnail palette! */}
+            <pointLight position={[-0.35, 0.62, 0.55]} intensity={2.15} distance={3.8} decay={2} color="#ffb342" />
+            <pointLight position={[0.62, 0.45, 0.65]} intensity={2.45} distance={3.8} decay={2} color="#ffbf59" />
 
-            {/* Outer concrete cross-section concrete frame */}
-            <mesh position={[0, 0.98, 0.26]} material={mats.steelDark}><boxGeometry args={[2.68, 0.16, 0.65]} /></mesh>
-            <mesh position={[0, -0.98, 0.26]} material={mats.steelDark}><boxGeometry args={[2.68, 0.16, 0.65]} /></mesh>
-            <mesh position={[-1.26, 0, 0.26]} material={mats.steelDark}><boxGeometry args={[0.16, 2.12, 0.65]} /></mesh>
-            <mesh position={[1.26, 0, 0.26]} material={mats.steelDark}><boxGeometry args={[0.16, 2.12, 0.65]} /></mesh>
+            {/* Outer concrete cross-section frame (non-overlapping corners + 2.5cm clearance outside interior planes!) */}
+            <mesh position={[0, 1.00, 0.24]} material={mats.steelDark}><boxGeometry args={[2.72, 0.16, 0.64]} /></mesh>
+            <mesh position={[0, -1.00, 0.24]} material={mats.steelDark}><boxGeometry args={[2.72, 0.16, 0.64]} /></mesh>
+            <mesh position={[-1.28, 0, 0.24]} material={mats.steelDark}><boxGeometry args={[0.16, 1.84, 0.64]} /></mesh>
+            <mesh position={[1.28, 0, 0.24]} material={mats.steelDark}><boxGeometry args={[0.16, 1.84, 0.64]} /></mesh>
 
-            {/* True recessed 3D interior walls, floor & ceiling */}
-            <mesh position={[0, 0, -0.45]} material={mats.bunkerWall} receiveShadow><planeGeometry args={[2.38, 1.84]} /></mesh>
-            <mesh position={[-1.18, 0, -0.08]} rotation={[0, Math.PI / 2, 0]} material={mats.bunkerWall}><planeGeometry args={[0.76, 1.84]} /></mesh>
-            <mesh position={[1.18, 0, -0.08]} rotation={[0, -Math.PI / 2, 0]} material={mats.bunkerWall}><planeGeometry args={[0.76, 1.84]} /></mesh>
-            <mesh position={[0, -0.90, -0.08]} rotation={[-Math.PI / 2, 0, 0]} material={mats.bunkerFloor}><planeGeometry args={[2.38, 0.76]} /></mesh>
-            <mesh position={[0, 0.90, -0.08]} rotation={[Math.PI / 2, 0, 0]} material={mats.bunkerCeiling}><planeGeometry args={[2.38, 0.76]} /></mesh>
+            {/* True recessed 3D interior walls, floor & ceiling (cleanly inset 2.5cm inside frame — zero coplanar overlap!) */}
+            <mesh position={[0, 0, -0.45]} material={mats.bunkerWall} receiveShadow><planeGeometry args={[2.35, 1.80]} /></mesh>
+            <mesh position={[-1.175, 0, 0.02]} rotation={[0, Math.PI / 2, 0]} material={mats.bunkerWall}><planeGeometry args={[0.94, 1.80]} /></mesh>
+            <mesh position={[1.175, 0, 0.02]} rotation={[0, -Math.PI / 2, 0]} material={mats.bunkerWall}><planeGeometry args={[0.94, 1.80]} /></mesh>
+            <mesh position={[0, -0.895, 0.02]} rotation={[-Math.PI / 2, 0, 0]} material={mats.bunkerFloor}><planeGeometry args={[2.35, 0.94]} /></mesh>
+            <mesh position={[0, 0.895, 0.02]} rotation={[Math.PI / 2, 0, 0]} material={mats.bunkerCeiling}><planeGeometry args={[2.35, 0.94]} /></mesh>
 
             {/* Dual overhead warm tungsten lamps */}
             {[-0.45, 0.52].map((lx, i) => (
@@ -2935,25 +2945,25 @@ const Ep03World: React.FC = () => {
               </group>
             ))}
 
-            {/* FULL 4-TIER WALL-TO-WALL STEEL STORAGE RACK (yellow crates + 2 rows red cans + full blue water jugs!) */}
+            {/* FULL 4-TIER WALL-TO-WALL STEEL STORAGE RACK (beveled yellow crates + 2 rows red cans + beveled blue water jugs!) */}
             <group position={[0.18, 0, -0.14]}>
               {/* Vertical rack uprights */}
               {[-0.86, -0.22, 0.42, 0.96].map((rx, i) => (
                 <mesh key={i} position={[rx, -0.05, 0]} material={mats.shelfMetal}>
-                  <boxGeometry args={[0.045, 1.66, 0.32]} />
+                  <BeveledBox args={[0.045, 1.66, 0.32]} radius={0.008} />
                 </mesh>
               ))}
               {/* 4 Horizontal steel shelf decks */}
               {[-0.78, -0.24, 0.16, 0.54].map((sy, i) => (
                 <mesh key={i} position={[0.05, sy, 0]} material={mats.shelfMetal}>
-                  <boxGeometry args={[1.90, 0.04, 0.34]} />
+                  <BeveledBox args={[1.90, 0.04, 0.34]} radius={0.008} />
                 </mesh>
               ))}
 
-              {/* TOP SHELF: 6 Bright Yellow Supply Crates (exact ORIG top row!) */}
+              {/* TOP SHELF: 6 Bright Yellow Supply Crates (beveled!) */}
               {[-0.72, -0.44, -0.16, 0.12, 0.40, 0.68].map((bx, i) => (
                 <mesh key={`c-${i}`} position={[bx, 0.67, 0.02]} material={mats.crateYellow} castShadow>
-                  <boxGeometry args={[0.23, 0.21, 0.22]} />
+                  <BeveledBox args={[0.23, 0.21, 0.22]} radius={0.024} />
                 </mesh>
               ))}
 
@@ -2967,10 +2977,10 @@ const Ep03World: React.FC = () => {
                 ))
               )}
 
-              {/* BOTTOM SHELF: Full Row of Bright Cobalt-Blue 20L Water Canisters (6 jugs!) */}
+              {/* BOTTOM SHELF: Full Row of Bright Cobalt-Blue 20L Water Canisters (beveled molded jugs!) */}
               {[-0.68, -0.38, -0.08, 0.22, 0.52, 0.82].map((jx, i) => (
                 <group key={`jug-${i}`} position={[jx, -0.52, 0.04]}>
-                  <mesh material={mats.waterBlue}><boxGeometry args={[0.24, 0.44, 0.24]} /></mesh>
+                  <mesh material={mats.waterBlue}><BeveledBox args={[0.24, 0.44, 0.24]} radius={0.036} /></mesh>
                   <mesh position={[0.06, 0.24, 0.03]} material={mats.waterCap}><cylinderGeometry args={[0.032, 0.032, 0.045, 10]} /></mesh>
                 </group>
               ))}
@@ -3009,7 +3019,13 @@ const Ep03World: React.FC = () => {
         cInf={dofCInf}
         ink={{ widthNear: isDayYard ? 2.8 : 2.3, widthFar: 1.3, strength: isDayYard ? 0.74 : 0.66 }}
         bloomIntensity={world === "living_room_tv" ? 0.45 : isDayYard ? 0.28 : 0.35}
-        grade={isDayYard ? "day" : "thriller"}
+        grade={
+          isDayYard
+            ? "day"
+            : world === "bunker_interior" || world === "bunker_hatch" || (world === "bunker_desk" && !isColdShock && !isPipeDarkMood)
+            ? "golden"
+            : "thriller"
+        }
         chromaticAberration={0.0014}
         filmGrain={0.018}
         grainSeed={frame}
