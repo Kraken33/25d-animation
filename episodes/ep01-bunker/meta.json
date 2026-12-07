@@ -1,0 +1,24 @@
+{
+  "slug": "ep01-bunker",
+  "heroVariant": "C",
+  "voice": "ElevenLabs: Marc - Pleasant and Interesting (Multilingual v2)",
+  "language": "de-DE",
+  "targetDurationSec": 95,
+  "musicClearedNoContentId": true,
+  "platforms": {
+    "youtubeShorts": {
+      "title": "Du bist der Überzählige im Bunker… 😨 #animation #shorts #scifi",
+      "description": "50 Plätze. 50 gültige Ausweise. Doch der Computer zählt 51 Menschen… Was glaubst du: Wer bleibt am Ende allein übrig? Schreib es in die Kommentare!\n\n#animation #kurzgeschichte #scifi #plottwist #thriller #shorts",
+      "tags": ["animation", "kurzgeschichte", "scifi", "plottwist", "bunker", "experiment", "shorts", "deutsch"]
+    },
+    "tiktok": {
+      "caption": "50 Plätze, 50 Menschen – aber der Computer zeigt 51… 😨 Was glaubst du, wer am Ende übrig bleibt?",
+      "hashtags": ["#animation", "#storytime", "#scifi", "#plottwist", "#bunker", "#deutsch", "#kurzgeschichte"],
+      "minDurationCheckSec": 61
+    },
+    "instagramReels": {
+      "caption": "Du schaffst es als Letzter in den Bunker – und plötzlich zählt das System 51 Personen… 😨 Wer bleibt am Ende übrig?",
+      "hashtags": ["#animation", "#kurzgeschichte", "#scifi", "#plottwist", "#reelsdeutsch"]
+    }
+  }
+}
