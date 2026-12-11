@@ -1,0 +1,12 @@
+{
+  "slug": "ep07-die-zahl-eins",
+  "composition": "Ep07DieZahlEins",
+  "language": "de",
+  "title": "Die Zahl 1 über deinem Kopf",
+  "durationSec": 100.05,
+  "frames": 3001,
+  "fps": 30,
+  "resolution": "1080x1920",
+  "voice": "ElevenLabs DE (eleven_v4) + channel vocal chain (-0.8st, EQ, booth, compressor, tanh 1.15)",
+  "endingEngine": "emotional_resolution_plus_question_and_rewatch_easter_eggs"
+}

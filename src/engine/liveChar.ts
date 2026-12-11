@@ -107,32 +107,54 @@ export function createCharNormalMap(compactHead = false): THREE.CanvasTexture {
  */
 export function createLiveCharCard(
   cfg: ModernCharConfig,
-  emissiveIntensity = 0.10
+  emissiveIntensity = 0.10,
+  flat2D = false
 ): LiveCharCard {
+  // 2× supersampled offscreen vector canvas (1200×2000 -> 600×1000 logical design space)
+  // Eliminates pixel shimmer ("рябь") and jagged lines on tight portrait close-ups!
+  const SUPERSAMPLE = 2;
   const canvas = document.createElement("canvas");
-  canvas.width = 600;
-  canvas.height = 1000;
+  canvas.width = 600 * SUPERSAMPLE;
+  canvas.height = 1000 * SUPERSAMPLE;
   const ctx = canvas.getContext("2d")!;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 8;
   const normalTex = createCharNormalMap(true);
 
-  const mat = applyKlausCharShader(
-    new THREE.MeshStandardMaterial({
-      map: tex,
-      normalMap: normalTex,
-      normalScale: new THREE.Vector2(0.55, 0.55),
-      emissiveMap: tex,
-      emissive: new THREE.Color("#ffffff"),
-      emissiveIntensity,
-      transparent: true,
-      alphaTest: 0.5,
-      side: THREE.DoubleSide,
-      roughness: 0.90,
-      metalness: 0.0,
-    })
-  );
+  const mat = flat2D
+    ? new THREE.MeshStandardMaterial({
+        map: tex,
+        emissiveMap: tex,
+        emissive: new THREE.Color("#ffffff"),
+        emissiveIntensity: Math.max(emissiveIntensity, 0.42),
+        transparent: true,
+        alphaTest: 0.03,
+        side: THREE.DoubleSide,
+        roughness: 1.0,
+        metalness: 0.0,
+      })
+    : applyKlausCharShader(
+        new THREE.MeshStandardMaterial({
+          map: tex,
+          normalMap: normalTex,
+          normalScale: new THREE.Vector2(0.55, 0.55),
+          emissiveMap: tex,
+          emissive: new THREE.Color("#ffffff"),
+          emissiveIntensity,
+          transparent: true,
+          alphaTest: 0.06,
+          side: THREE.DoubleSide,
+          roughness: 0.90,
+          metalness: 0.0,
+        })
+      );
 
   // Alpha-cutout shadow materials so Three.js directional & point lights cast REAL animated character silhouettes!
   const depthMat = new THREE.MeshDepthMaterial({
@@ -148,7 +170,9 @@ export function createLiveCharCard(
   });
 
   const update = (opts: DrawCharOpts) => {
-    ctx.clearRect(0, 0, 600, 1000);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(SUPERSAMPLE, 0, 0, SUPERSAMPLE, 0, 0);
     drawModernChar(ctx, cfg, opts);
     tex.needsUpdate = true;
   };

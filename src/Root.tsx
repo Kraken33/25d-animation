@@ -6,8 +6,10 @@ import { CharacterSheet, MascotCReference } from "./episodes/pilot-demo/Characte
 import { Ep01Bunker, EP01_BUNKER_FRAMES } from "./episodes/ep01-bunker/Ep01Bunker";
 import { Ep02HundertSchritte, EP02_FRAMES } from "./episodes/ep02-hundert-schritte/Ep02HundertSchritte";
 import { Ep03BunkerFalle, EP03_FRAMES } from "./episodes/ep03-bunker-falle/Ep03BunkerFalle";
-import { Ep04ZweihundertJahre, EP04ZWEIHUNDERTJAHRE_FRAMES } from "./episodes/ep04-zweihundert-jahre/Ep04ZweihundertJahre";
-import { Ep04HeroSprites } from "./episodes/ep04-zweihundert-jahre/HeroSprites";
+import { Ep04LetzterZug, EP04_FRAMES } from "./episodes/ep04-letzter-zug/Ep04LetzterZug";
+import { Ep05EineMilliarde, EP05_FRAMES } from "./episodes/ep05-eine-milliarde/Ep05EineMilliarde";
+import { Ep06Gta6Raub, EP06_FRAMES } from "./episodes/ep06-gta6-raub/Ep06Gta6Raub";
+import { Ep07DieZahlEins, EP07_FRAMES } from "./episodes/ep07-die-zahl-eins/Ep07DieZahlEins";
 import { UpgradeTest, UPGRADE_TEST_FRAMES } from "./episodes/upgrade-test/UpgradeTest";
 import type { EpisodeRenderProps } from "./engine/types";
 
@@ -71,9 +73,9 @@ export const RemotionRoot: React.FC = () => {
         }
       />
       <Composition
-        id="Ep04ZweihundertJahre"
-        component={Ep04ZweihundertJahre}
-        durationInFrames={EP04ZWEIHUNDERTJAHRE_FRAMES}
+        id="Ep04LetzterZug"
+        component={Ep04LetzterZug}
+        durationInFrames={EP04_FRAMES}
         fps={VIDEO_SPEC.fps}
         width={VIDEO_SPEC.width}
         height={VIDEO_SPEC.height}
@@ -85,12 +87,46 @@ export const RemotionRoot: React.FC = () => {
         }
       />
       <Composition
-        id="Ep04HeroSprites"
-        component={Ep04HeroSprites}
-        durationInFrames={516}
+        id="Ep05EineMilliarde"
+        component={Ep05EineMilliarde}
+        durationInFrames={EP05_FRAMES}
         fps={VIDEO_SPEC.fps}
-        width={600}
-        height={1000}
+        width={VIDEO_SPEC.width}
+        height={VIDEO_SPEC.height}
+        defaultProps={
+          {
+            safeZone: "off",
+            subtitles: true,
+          } satisfies EpisodeRenderProps
+        }
+      />
+      <Composition
+        id="Ep06Gta6Raub"
+        component={Ep06Gta6Raub}
+        durationInFrames={EP06_FRAMES}
+        fps={VIDEO_SPEC.fps}
+        width={VIDEO_SPEC.width}
+        height={VIDEO_SPEC.height}
+        defaultProps={
+          {
+            safeZone: "off",
+            subtitles: true,
+          } satisfies EpisodeRenderProps
+        }
+      />
+      <Composition
+        id="Ep07DieZahlEins"
+        component={Ep07DieZahlEins}
+        durationInFrames={EP07_FRAMES}
+        fps={VIDEO_SPEC.fps}
+        width={VIDEO_SPEC.width}
+        height={VIDEO_SPEC.height}
+        defaultProps={
+          {
+            safeZone: "off",
+            subtitles: true,
+          } satisfies EpisodeRenderProps
+        }
       />
       <Composition
         id="PilotDemo"

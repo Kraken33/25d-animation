@@ -9,6 +9,8 @@ export type CctvHudProps = {
   fastForward?: string; // e.g. "▶▶ x2000"
   zoomLabel?: string;   // e.g. "ZOOM x6.0"
   subTag?: string;      // e.g. "◀ GESTERN" | "◀ VOR 7 TAGEN"
+  alertStamp?: string;  // e.g. "⚠ IDENTISCHES BILD · 7 TAGE"
+  tintCss?: string;     // optional per-day lighting shift tint
   archiveProgress?: number | null; // 0..1 scrub bar along bottom
   morning?: boolean;
   glitch?: boolean;
@@ -27,6 +29,8 @@ export const CctvHudOverlay: React.FC<CctvHudProps> = ({
   fastForward,
   zoomLabel,
   subTag,
+  alertStamp,
+  tintCss,
   archiveProgress = null,
   morning = false,
   glitch = false,
@@ -40,7 +44,9 @@ export const CctvHudOverlay: React.FC<CctvHudProps> = ({
       {/* Subtle dusty olive CCTV lens wash (keeps bright misty sky & crow silhouette razor sharp!) */}
       <AbsoluteFill
         style={{
-          background: morning
+          background: tintCss
+            ? tintCss
+            : morning
             ? "linear-gradient(180deg, rgba(206, 218, 192, 0.10) 0%, rgba(72, 82, 66, 0.14) 100%)"
             : "linear-gradient(180deg, rgba(164, 182, 146, 0.08) 0%, rgba(48, 58, 42, 0.18) 100%)",
         }}
@@ -195,6 +201,37 @@ export const CctvHudOverlay: React.FC<CctvHudProps> = ({
           </div>
         )}
       </div>
+
+      {/* Optional Bold Mid-Anomaly Warning Stamp (e.g., "⚠ IDENTISCHES BILD · 7 TAGE") */}
+      {alertStamp && (
+        <div
+          style={{
+            position: "absolute",
+            top: 262,
+            left: 84,
+            right: 84,
+            display: "flex",
+            justifyContent: "center",
+          }}
+        >
+          <div
+            style={{
+              padding: "14px 30px",
+              borderRadius: 14,
+              background: "rgba(176, 20, 26, 0.88)",
+              border: "3px solid #ffe047",
+              boxShadow: "0 12px 32px rgba(0,0,0,0.65)",
+              fontFamily: '"Arial Black", "Menlo", monospace',
+              fontSize: 32,
+              fontWeight: 900,
+              color: "#fff8d6",
+              letterSpacing: "0.05em",
+            }}
+          >
+            {alertStamp}
+          </div>
+        </div>
+      )}
 
       {/* Optional Bottom Archive Rewind Scrub Bar (Shots #23 & #25 in Act 3) */}
       {archiveProgress !== null && (

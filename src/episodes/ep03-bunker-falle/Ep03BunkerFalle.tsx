@@ -21,6 +21,7 @@ import wordsData from "../../../episodes/ep03-bunker-falle/voice/words.json";
 import { HERO_CFG, HERO_TIRED_CFG, NEIGHBOR_CFG } from "./cast";
 import { B3, createEp03Textures, paintDeskMonitorHud, paintTvAlert } from "./screens";
 import { CctvHudOverlay, type CctvHudProps } from "./CctvHudOverlay";
+import { Ep03HudOverlays } from "./HudOverlays";
 import { createCrowCard } from "./crowCard";
 import { createZombieCard, ZOMBIE_VARIANTS, zombieLurchProgress } from "./zombieChar";
 
@@ -35,71 +36,77 @@ const smoothstep = (a: number, b: number, x: number) => {
 };
 const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
 
-// Exact shot boundaries mapped to German timeline.json beats (Act 1 + Act 2)
+// Exact shot boundaries locked 100% dynamically to German timeline.json beats (v2 benchmark pacing funnel!)
+// Funnel target: 0-3s ~40 cpm | 0-10s 36-42 cpm | 10-40s ~32 cpm | 40-55s 36-44 cpm | 70-90s ~27 cpm + 2.41s tail!
 const S = {
-  // Act 1 (0.00 -> 21.85s)
-  s01_bunker: 0.0,           // 0.00 - 3.15s: Bunker interior establishing
-  s02_neighbor: 3.15,        // 3.15 - 5.65s: Neighbor laughing over wooden fence (day)
-  s03_tv: 5.65,              // 5.65 - 9.30s: Living room OTS TV biohazard alert (night)
-  s04_empty_yard: 9.30,      // 9.30 - 11.20s: Same yard/fence deserted at night
-  s05_hatch_slam: 11.20,     // 11.20 - 12.85s: Low-angle hatch slamming shut + Hero below
-  s06_three_locks: 12.85,    // 12.85 - 14.70s: 3 steel deadbolts sliding shut on hazard hatch
-  s07_food_cans: 14.70,      // 14.70 - 17.10s: Macro tracking across red food cans (VORRAT 60 TAGE)
-  s08_water_jugs: 17.10,     // 17.10 - 19.00s: Macro on blue 20L water canisters (WASSER 400 L)
-  s09_generator: 19.00,      // 19.00 - 20.65s: Dormant yellow diesel generator in corner
-  s10_gen_sign: 20.65,       // 20.65 - 21.85s: Extreme macro on NICHT EINSCHALTEN / ZU LAUT
-  act1_end: 21.85,
+  // Act 1 (0.00 -> air_filter): Stop-scroll 0-3s = 2 shots (40 cpm), 0-10s = 7 shots (42 cpm)!
+  s01a_bunker_cu: 0.0,                           // 0.00 - 1.55s: Bright warm tight 3/4 Hero inside bunker + "3 JAHRE · GEHEIMER BUNKER" pill
+  s01b_bunker_cutaway: 1.55,                     // 1.55 - 3.15s: Crisp cutaway reveal of hidden stocked bunker beneath quiet house!
+  s02_neighbor: B3.neighbors_laugh - 0.08,       // 3.15 - 4.73s: Neighbor laughing over wooden fence (day)
+  s02b_hero_resolve: B3.neighbors_laugh + 1.50,  // 4.73 - 5.60s: Snappy Hero determined reaction CU inside bunker ("nennen dich verrückt")
+  s03a_tv_ots: B3.tv_news - 0.08,                // 5.60 - 7.50s: Living room OTS blue newsroom alert ("Doch heute meldet das Fernsehen:")
+  s03b_tv_alarm: B3.tv_outbreak - 0.06,          // 7.50 - 9.13s: Hard punch-in macro on blazing red/yellow SEUCHENALARM biohazard screen!
+  s04_empty_yard: B3.nobody_laughs - 0.06,       // 9.13 - 10.80s: Brightened moonlit cobalt yard/fence deserted at night
+  s05_hatch_slam: B3.hatch_slam - 0.13,          // 10.80 - 12.40s: Low-angle hatch slamming shut + Hero below
+  s06_three_locks: B3.three_locks - 0.10,        // 12.40 - 14.26s: 3 steel deadbolts sliding shut on hazard hatch
+  s07_food_cans: B3.supplies_intro - 0.10,       // 14.26 - 16.63s: Macro tracking across red food cans (VORRAT 60 TAGE) [subTop]
+  s08_water_jugs: B3.supplies_food_water + 1.55, // 16.63 - 18.42s: Macro on blue 20L water canisters (WASSER 400 L) [subTop]
+  s09_generator: B3.generator_off - 0.10,        // 18.42 - 20.04s: Dormant yellow diesel generator in corner
+  s10_gen_sign: B3.too_loud - 0.08,              // 20.04 - 21.24s: Extreme macro on NICHT EINSCHALTEN / ZU LAUT [subTop]
+  act1_end: B3.air_filter - 0.08,
 
-  // Act 2 (21.85 -> 42.60s)
-  s11_vent_ext: 21.85,       // 21.85 - 23.43s: Exterior night yard mushroom vent pipe + intake air wisps
-  s12_hand_crank: 23.43,     // 23.43 - 25.55s: Inside bunker green FILTER drum + Hero hand cranking 360°
-  s13_cam_ext: 25.55,        // 25.55 - 27.15s: Exterior security camera under house eaves, blinking red LED
-  s14_desk_ots: 27.15,       // 27.15 - 28.55s: OTS Hero watching CCTV desk monitor
-  s15_cctv_day03: 28.55,     // 28.55 - 30.40s: Full-screen CCTV TAG 03 — 1 infected shambling across yard
-  s16a_cross_sec: 30.40,     // 30.40 - 32.45s: Iconic subterranean cross-section (infected above, hero below!)
-  s16b_roam_pipe: 32.45,     // 32.45 - 34.90s: Night yard beside vent mushroom pipe — 2 infected prowling past
-  s16c_vigil_cu: 34.90,      // 34.90 - 37.80s: Tight front close-up weary Hero sitting in silence before screen
-  s17_cctv_ff: 37.80,        // 37.80 - 39.25s: CCTV fast-forward >> x2000 TAG 14 — 4 infected darting across yard
-  s18_cctv_empty: 39.25,     // 39.25 - 40.65s: CCTV TAG 21 morning — deserted yard + motionless crow on fence!
-  s19_desk_empty: 40.65,     // 40.65 - 42.60s: OTS Hero watching empty morning CCTV monitor on desk
-  act2_end: 42.60,
+  // Act 2 (air_filter -> relief_smile)
+  s11_vent_ext: B3.air_filter - 0.08,            // 21.24 - 22.80s: Cutaway horizontal vent pipe + airflow pulses
+  s12_hand_crank: B3.hand_crank - 0.08,          // 22.80 - 25.03s: Round green blower drum + fluttering red ribbon + 360° hand crank
+  s13_cam_ext: B3.camera_yard - 0.12,            // 25.03 - 26.60s: Exterior security camera under house eaves, blinking red LED
+  s14_desk_ots: B3.camera_yard + 1.45,           // 26.60 - 28.01s: OTS Hero watching CCTV desk monitor
+  s15_cctv_day03: B3.infected_unaware - 0.08,    // 28.01 - 29.84s: Full-screen CCTV TAG 03 — 1 infected shambling across yard
+  s16a_cross_sec: B3.infected_unaware + 1.75,    // 29.84 - 31.95s: Iconic subterranean cross-section (infected above, hero below!) [subTop]
+  s16b_roam_pipe: B3.week_one_roam - 0.12,       // 31.95 - 34.29s: Brightened cobalt night yard beside vent mushroom pipe — 2 infected prowling
+  s16c_vigil_cu: B3.silent_vigil - 0.12,         // 34.29 - 37.18s: Tight front close-up weary Hero sitting in silence before screen
+  s17_cctv_ff: B3.two_weeks_empty - 0.15,        // 37.18 - 38.73s: CCTV fast-forward >> x2000 TAG 14 — 3 infected darting across yard
+  s18_cctv_empty: B3.two_weeks_empty + 1.40,     // 38.73 - 39.93s: CCTV TAG 21 morning — deserted yard + motionless crow on fence!
+  s19_desk_empty: B3.no_infected - 0.08,         // 39.93 - 41.88s: OTS Hero watching empty morning CCTV monitor on desk
+  act2_end: B3.relief_smile - 0.12,
 
-  // Act 3 (42.60 -> 62.50s) — 1-to-1 matched to ORIG dense frames (36.0 -> 52.3s)!
-  s20_relief: 42.60,         // 42.60 - 44.65s: Warm relieved closed-eye smile in bunker corner (#02-#03)
-  s21a_notice_push: 44.65,   // 44.65 - 46.15s: OTS smooth 3D push-in right into CRT monitor glass (#04-#06)
-  s21b_crow_zoom: 46.15,     // 46.15 - 48.20s: CCTV digital ZOOM x1->x6.0 on motionless crow TAG 21 (#07-#08)
-  s21b_yesterday: 48.20,     // 48.20 - 50.75s: Hard timestamp jump TAG 20 ◀ GESTERN — crow frozen (#09)
-  s21b_two_days: 50.75,      // 50.75 - 51.85s: Hard timestamp jump TAG 19 ◀ VORGESTERN — crow frozen (#10-#11)
-  s21b_seven_days: 51.85,    // 51.85 - 53.80s: Hard timestamp jump TAG 14 ◀ VOR 7 TAGEN — crow frozen (#12-#13)
-  s22_archive_ots: 53.80,    // 53.80 - 54.85s: Tight 3/4 OTS on desk monitor opening archive scrub bar (#14)
-  s23_archive_cu: 54.85,     // 54.85 - 55.65s: Tight angled 3D macro on monitor ARCHIV ◀◀ RÜCKLAUF (#15)
-  s24_blood_shock: 55.65,    // 55.65 - 57.35s: Icy cold-blue lighting whip! Hero wide-eyed horror shock CU (#16)
-  s25_frozen_reveal: 57.35,  // 57.35 - 59.95s: Monitor ARCHIV scrubs 21->16 (frozen) -> 14 (UNFREEZES WITH ZOMBIES!) (#17-#20)
-  s26a_filter_tense: 59.95,  // 59.95 - 61.55s: Hero uneasy in front of green vertical FILTER ceiling pipe (#21-#22)
-  s26b_ceiling_tilt: 61.55,  // 61.55 - 62.50s: Steep upward tilt to bunker ceiling & hanging bare bulb (#23)
-  act3_end: 62.50,
+  // Act 3 (relief_smile -> pipe_scratch) — 40-55s Mid-Anomaly Re-Acceleration (40.0 cpm!)
+  s20_relief: B3.relief_smile - 0.12,            // 41.88 - 43.79s: Warm relieved closed-eye smile in bunker corner
+  s21a_notice_push: B3.notice_detail - 0.10,     // 43.79 - 45.25s: OTS smooth 3D push-in right into CRT monitor glass
+  s21b_crow_zoom: B3.crow_fence - 0.08,          // 45.25 - 47.31s: CCTV digital ZOOM x1.8->x4.4 on motionless crow TAG 21
+  s21b_yesterday: B3.crow_yesterday - 0.08,      // 47.31 - 48.85s: Hard glitch jump TAG 20 ◀ GESTERN (x5.4, slate-dusk sky!)
+  s21c_hero_squint: B3.crow_yesterday + 1.46,    // 48.85 - 49.90s: Snappy reaction cut! Tight puzzled Hero leaning & squinting at screen!
+  s21b_two_days: B3.crow_two_days - 0.08,        // 49.90 - 51.00s: Hard jump TAG 19 ◀ VORGESTERN (x6.2, warm amber dusk sky!)
+  s21b_seven_days: B3.crow_seven_days - 0.08,    // 51.00 - 52.96s: Hard glitch jump TAG 14 ◀ VOR 7 TAGEN (x7.2 + IDENTISCHES BILD stamp!)
+  s22_archive_ots: B3.open_archive - 0.08,       // 52.96 - 53.95s: Tight 3/4 OTS on desk monitor opening archive scrub bar
+  s23_archive_cu: B3.open_archive + 0.91,        // 53.95 - 54.82s: Tight angled 3D macro on monitor ARCHIV ◀◀ RÜCKLAUF [subTop]
+  s24_blood_shock: B3.blood_freezes - 0.08,      // 54.82 - 56.52s: Icy cold-blue lighting whip! Hero wide-eyed horror shock CU
+  s25_frozen_reveal: B3.frozen_feed - 0.10,      // 56.52 - 59.14s: Monitor ARCHIV scrubs 21->16 (frozen) -> 14 (UNFREEZES WITH ZOMBIES!) [subTop]
+  s26a_filter_tense: B3.no_idea - 0.10,          // 59.14 - 60.79s: Hero uneasy in front of green vertical FILTER ceiling pipe
+  s26b_ceiling_tilt: B3.no_idea + 1.55,          // 60.79 - 61.84s: Steep upward tilt to bunker ceiling & hanging bare bulb
+  act3_end: B3.pipe_scratch - 0.15,
 
-  // Act 4 (62.50 -> 80.55s) — 1-to-1 matched to ORIG dense frames (52.9 -> 68.7s)!
-  s27a_pipe_scratch: 62.50,  // 62.50 - 65.60s: Tilted upward cold shot on green FILTER drum + vibrating ceiling pipe + dust (#03-#06)
-  s27b_listen_profile: 65.60,// 65.60 - 66.75s: Tight side profile Hero listening beside pipe/blower (#07)
-  s27c_pipe_macro: 66.75,    // 66.75 - 67.95s: Tighter dark steep upward macro on ceiling pipe collar + falling dust (#08)
-  s28_shock_cu: 67.95,       // 67.95 - 69.40s: Warm front Hero CU: worried -> SNAPS to wide-eyed shock (#09-#10)
-  s29a_cctv_live: 69.40,     // 69.40 - 70.85s: CCTV glitching REC -> HARD SNAP TO LIVE ● JETZT with 4 zombies around pipe! (#11-#12)
-  s29b_huddled_pipe: 70.85,  // 70.85 - 72.85s: Exterior cobalt night yard: 6 zombies huddled around mushroom pipe + biohazard TV in window! (#13-#15)
-  s29c_cross_listen: 72.85,  // 72.85 - 74.85s: Subterranean 3D cutaway: zombies listening above + acoustic pulses up pipe (#16-#17)
-  s30_zombie_ear_cu: 74.85,  // 74.85 - 76.15s: Chilling tight CU of 2 zombies leaning right over cobalt mushroom vent cap (#18)
-  s31a_freeze_cu: 76.15,     // 76.15 - 78.65s: Front Hero CU: uneasy -> SNAPS TO STATUE FREEZE (omit liveTime!) + red ribbon droops (#19-#20)
-  s31b_dead_silence: 78.65,  // 78.65 - 80.55s: Slow pullback wide bunker shot: Hero rigidly frozen in dead silence (#21-#23)
-  act4_end: 80.55,
+  // Act 4 (pipe_scratch -> no_fresh_air) — Pipe scratch, Live reveal & 1.02s PURE DIGITAL SILENCE DROP!
+  s27a_pipe_scratch: B3.pipe_scratch - 0.15,     // 61.84 - 63.94s: Brightened steel upward shot on vibrating green FILTER pipe + falling dust
+  s27a2_hero_up: B3.pipe_scratch + 1.95,         // 63.94 - 64.92s: Tense upward-glance Hero reaction hearing scraping overhead!
+  s27b_listen_profile: B3.listen_profile - 0.08, // 64.92 - 66.03s: Tight side profile Hero listening beside pipe/blower
+  s27c_pipe_macro: B3.someone_there - 0.08,      // 66.03 - 67.24s: Tighter steep upward macro on ceiling pipe collar + falling dust
+  s28_shock_cu: B3.not_just_one - 0.08,          // 67.24 - 68.75s: Warm front Hero CU: worried -> SNAPS to wide-eyed shock
+  s29a_cctv_live: B3.never_left - 0.08,          // 68.75 - 70.27s: CCTV glitching REC -> HARD SNAP TO LIVE ● JETZT (4 zombies around pipe!)
+  s29b_huddled_pipe: B3.huddled_pipe - 0.08,     // 70.27 - 72.33s: Brightened cobalt night yard: 6 zombies huddled around mushroom pipe!
+  s29c_cross_listen: B3.listening_week - 0.08,   // 72.33 - 74.46s: Subterranean 3D cutaway: zombies listening above + acoustic pulses [subTop]
+  s30_zombie_ear_cu: B3.listening_week + 2.05,   // 74.46 - 76.80s: Chilling tight CU of 2 zombies leaning right over cobalt mushroom vent cap
+  s31a_freeze_cu: B3.freeze_still - 0.12,        // 76.80 - 79.05s: Hero SNAPS TO STATUE FREEZE into exact 1.02s pure digital silence drop!
+  s31b_dead_silence: B3.dead_silence - 0.15,     // 79.05 - 80.85s: Slow pullback wide bunker shot: Hero rigidly frozen ("Totenstille")
+  act4_end: B3.no_fresh_air - 0.12,
 
-  // Act 5 (80.55 -> 94.18s) — 1-to-1 matched to ORIG dense frames (68.7 -> 83.7s) + 0.35s cut to black!
-  s32_ribbon_limp: 80.55,    // 80.55 - 83.15s: Tight macro on steel air-vent nozzle — red cloth ribbon loses airflow & hangs DEAD LIMP straight down (#01-#04)
-  s33a_crank_dilemma: 83.15, // 83.15 - 84.05s: Hero peeking 3/4 from left hesitating beside green hand-crank blower drum (#05-#06)
-  s33b_zombies_snap: 84.05,  // 84.05 - 85.15s: Exterior cobalt night yard: 6 huddled zombies snap heads sharply alert (#07-#08)
-  s34_hatch_echo: 85.15,     // 85.15 - 86.45s: Steep low-angle locked hazard-striped steel ceiling hatch (Act 1 #06 echo!) (#09-#10)
-  s35_suffocate_cu: 86.45,   // 86.45 - 88.50s: Tight front Hero CU gritting teeth / suffocating strain + sweat (#11-#14)
-  s36_cctv_stare_up: 88.50,  // 88.50 - 91.80s: Live CCTV ● JETZT TAG 21 10:15:44..46 — 2 zombies slowly look dead straight UP into the camera lens! (#15-#19)
-  s37_final_pullback: 91.80, // 91.80 - 94.18s: Grand subterranean cutaway pullback (trapped Hero below, zombies above) -> hard cut to black at 93.83s! (#20-#24)
+  // Act 5 (no_fresh_air -> total_dur) — Intentional deceleration + 2.41s closing Binary Dilemma visual tail!
+  s32_ribbon_limp: B3.no_fresh_air - 0.12,       // 80.85 - 83.42s: Tight macro on steel air-vent nozzle — red cloth ribbon hangs DEAD LIMP
+  s33a_crank_dilemma: B3.keep_cranking - 0.10,   // 83.42 - 84.67s: Hero peeking 3/4 from left hesitating beside green hand-crank blower
+  s33b_zombies_snap: B3.keep_cranking + 1.15,    // 84.67 - 85.67s: Exterior cobalt night yard: 6 huddled zombies snap heads sharply alert
+  s34_hatch_echo: B3.keep_cranking + 2.15,       // 85.67 - 86.76s: Steep low-angle locked hazard-striped steel ceiling hatch
+  s35_suffocate_cu: B3.stop_cranking - 0.08,     // 86.76 - 88.94s: Tight front Hero CU gritting teeth / suffocating strain + sweat
+  s36_cctv_stare_up: B3.worst_part - 0.08,       // 88.94 - 92.62s: Brightened Live CCTV ● JETZT — zombies slowly stare straight UP into lens!
+  s37_final_pullback: B3.final_question - 0.08,  // 92.62 - 96.32s: Grand subterranean cutaway pullback + 2.41s Binary Dilemma Card (0 black frames!)
 };
 
 type WorldId =
@@ -116,41 +123,44 @@ type WorldId =
 
 function worldAt(t: number): WorldId {
   // Act 1
-  if (t < S.s02_neighbor) return "bunker_interior";
-  if (t < S.s03_tv) return "yard_day";
+  if (t < S.s02_neighbor) return "bunker_interior";     // 0.00-3.15s: Single-take cold open — close-up 2-hand hatch SLAM -> pullback revealing entire bunker as Hero climbs down ladder!
+  if (t < S.s02b_hero_resolve) return "yard_day";
+  if (t < S.s03a_tv_ots) return "bunker_interior";    // Snappy Hero determined reaction CU!
   if (t < S.s04_empty_yard) return "living_room_tv";
   if (t < S.s05_hatch_slam) return "yard_night";
   if (t < S.s07_food_cans) return "bunker_hatch";
   if (t < S.act1_end) return "bunker_interior";
-  // Act 2 (1-to-1 matched to ORIG #02..#24!)
-  if (t < S.s12_hand_crank) return "cross_section";  // #11: Tight horizontal pipe cutaway with airflow pulses!
-  if (t < S.s13_cam_ext) return "bunker_desk";       // #12: Round green centrifugal blower + red ribbon + 360° hand crank!
-  if (t < S.s14_desk_ots) return "camera_eaves";     // #13: Bright misty grey-blue sky + house eaves + CCTV camera!
-  if (t < S.s15_cctv_day03) return "bunker_desk";    // #14: OTS Hero watching CRT desk monitor on warm wooden desk!
-  if (t < S.s16a_cross_sec) return "cctv_yard";      // #15: Full-screen dusty-olive CCTV yard + bright misty sky!
-  if (t < S.s16b_roam_pipe) return "cross_section";  // #16a: Full subterranean cutaway (infected above, bunker right-bottom)!
-  if (t < S.s16c_vigil_cu) return "yard_roam";       // #16b: Vibrant cobalt-blue night yard + mushroom pipe + creeping infected!
-  if (t < S.s17_cctv_ff) return "bunker_desk";       // #16c: Weary Hero CU + foreground green blower/red ribbon + dual ceiling lights!
-  if (t < S.s19_desk_empty) return "cctv_yard";      // #17 (>> x2000) & #18 (empty yard + crisp black crow on fence)!
-  if (t < S.act2_end) return "bunker_desk";          // #19: OTS Hero watching empty morning monitor!
-  // Act 3 (42.60 -> 62.50s)
-  if (t < S.s21b_crow_zoom) return "bunker_desk";    // #20 (relieved smile) & #21a (OTS push-in into CRT monitor!)
-  if (t < S.s22_archive_ots) return "cctv_yard";     // #21b (ZOOM x6.0 motionless crow across 4 days!)
-  if (t < S.act3_end) return "bunker_desk";          // #22..#26b
-  // Act 4 (62.50 -> 80.55s)
-  if (t < S.s29a_cctv_live) return "bunker_desk";    // #27a (FILTER pipe), #27b (profile listen), #27c (pipe macro), #28 (shock CU)
-  if (t < S.s29b_huddled_pipe) return "cctv_yard";   // #29a (Live CCTV ● JETZT reveal of zombies around vent pipe!)
-  if (t < S.s29c_cross_listen) return "yard_roam";   // #29b (6 zombies huddled around cobalt mushroom pipe + biohazard TV window!)
-  if (t < S.s30_zombie_ear_cu) return "cross_section"; // #29c (Subterranean cutaway listening!)
-  if (t < S.s31a_freeze_cu) return "yard_roam";      // #30 (Tight close-up of 2 zombies leaning over mushroom vent cap!)
-  if (t < S.act4_end) return "bunker_desk";          // #31a (freeze CU) & #31b (dead silence pullback!)
-  // Act 5 (80.55 -> 94.18s)
-  if (t < S.s33b_zombies_snap) return "bunker_desk"; // #32 (limp red ribbon macro) & #33a (crank hesitation 3/4)
-  if (t < S.s34_hatch_echo) return "yard_roam";      // #33b (huddled zombies snapping alert!)
-  if (t < S.s35_suffocate_cu) return "bunker_hatch"; // #34 (steep locked hazard-striped ceiling hatch echo!)
-  if (t < S.s36_cctv_stare_up) return "bunker_desk"; // #35 (tight suffocating gritted-teeth Hero CU!)
-  if (t < S.s37_final_pullback) return "cctv_yard";  // #36 (Live CCTV ● JETZT — zombies staring dead straight UP into lens!)
-  return "cross_section";                            // #37 (Grand subterranean cross-section pullback -> cut to black!)
+  // Act 2
+  if (t < S.s12_hand_crank) return "cross_section";
+  if (t < S.s13_cam_ext) return "bunker_desk";
+  if (t < S.s14_desk_ots) return "camera_eaves";
+  if (t < S.s15_cctv_day03) return "bunker_desk";
+  if (t < S.s16a_cross_sec) return "cctv_yard";
+  if (t < S.s16b_roam_pipe) return "cross_section";
+  if (t < S.s16c_vigil_cu) return "yard_roam";
+  if (t < S.s17_cctv_ff) return "bunker_desk";
+  if (t < S.s19_desk_empty) return "cctv_yard";
+  if (t < S.act2_end) return "bunker_desk";
+  // Act 3 (40-55s Mid-Anomaly Re-Acceleration!)
+  if (t < S.s21b_crow_zoom) return "bunker_desk";
+  if (t < S.s21c_hero_squint) return "cctv_yard";     // TAG 21 & TAG 20 crow zoom
+  if (t < S.s21b_two_days) return "bunker_desk";      // Reaction cut: puzzled Hero squinting at monitor!
+  if (t < S.s22_archive_ots) return "cctv_yard";      // TAG 19 & TAG 14 crow freeze!
+  if (t < S.act3_end) return "bunker_desk";
+  // Act 4
+  if (t < S.s29a_cctv_live) return "bunker_desk";
+  if (t < S.s29b_huddled_pipe) return "cctv_yard";
+  if (t < S.s29c_cross_listen) return "yard_roam";
+  if (t < S.s30_zombie_ear_cu) return "cross_section";
+  if (t < S.s31a_freeze_cu) return "yard_roam";
+  if (t < S.act4_end) return "bunker_desk";
+  // Act 5
+  if (t < S.s33b_zombies_snap) return "bunker_desk";
+  if (t < S.s34_hatch_echo) return "yard_roam";
+  if (t < S.s35_suffocate_cu) return "bunker_hatch";
+  if (t < S.s36_cctv_stare_up) return "bunker_desk";
+  if (t < S.s37_final_pullback) return "cctv_yard";
+  return "cross_section";
 }
 
 function getCctvHudState(t: number): CctvHudProps | null {
@@ -185,10 +195,10 @@ function getCctvHudState(t: number): CctvHudProps | null {
       t,
     };
   }
-  // Act 3 Shot #21b: Digital ZOOM x6.0 onto motionless crow across 4 days!
+  // Act 3 Shot #21b: Digital ZOOM onto motionless crow across 4 days with distinct visual day-jump shifts!
   if (t >= S.s21b_crow_zoom && t < S.s21b_yesterday) {
     const p = clamp01((t - S.s21b_crow_zoom) / (S.s21b_yesterday - S.s21b_crow_zoom));
-    const zVal = lerp(1.8, 6.0, smoothstep(0.0, 0.72, p));
+    const zVal = lerp(1.8, 4.4, smoothstep(0.0, 0.80, p));
     return {
       timestamp: "TAG 21  07:40:07",
       badgeText: "REC",
@@ -197,36 +207,43 @@ function getCctvHudState(t: number): CctvHudProps | null {
       t,
     };
   }
-  if (t >= S.s21b_yesterday && t < S.s21b_two_days) {
+  if (t >= S.s21b_yesterday && t < S.s21c_hero_squint) {
     return {
       timestamp: "TAG 20  18:05:00",
-      badgeText: "REC",
-      zoomLabel: "ZOOM x6.0",
+      badgeText: "ARCHIV",
+      badgeColor: "#ffe047",
+      zoomLabel: "ZOOM x5.4",
       subTag: "◀ GESTERN",
-      morning: true,
-      glitch: t - S.s21b_yesterday < 0.16,
+      tintCss: "linear-gradient(180deg, rgba(110, 152, 206, 0.16) 0%, rgba(34, 48, 72, 0.24) 100%)",
+      morning: false,
+      glitch: t - S.s21b_yesterday < 0.18,
       t,
     };
   }
   if (t >= S.s21b_two_days && t < S.s21b_seven_days) {
     return {
       timestamp: "TAG 19  12:31:00",
-      badgeText: "REC",
-      zoomLabel: "ZOOM x6.0",
+      badgeText: "ARCHIV",
+      badgeColor: "#ffe047",
+      zoomLabel: "ZOOM x6.2",
       subTag: "◀ VORGESTERN",
+      tintCss: "linear-gradient(180deg, rgba(226, 182, 114, 0.18) 0%, rgba(74, 54, 34, 0.22) 100%)",
       morning: true,
-      glitch: t - S.s21b_two_days < 0.16,
+      glitch: t - S.s21b_two_days < 0.18,
       t,
     };
   }
   if (t >= S.s21b_seven_days && t < S.s22_archive_ots) {
     return {
       timestamp: "TAG 14  09:48:00",
-      badgeText: "REC",
-      zoomLabel: "ZOOM x6.0",
+      badgeText: "ARCHIV",
+      badgeColor: "#ff3830",
+      zoomLabel: "ZOOM x7.2",
       subTag: "◀ VOR 7 TAGEN",
-      morning: true,
-      glitch: t - S.s21b_seven_days < 0.16,
+      alertStamp: "⚠ IDENTISCHES BILD · 7 TAGE",
+      tintCss: "linear-gradient(180deg, rgba(140, 198, 210, 0.16) 0%, rgba(46, 28, 32, 0.28) 100%)",
+      morning: false,
+      glitch: t - S.s21b_seven_days < 0.22,
       t,
     };
   }
@@ -327,7 +344,7 @@ const Ep03World: React.FC = () => {
     (t >= S.s29b_huddled_pipe && t < S.s29c_cross_listen) ||
     (t >= S.s33b_zombies_snap && t < S.s34_hatch_echo)
   ) {
-    paintTvAlert(epTex.tvScreen, t >= B3.tv_outbreak - 0.25, t);
+    paintTvAlert(epTex.tvScreen, t >= S.s03b_tv_alarm, t);
   }
 
   // Materials (Klaus / HD-2D painterly 3D world shading — zero high-frequency bump noise, smooth height gradients + hue-shifted indigo shadows!)
@@ -751,10 +768,40 @@ const Ep03World: React.FC = () => {
   let camPos: [number, number, number] = [0, 1.5, 4.2];
   let camLook: [number, number, number] = [0, 1.35, 0];
   let camFov = 42;
+  let camRoll = 0;
   let dofFocus = 4.2;
   let dofCInf = 2.0;
 
-  // Act 1 hatch & bolt kinematics
+  // Opening 0.00-3.15s Single-Take Cold Open: Close-Up Two-Handed Hatch SLAM (0.40s) -> Continuous Pullback + Ladder Descent!
+  const isOpeningTake = t < S.s02_neighbor;
+  const openSlamT = 0.40;
+  const openPullP = clamp01(t / openSlamT);
+  const openSlamEase = openPullP * openPullP; // accelerating downward yank!
+  const openPost = Math.max(0, t - openSlamT);
+  const openRebound = t >= openSlamT && t < openSlamT + 0.14 ? -Math.sin(((t - openSlamT) / 0.14) * Math.PI) * 0.045 : 0;
+  const openHatchAngle = t < openSlamT ? lerp(-0.62, 0, openSlamEase) : openRebound;
+  const openShakeDecay = t >= openSlamT ? Math.exp(-openPost * 6.5) : 0;
+  const openShakeX = isOpeningTake ? Math.sin(openPost * 96) * 0.095 * openShakeDecay : 0;
+  const openShakeY = isOpeningTake ? Math.cos(openPost * 124) * 0.075 * openShakeDecay : 0;
+  const openShakeRoll = isOpeningTake ? Math.sin(openPost * 78) * 0.042 * openShakeDecay : 0;
+  const openBulbSwing = isOpeningTake && t >= openSlamT ? Math.sin(openPost * 11.5) * Math.exp(-openPost * 1.45) * 0.36 : 0;
+
+  // Hero ladder descent kinematics (perched high at hatch x=-0.92, y=1.82 -> rung-by-rung descent 0.72..2.52s -> floor y=0.0!)
+  const hatchX = -0.92;
+  const climbStart = 0.72;
+  const climbEnd = 2.52;
+  const climbU = clamp01((t - climbStart) / (climbEnd - climbStart));
+  const rungSteps = 4;
+  const steppedClimb = Math.min(1, climbU + Math.sin(climbU * rungSteps * Math.PI * 2) * 0.024);
+  const openHeroY = isOpeningTake ? lerp(1.82, 0.0, steppedClimb) : 0.0;
+  const openHeroX = isOpeningTake
+    ? lerp(hatchX, -0.52, smoothstep(climbEnd, S.s02_neighbor - 0.10, t))
+    : -0.36;
+  const openHeroZ = isOpeningTake
+    ? lerp(0.40, 0.56, smoothstep(climbEnd, S.s02_neighbor - 0.10, t))
+    : 0.45;
+
+  // Act 1 outbreak hatch & bolt kinematics (s05/s06)
   const p05 = clamp01((t - S.s05_hatch_slam) / (S.s06_three_locks - S.s05_hatch_slam));
   const hatchCloseP = smoothstep(0.08, 0.56, p05);
   const hatchSlamShake =
@@ -783,27 +830,57 @@ const Ep03World: React.FC = () => {
   const p17 = clamp01((t - S.s17_cctv_ff) / (S.s18_cctv_empty - S.s17_cctv_ff));
 
   if (t < S.s02_neighbor) {
-    // Shot #01: Underground bunker establishing
-    const p = clamp01((t - S.s01_bunker) / (S.s02_neighbor - S.s01_bunker));
-    camPos = [0, 1.56, lerp(5.1, 4.55, p)];
-    camLook = [0, 1.52, -1.6];
-    camFov = 46;
-    dofFocus = 4.6;
-    dofCInf = 1.4;
+    // Shot #01 (0.00 - 3.15s): SINGLE-TAKE COLD OPEN!
+    // 0.00-0.40s: Tight close-up — Hero grips overhead hatch handle with BOTH hands & yanks it shut!
+    // 0.40-0.72s: Violent impact shake, dust burst, swinging bulb, flinch!
+    // 0.72-2.52s: Smooth diagonal crane pullback revealing ENTIRE stocked bunker as Hero turns onto ladder (back view) & climbs rung-by-rung!
+    // 2.52-3.15s: Hero lands on floor, steps right & turns around proudly facing camera with shelves 100% unobstructed!
+    const impactKick = t >= openSlamT ? Math.exp(-openPost * 7.2) : 0;
+    const pullBack = smoothstep(0.62, S.s02_neighbor - 0.10, t);
+    camPos = [
+      lerp(hatchX + 0.24, 0.24, pullBack) + openShakeX,
+      lerp(2.86, 1.58, pullBack) + openShakeY,
+      lerp(2.42, 5.55, pullBack) - impactKick * 0.16,
+    ];
+    camLook = [
+      lerp(hatchX + 0.02, 0.04, pullBack) + openShakeX * 0.35,
+      lerp(3.12, 1.54, pullBack) + openShakeY * 0.45,
+      lerp(0.18, -1.25, pullBack),
+    ];
+    camFov = lerp(49, 48, pullBack) - impactKick * 3.2;
+    camRoll = openShakeRoll;
+    dofFocus = lerp(2.2, 5.2, pullBack);
+    dofCInf = lerp(1.4, 0.7, pullBack);
+
+    const isPulling = t < openSlamT + 0.18;
+    const isFlinch = t >= openSlamT && t < openSlamT + 0.26;
+    const isClimbing = t >= climbStart && t < climbEnd;
+    const isLanded = t >= climbEnd;
+    const climbPhase = (t - climbStart) * 1.25;
+
     cards.hero.update({
-      view: "front",
-      expr: p < 0.45 ? "neutral" : "happy_relief",
-      armPose: "hips",
-      headTilt: lerp(-0.02, 0.025, smoothstep(0.2, 0.8, p)),
-      mouthOpen: lerp(0.15, 0.48, smoothstep(0.35, 0.85, p)),
+      view: isClimbing ? "back" : "front",
+      expr: isFlinch ? "relieved_squeeze" : isLanded ? "happy_relief" : "deadpan",
+      armPose: isPulling
+        ? "pull_overhead"
+        : isClimbing
+        ? "climb_ladder"
+        : isLanded
+        ? "hips"
+        : "pull_overhead",
+      actionPhase: isPulling ? openSlamEase : isClimbing ? climbPhase : 1.0,
+      lookY: t < openSlamT + 0.24 ? -0.82 : 0.0,
+      headTilt: isFlinch ? 0.08 : isClimbing ? Math.sin(climbPhase * Math.PI * 2) * 0.04 : isLanded ? -0.025 : -0.05,
+      squash: t < openSlamT ? lerp(0.03, -0.04, openSlamEase) : isFlinch ? -0.05 : 0,
+      mouthOpen: isLanded ? lerp(0.22, 0.50, smoothstep(climbEnd, S.s02_neighbor - 0.15, t)) : 0.10,
       walkPhase: 0,
       liveTime: t,
       liveSeed: 1.1,
     });
-  } else if (t < S.s03_tv) {
+  } else if (t < S.s02b_hero_resolve) {
     // Shot #02: Neighbor laughing over wooden picket fence
-    const p = clamp01((t - S.s02_neighbor) / (S.s03_tv - S.s02_neighbor));
-    camPos = [0.06, 1.62, lerp(2.85, 2.62, p)];
+    const p = clamp01((t - S.s02_neighbor) / (S.s02b_hero_resolve - S.s02_neighbor));
+    camPos = [0.06, 1.62, lerp(2.85, 2.52, p)];
     camLook = [0, 1.52, -0.8];
     camFov = 42;
     dofFocus = 3.1;
@@ -820,32 +897,58 @@ const Ep03World: React.FC = () => {
       liveTime: t,
       liveSeed: 4.3,
     });
-  } else if (t < S.s04_empty_yard) {
-    // Shot #03: Living room OTS TV biohazard outbreak
-    const p = clamp01((t - S.s03_tv) / (S.s04_empty_yard - S.s03_tv));
-    const pushAlert = smoothstep(0.45, 0.95, p);
-    camPos = [lerp(-0.14, -0.04, pushAlert), 1.48, lerp(3.45, 2.95, pushAlert)];
-    camLook = [lerp(0.10, 0.16, pushAlert), 1.46, -1.55];
+  } else if (t < S.s03a_tv_ots) {
+    // Shot #02b (0.87s snappy reaction cut!): Tight Hero determined CU framed upper-mid cleanly above bottom captions!
+    const p = clamp01((t - S.s02b_hero_resolve) / (S.s03a_tv_ots - S.s02b_hero_resolve));
+    camPos = [lerp(-0.40, -0.34, p), 1.34, lerp(2.38, 2.14, p)];
+    camLook = [-0.36, 1.20, 0.25];
+    camFov = 40;
+    dofFocus = 2.1;
+    dofCInf = 3.2;
+    cards.hero.update({
+      view: "front",
+      expr: "deadpan",
+      armPose: "hips",
+      headTilt: lerp(0.02, -0.025, p),
+      lookY: -0.1,
+      walkPhase: 0,
+      liveTime: t,
+      liveSeed: 1.4,
+    });
+  } else if (t < S.s03b_tv_alarm) {
+    // Shot #03a: Living room OTS blue newsroom alert ("Doch heute meldet das Fernsehen:")
+    const p = clamp01((t - S.s03a_tv_ots) / (S.s03b_tv_alarm - S.s03a_tv_ots));
+    camPos = [lerp(-0.18, -0.08, p), 1.48, lerp(3.42, 3.02, p)];
+    camLook = [lerp(0.10, 0.18, p), 1.48, -1.55];
     camFov = 43;
     dofFocus = 3.8;
-    dofCInf = 3.2;
+    dofCInf = 3.0;
     cards.hero.update({
       view: "back",
       expr: "neutral",
       armPose: "idle",
-      headTilt: lerp(0.01, -0.02, pushAlert),
+      headTilt: lerp(0.01, -0.02, p),
       walkPhase: 0,
       liveTime: t,
       liveSeed: 1.1,
     });
+  } else if (t < S.s04_empty_yard) {
+    // Shot #03b: Hard punch-in framing ENTIRE blazing red/yellow SEUCHENALARM TV screen cleanly with bezel margin!
+    const p = clamp01((t - S.s03b_tv_alarm) / (S.s04_empty_yard - S.s03b_tv_alarm));
+    const jitter = Math.sin(t * 48) * 0.004 * (1 - p);
+    camPos = [0.36 + jitter, 1.66, lerp(1.36, 1.06, p)];
+    camLook = [0.36, 1.66, -1.52];
+    camFov = lerp(44, 41, p);
+    dofFocus = 2.6;
+    dofCInf = 0.0;
   } else if (t < S.s05_hatch_slam) {
-    // Shot #04: Deserted moonlit yard match cut
+    // Shot #04: Brightened moonlit cobalt deserted yard match cut (active push-out, zero pitch-black STILL!)
     const p = clamp01((t - S.s04_empty_yard) / (S.s05_hatch_slam - S.s04_empty_yard));
-    camPos = [lerp(0.06, 0.0, p), 1.62, lerp(2.72, 2.95, p)];
+    camPos = [lerp(0.14, -0.10, p), lerp(1.56, 1.68, p), lerp(2.55, 3.12, p)];
     camLook = [0, 1.52, -0.8];
-    camFov = 43;
-    dofFocus = 3.4;
-    dofCInf = 2.0;
+    camFov = 44;
+    dofFocus = 3.2;
+    dofCInf = 1.8;
   } else if (t < S.s06_three_locks) {
     // Shot #05: Steep low-angle hatch slam
     camPos = [0.22 + hatchSlamShake, lerp(0.95, 1.02, p05) + hatchSlamShake * 0.6, 2.28];
@@ -1127,22 +1230,62 @@ const Ep03World: React.FC = () => {
       liveTime: t,
       liveSeed: 1.1,
     });
-  } else if (t < S.s22_archive_ots) {
-    // Shot #21b (ORIG #07-#13): CCTV Digital ZOOM x1.8 -> x6.0 — ENTIRE black crow silhouette + 6 fence pickets framed cleanly!
+  } else if (t < S.s21b_yesterday) {
+    // Shot #21b (TAG 21): CCTV Digital ZOOM x1.8 -> x4.4 onto motionless black crow on fence!
     const pZoom = clamp01((t - S.s21b_crow_zoom) / (S.s21b_yesterday - S.s21b_crow_zoom));
-    const zoomCurve = smoothstep(0.0, 0.82, pZoom);
-    const lateCreep =
-      t >= S.s21b_seven_days
-        ? smoothstep(0, 1, (t - S.s21b_seven_days) / (S.s22_archive_ots - S.s21b_seven_days)) * 0.25
-        : 0;
+    const zoomCurve = smoothstep(0.0, 0.85, pZoom);
     camPos = [
-      lerp(-0.55, -1.28, zoomCurve),
-      lerp(2.35, 1.90, zoomCurve),
-      lerp(0.65, -0.78 - lateCreep, zoomCurve),
+      lerp(-0.42, -1.18, zoomCurve),
+      lerp(2.42, 1.98, zoomCurve),
+      lerp(0.85, -0.45, zoomCurve),
     ];
-    camLook = [lerp(-1.18, -1.36, zoomCurve), lerp(1.58, 1.84, zoomCurve), -3.31];
-    camFov = lerp(42, 34 - lateCreep * 6, zoomCurve);
-    dofFocus = 2.6;
+    camLook = [lerp(-1.12, -1.36, zoomCurve), lerp(1.56, 1.82, zoomCurve), -3.31];
+    camFov = lerp(44, 36, zoomCurve);
+    dofFocus = 2.8;
+    dofCInf = 0.0;
+  } else if (t < S.s21c_hero_squint) {
+    // Shot #21b_yesterday (TAG 20 ◀ GESTERN): Hard stepped jump to x5.4 + slate-dusk angle shift!
+    const p = clamp01((t - S.s21b_yesterday) / (S.s21c_hero_squint - S.s21b_yesterday));
+    camPos = [-1.26, 1.92, lerp(-0.68, -0.84, p)];
+    camLook = [-1.37, 1.84, -3.31];
+    camFov = 34;
+    dofFocus = 2.5;
+    dofCInf = 0.0;
+  } else if (t < S.s21b_two_days) {
+    // Shot #21c (40-55s Mid-Anomaly Reaction Cut!): Tight puzzled Hero leaning & squinting closely at CRT monitor!
+    const p = clamp01((t - S.s21c_hero_squint) / (S.s21b_two_days - S.s21c_hero_squint));
+    camPos = [lerp(-0.28, -0.18, p), 1.49, lerp(2.08, 1.84, p)];
+    camLook = [0.08, 1.47, -0.26];
+    camFov = 39;
+    dofFocus = 2.15;
+    dofCInf = 3.4;
+    cards.heroTired.update({
+      view: "front",
+      expr: "nervous",
+      armPose: "idle",
+      headTilt: lerp(0.02, -0.05, p),
+      lookX: -0.18,
+      lookY: 0.05,
+      sweat: true,
+      walkPhase: 0,
+      liveTime: t,
+      liveSeed: 2.7,
+    });
+  } else if (t < S.s21b_seven_days) {
+    // Shot #21b_two_days (TAG 19 ◀ VORGESTERN): Hard stepped jump to x6.2 + warm amber evening sky!
+    const p = clamp01((t - S.s21b_two_days) / (S.s21b_seven_days - S.s21b_two_days));
+    camPos = [-1.32, 1.89, lerp(-0.92, -1.06, p)];
+    camLook = [-1.38, 1.85, -3.31];
+    camFov = 32;
+    dofFocus = 2.3;
+    dofCInf = 0.0;
+  } else if (t < S.s22_archive_ots) {
+    // Shot #21b_seven_days (TAG 14 ◀ VOR 7 TAGEN): Hard jump to extreme macro x7.2 + stark IDENTISCHES BILD warning stamp!
+    const p = clamp01((t - S.s21b_seven_days) / (S.s22_archive_ots - S.s21b_seven_days));
+    camPos = [-1.36, 1.87, lerp(-1.12, -1.32, p)];
+    camLook = [-1.38, 1.86, -3.31];
+    camFov = lerp(31, 27, p);
+    dofFocus = 2.1;
     dofCInf = 0.0;
   } else if (t < S.s23_archive_cu) {
     // Shot #22 (ORIG #14): Tight 3/4 OTS angled slightly down at CRT monitor revealing bottom archive scrub bar!
@@ -1223,15 +1366,34 @@ const Ep03World: React.FC = () => {
     camFov = 46;
     dofFocus = 2.4;
     dofCInf = 1.6;
-  } else if (t < S.s27b_listen_profile) {
-    // Shot #27a (ORIG #03-#06): Dark cold tilted upward shot on green FILTER drum + vibrating silver ceiling pipe + fine falling dust!
-    const p = clamp01((t - S.s27a_pipe_scratch) / (S.s27b_listen_profile - S.s27a_pipe_scratch));
-    const vib = Math.sin(t * 54) * 0.005 * smoothstep(0.12, 0.4, p);
-    camPos = [lerp(0.95, 1.12, p) + vib, lerp(1.52, 1.82, p), lerp(1.75, 1.25, p)];
-    camLook = [1.30, lerp(1.98, 2.34, p), -0.78];
+  } else if (t < S.s27a2_hero_up) {
+    // Shot #27a: Brightened steel upward shot on green FILTER drum + vibrating ceiling pipe + fine falling dust!
+    const p = clamp01((t - S.s27a_pipe_scratch) / (S.s27a2_hero_up - S.s27a_pipe_scratch));
+    const vib = Math.sin(t * 54) * 0.006 * smoothstep(0.10, 0.35, p);
+    camPos = [lerp(0.95, 1.12, p) + vib, lerp(1.52, 1.86, p), lerp(1.75, 1.20, p)];
+    camLook = [1.30, lerp(1.98, 2.38, p), -0.78];
     camFov = 43;
     dofFocus = 2.2;
     dofCInf = 1.2;
+  } else if (t < S.s27b_listen_profile) {
+    // Shot #27a2: Tense Hero upward-glance reaction CU hearing scraping from overhead pipe!
+    const p = clamp01((t - S.s27a2_hero_up) / (S.s27b_listen_profile - S.s27a2_hero_up));
+    camPos = [lerp(-0.26, -0.18, p), 1.48, lerp(2.08, 1.88, p)];
+    camLook = [0.08, 1.48, -0.26];
+    camFov = 40;
+    dofFocus = 2.15;
+    dofCInf = 3.0;
+    cards.heroTired.update({
+      view: "front",
+      expr: "nervous",
+      armPose: "idle",
+      lookY: lerp(-0.45, -0.82, p),
+      headTilt: lerp(0.02, -0.05, p),
+      sweat: true,
+      walkPhase: 0,
+      liveTime: t,
+      liveSeed: 2.5,
+    });
   } else if (t < S.s27c_pipe_macro) {
     // Shot #27b (ORIG #07): Tight side profile Hero listening intently beside the ventilation pipe (entire head cleanly framed!)
     const p = clamp01((t - S.s27b_listen_profile) / (S.s27c_pipe_macro - S.s27b_listen_profile));
@@ -1366,9 +1528,10 @@ const Ep03World: React.FC = () => {
       liveSeed: 4.9,
     });
   } else if (t < S.s31b_dead_silence) {
-    // Shot #31a (ORIG #19-#20): Hero uneasy -> SNAPS INTO RIGID STATUE FREEZE (liveTime omitted!) + red ribbon droops limp!
-    const isFrozen = t >= S.s31a_freeze_cu + 1.20;
-    const snap = smoothstep(S.s31a_freeze_cu + 1.15, S.s31a_freeze_cu + 1.48, t);
+    // Shot #31a: Hero uneasy -> SNAPS INTO RIGID STATUE FREEZE into the 1.02s pure digital silence drop!
+    const freezeAt = B3.silence_drop_start - 0.12;
+    const isFrozen = t >= freezeAt;
+    const snap = smoothstep(freezeAt - 0.08, freezeAt + 0.25, t);
     camPos = [lerp(-0.28, -0.20, snap), 1.48, lerp(2.14, 1.94, snap)];
     camLook = [0.08, 1.46, -0.28];
     camFov = lerp(42, 40, snap);
@@ -1382,7 +1545,6 @@ const Ep03World: React.FC = () => {
       headTilt: isFrozen ? 0 : 0.02,
       sweat: true,
       walkPhase: 0,
-      // STRICT AGENTS.md RULE: Omit liveTime when Hero freezes rigid for narrative contrast!
       ...(isFrozen ? {} : { liveTime: t, liveSeed: 2.3 }),
     });
   } else if (t < S.act4_end) {
@@ -1506,33 +1668,35 @@ const Ep03World: React.FC = () => {
     cards.infected[2].update({ view: "profile", facing: 1, walkPhase: 0, lookY: lerp(0.38, -0.55, stareU), mouthOpen: 0.36, liveTime: t, liveSeed: 4.5 });
     cards.infected[3].update({ view: "profile", facing: -1, walkPhase: 0, lookY: lerp(0.38, -0.55, stareU), mouthOpen: 0.34, liveTime: t, liveSeed: 6.1 });
   } else {
-    // Shot #37 (ORIG #20-#24): Grand final subterranean cross-section pullback (Hero trapped below, 3 zombies waiting above -> cut to black at 93.83s!)
-    const p = clamp01((t - S.s37_final_pullback) / (B3.total_dur - 0.35 - S.s37_final_pullback));
-    const pull = smoothstep(0.0, 0.92, p);
-    camPos = [lerp(0.36, -0.08, pull), lerp(-0.56, 0.42, pull), lerp(2.45, 6.25, pull)];
-    camLook = [lerp(0.26, -0.08, pull), lerp(-0.52, 0.24, pull), 0.0];
-    camFov = lerp(43, 48, pull);
-    dofFocus = lerp(2.5, 6.2, pull);
+    // Shot #37: Grand final subterranean cross-section pullback + 2.41s visual tail hold (zombies & bunker cleanly below Dilemma Card!)
+    const p = clamp01((t - S.s37_final_pullback) / (B3.total_dur - S.s37_final_pullback));
+    const pull = smoothstep(0.0, 0.72, p);
+    camPos = [lerp(0.32, -0.06, pull), lerp(-0.32, 0.92, pull), lerp(2.85, 6.85, pull)];
+    camLook = [lerp(0.22, -0.06, pull), lerp(-0.32, 0.88, pull), 0.0];
+    camFov = lerp(44, 50, pull);
+    dofFocus = lerp(2.8, 6.8, pull);
     dofCInf = 0.0;
     cards.heroTired.update({
       view: "front",
       expr: "deadpan",
       armPose: "idle",
       walkPhase: 0,
-      // Trapped and rigidly still inside the bunker!
     });
     cards.infected[0].update({ view: "front", walkPhase: 0, lookY: 0.55, mouthOpen: 0.36, liveTime: t, liveSeed: 1.4 });
     cards.infected[1].update({ view: "front", walkPhase: 0, lookY: 0.50, mouthOpen: 0.32, liveTime: t, liveSeed: 3.6 });
     cards.infected[2].update({ view: "profile", facing: 1, walkPhase: 0, lookY: 0.48, mouthOpen: 0.34, liveTime: t, liveSeed: 5.2 });
   }
 
-  // Deterministic camera update
+  // Deterministic camera update (including physical impact roll during opening hatch slam!)
   camera.position.set(camPos[0], camPos[1], camPos[2]);
   if ((camera as THREE.PerspectiveCamera).fov !== camFov) {
     (camera as THREE.PerspectiveCamera).fov = camFov;
     (camera as THREE.PerspectiveCamera).updateProjectionMatrix();
   }
   camera.lookAt(camLook[0], camLook[1], camLook[2]);
+  if (camRoll !== 0) {
+    camera.rotateZ(camRoll);
+  }
 
   const canRows = [2.26, 1.72];
   const canCols = [-1.45, -1.16, -0.87, -0.58, -0.29, 0.0, 0.29, 0.58, 0.87, 1.16, 1.45];
@@ -1540,11 +1704,17 @@ const Ep03World: React.FC = () => {
 
   const isDayYard = world === "yard_day";
   const isNightYard = world === "yard_night";
-  const showHeroInBunker = world === "bunker_interior" && t < S.s02_neighbor;
+  const isHookCutaway = false;
+  const showHeroInBunker =
+    world === "bunker_interior" &&
+    (t < S.s02_neighbor || (t >= S.s02b_hero_resolve && t < S.s03a_tv_ots));
 
+  const isCctvYesterday = t >= S.s21b_yesterday && t < S.s21c_hero_squint;
+  const isCctvTwoDays = t >= S.s21b_two_days && t < S.s21b_seven_days;
+  const isCctvSevenDays = t >= S.s21b_seven_days && t < S.s22_archive_ots;
   const isCctvMorning =
     (t >= S.s18_cctv_empty && t < S.s19_desk_empty) ||
-    (t >= S.s21b_crow_zoom && t < S.s22_archive_ots);
+    (t >= S.s21b_crow_zoom && t < S.s21b_yesterday);
   const isCctvLive29a = t >= S.s29a_cctv_live && t < S.s29b_huddled_pipe;
   const isCctvStare36 = t >= S.s36_cctv_stare_up && t < S.s37_final_pullback;
   const isCctvLiveNow = (t >= S.s29a_cctv_live + 0.52 && t < S.s29b_huddled_pipe) || isCctvStare36;
@@ -1556,9 +1726,11 @@ const Ep03World: React.FC = () => {
     t >= S.s37_final_pullback;
   const isZombieEarCu30 = t >= S.s30_zombie_ear_cu && t < S.s31a_freeze_cu;
 
+  const isHeroSquint21c = t >= S.s21c_hero_squint && t < S.s21b_two_days;
   const isColdShock = t >= S.s24_blood_shock && t < S.s25_frozen_reveal;
   const isFilterTension = t >= S.s26a_filter_tense && t < S.s26b_ceiling_tilt;
-  const isPipeScratch27a = t >= S.s27a_pipe_scratch && t < S.s27b_listen_profile;
+  const isPipeScratch27a = t >= S.s27a_pipe_scratch && t < S.s27a2_hero_up;
+  const isHeroUp27a2 = t >= S.s27a2_hero_up && t < S.s27b_listen_profile;
   const isListenProfile27b = t >= S.s27b_listen_profile && t < S.s27c_pipe_macro;
   const isPipeMacro27c = t >= S.s27c_pipe_macro && t < S.s28_shock_cu;
   const isPipeDarkMood = isFilterTension || isPipeScratch27a || isListenProfile27b || isPipeMacro27c;
@@ -1572,7 +1744,9 @@ const Ep03World: React.FC = () => {
   const isBunkerFrontHero =
     (t >= S.s16c_vigil_cu && t < S.s17_cctv_ff) ||
     (t >= S.s20_relief && t < S.s21a_notice_push) ||
+    isHeroSquint21c ||
     isColdShock ||
+    isHeroUp27a2 ||
     isShockCu28 ||
     isFreezeCu31a ||
     isDeadSilence31b ||
@@ -1582,8 +1756,9 @@ const Ep03World: React.FC = () => {
     (t >= S.s19_desk_empty && t < S.s20_relief) ||
     (t >= S.s21a_notice_push && t < S.s21b_crow_zoom) ||
     (t >= S.s22_archive_ots && t < S.s23_archive_cu);
-  // Ribbon loses airflow & droops limp right when Hero freezes at #31a and stays limp through Act 5!
-  const ribbonDroop = t >= S.s31a_freeze_cu + 1.20 ? smoothstep(S.s31a_freeze_cu + 1.20, S.s31a_freeze_cu + 1.85, t) : 0;
+  // Ribbon loses airflow & droops limp right as Hero freezes into the 1.02s silence drop!
+  const freezeTrigger = B3.silence_drop_start - 0.12;
+  const ribbonDroop = t >= freezeTrigger ? smoothstep(freezeTrigger, freezeTrigger + 0.65, t) : 0;
   const camLedBlink = Math.floor(t * 2.8) % 2 === 0;
 
   // Synchronize Klaus / HD-2D painterly shader uniforms for the active scene mood!
@@ -1614,34 +1789,50 @@ const Ep03World: React.FC = () => {
             ? "#8c9dae"
             : world === "cctv_yard"
             ? isCctvLiveNow
-              ? "#343a35"
+              ? "#465448"
+              : isCctvYesterday
+              ? "#8ea4bf"
+              : isCctvTwoDays
+              ? "#d8c49e"
+              : isCctvSevenDays
+              ? "#a4bcc2"
               : isCctvMorning
               ? "#c7d1ba"
               : "#b4bfa8"
             : world === "yard_roam"
-            ? "#0d254d"
+            ? "#173870"
+            : isHookCutaway
+            ? "#34598c"
             : isNightYard || world === "cross_section"
-            ? "#0b1a36"
+            ? "#16305e"
             : world === "living_room_tv"
-            ? "#0b1426"
+            ? t >= S.s03b_tv_alarm
+              ? "#1c0e1c"
+              : "#0f1c36"
             : isColdShock
-            ? "#061124"
+            ? "#0b1a36"
             : isPipeDarkMood
-            ? "#0c1522"
-            : "#17181d",
+            ? "#142236"
+            : "#1c1e26",
         ]}
       />
 
       {/* ===================================================================== */}
-      {/* WORLD 1: BUNKER INTERIOR (Act 1 Shots #01, #07, #08, #09, #10)        */}
+      {/* WORLD 1: BUNKER INTERIOR (0.00-3.15s Single-Take Hook + #02b, #07-#10) */}
       {/* ===================================================================== */}
       {world === "bunker_interior" && (
         <>
-          <hemisphereLight args={["#bfa078", "#2e2116", t >= S.s09_generator ? 0.36 : 0.44]} />
+          <hemisphereLight
+            args={[
+              isOpeningTake && t < openSlamT ? "#b8dcff" : "#d8ba92",
+              "#402d1d",
+              isOpeningTake && t < openSlamT ? 0.96 : t >= S.s09_generator ? 0.56 : 0.78,
+            ]}
+          />
           <directionalLight
             position={[2.2, 4.4, 3.0]}
-            intensity={t >= S.s09_generator ? 0.85 : 1.15}
-            color="#ffd18a"
+            intensity={t >= S.s09_generator ? 1.15 : isOpeningTake ? 1.25 : 1.72}
+            color={isOpeningTake && t < openSlamT ? "#d6ecff" : "#ffd796"}
             castShadow
             shadow-mapSize={[2048, 2048]}
             shadow-bias={-0.0005}
@@ -1653,11 +1844,20 @@ const Ep03World: React.FC = () => {
             shadow-camera-bottom={-5}
           />
           <pointLight
-            position={[0, 3.05, 0.4]}
-            intensity={t >= S.s09_generator ? 1.9 : 3.4}
-            distance={9.5}
-            color="#ffb84d"
+            position={[0.65 + openBulbSwing * 0.45, 3.05, 0.45]}
+            intensity={t >= S.s09_generator ? 2.4 : isOpeningTake ? 3.2 : 4.8}
+            distance={10.5}
+            color="#ffc25c"
           />
+          {showHeroInBunker && (
+            <pointLight
+              position={[openHeroX + 0.25, openHeroY + 1.35, 1.95]}
+              intensity={isOpeningTake ? (t < openSlamT ? 1.05 : 0.72) : 2.1}
+              distance={6.0}
+              decay={2}
+              color={isOpeningTake && t < openSlamT ? "#b8deff" : "#ffdfa8"}
+            />
+          )}
           {t >= S.s09_generator && (
             <pointLight position={[4.1, 1.85, 1.15]} intensity={2.9} distance={6.0} color="#ffc266" />
           )}
@@ -1678,20 +1878,108 @@ const Ep03World: React.FC = () => {
             <planeGeometry args={[12, 8]} />
           </mesh>
 
-          <group position={[0, 3.22, 0.35]}>
-            <mesh position={[0, 0.28, 0]} material={mats.steelDark}>
-              <cylinderGeometry args={[0.018, 0.018, 0.56, 8]} />
+          {/* Overhead Tungsten Pendant Lamp (swings physically on 0.40s hatch-slam shockwave!) */}
+          <group position={isOpeningTake ? [-1.72, 3.64, 0.65] : [0, 3.64, 0.35]} rotation={[0, 0, openBulbSwing]}>
+            <mesh position={[0, -0.24, 0]} material={mats.steelDark}>
+              <cylinderGeometry args={[0.018, 0.018, 0.48, 8]} />
             </mesh>
-            <mesh position={[0, 0.02, 0]} material={mats.steelDark}>
+            <mesh position={[0, -0.46, 0]} material={mats.steelDark}>
               <coneGeometry args={[0.24, 0.14, 16]} />
             </mesh>
-            <mesh position={[0, -0.06, 0]} material={mats.bulbGlow} onUpdate={(m) => m.layers.set(NOINK)}>
+            <mesh position={[0, -0.54, 0]} material={mats.bulbGlow} onUpdate={(m) => m.layers.set(NOINK)}>
               <sphereGeometry args={[0.075, 16, 16]} />
             </mesh>
-            <sprite position={[0, -0.06, 0]} scale={[1.1, 1.1, 1]} onUpdate={(m) => m.layers.set(NOINK)}>
-              <spriteMaterial map={pbr.glowWarm} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.55} />
+            <sprite position={[0, -0.54, 0]} scale={[1.18, 1.18, 1]} onUpdate={(m) => m.layers.set(NOINK)}>
+              <spriteMaterial map={pbr.glowWarm} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.62} />
             </sprite>
           </group>
+
+          {/* Second warm ceiling lamp on right side of bunker so wide pullback looks lush & fully lit! */}
+          {isOpeningTake && (
+            <group position={[1.25, 3.64, -0.15]} rotation={[0, 0, openBulbSwing * 0.65]}>
+              <mesh position={[0, -0.24, 0]} material={mats.steelDark}><cylinderGeometry args={[0.016, 0.016, 0.48, 8]} /></mesh>
+              <mesh position={[0, -0.46, 0]} material={mats.steelDark}><coneGeometry args={[0.22, 0.12, 16]} /></mesh>
+              <mesh position={[0, -0.54, 0]} material={mats.bulbGlow} onUpdate={(m) => m.layers.set(NOINK)}><sphereGeometry args={[0.07, 14, 14]} /></mesh>
+              <sprite position={[0, -0.54, 0]} scale={[1.05, 1.05, 1]} onUpdate={(m) => m.layers.set(NOINK)}>
+                <spriteMaterial map={pbr.glowWarm} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.55} />
+              </sprite>
+            </group>
+          )}
+
+          {/* SINGLE-TAKE OPENING: 3D Hazard-Striped Ceiling Hatch + Vertical Steel Bunker Ladder + Filter Drum (left-framed at x=-0.92 so shelves stay 100% unobstructed!) */}
+          {isOpeningTake && (
+            <>
+              {/* Ceiling Hatch Assembly directly above ladder at [hatchX, 3.55, 0.35] */}
+              <group position={[hatchX, 3.55, 0.35]}>
+                <mesh position={[0, 0, 0.62]} material={mats.hazardStripe} castShadow><boxGeometry args={[1.54, 0.20, 0.20]} /></mesh>
+                <mesh position={[0, 0, -0.62]} material={mats.hazardStripe} castShadow><boxGeometry args={[1.54, 0.20, 0.20]} /></mesh>
+                <mesh position={[-0.67, 0, 0]} material={mats.hazardStripe} castShadow><boxGeometry args={[0.20, 0.20, 1.08]} /></mesh>
+                <mesh position={[0.67, 0, 0]} material={mats.hazardStripe} castShadow><boxGeometry args={[0.20, 0.20, 1.08]} /></mesh>
+                {/* Bright blue daylight sky visible through the open ceiling hatch! */}
+                <mesh position={[0, 0.26, 0]} rotation={[Math.PI / 2, 0, 0]} onUpdate={(m) => m.layers.set(NOINK)}>
+                  <planeGeometry args={[1.22, 1.12]} />
+                  <meshBasicMaterial color="#a6dcff" />
+                </mesh>
+
+                {/* Hinged heavy steel hatch lid with extended 2-hand pull handle bar that physically meets Hero's hands! */}
+                <group position={[0, -0.03, -0.52]} rotation={[openHatchAngle, 0, 0]}>
+                  <group position={[0, 0, 0.52]}>
+                    <mesh material={mats.steelDark} castShadow receiveShadow><boxGeometry args={[1.18, 0.11, 1.08]} /></mesh>
+                    <mesh position={[0, -0.07, 0]} material={mats.steelMid} castShadow><boxGeometry args={[0.86, 0.045, 0.78]} /></mesh>
+                    {/* Extended steel pull-handle bar cleanly gripped by Hero's two hands from open -> closed! */}
+                    <mesh position={[0, -0.22, 0.22]} material={mats.steelBolt} castShadow><boxGeometry args={[0.56, 0.052, 0.052]} /></mesh>
+                    <mesh position={[-0.24, -0.13, 0.22]} material={mats.steelDark}><boxGeometry args={[0.048, 0.16, 0.048]} /></mesh>
+                    <mesh position={[0.24, -0.13, 0.22]} material={mats.steelDark}><boxGeometry args={[0.048, 0.16, 0.048]} /></mesh>
+                    {/* 3 red bolt latches */}
+                    <mesh position={[-0.38, -0.09, 0.0]} material={mats.boltLatchRed}><boxGeometry args={[0.20, 0.07, 0.16]} /></mesh>
+                    <mesh position={[0.38, -0.09, 0.0]} material={mats.boltLatchRed}><boxGeometry args={[0.20, 0.07, 0.16]} /></mesh>
+                    <mesh position={[0, -0.09, 0.36]} material={mats.boltLatchRed}><boxGeometry args={[0.16, 0.07, 0.20]} /></mesh>
+                  </group>
+                </group>
+
+                {/* Explosive 16-puff backlit dust burst erupting on 0.40s hatch slam! */}
+                {t >= openSlamT && t < openSlamT + 0.95 &&
+                  DUST_MOTES.slice(0, 16).map((_, i) => {
+                    const age = clamp01((t - openSlamT) / 0.92);
+                    const ang = (i / 16) * Math.PI * 2 + 0.3;
+                    const rad = 0.52 + age * (0.76 + (i % 3) * 0.18);
+                    const sz = 0.32 + age * 0.48;
+                    return (
+                      <sprite
+                        key={i}
+                        position={[Math.cos(ang) * rad, -0.14 - age * 0.65, Math.sin(ang) * rad * 0.55]}
+                        scale={[sz, sz, 1]}
+                        onUpdate={(m) => m.layers.set(NOINK)}
+                      >
+                        <spriteMaterial map={pbr.glowWarm} transparent opacity={(1 - age) * 0.54} depthWrite={false} />
+                      </sprite>
+                    );
+                  })}
+              </group>
+
+              {/* Vertical Steel Bunker Ladder (wider rail spacing ±0.29 matching Hero's climbing hand grip!) */}
+              <group position={[hatchX, 0, 0.24]}>
+                <mesh position={[-0.29, 1.79, 0]} material={mats.steelDark} castShadow>
+                  <cylinderGeometry args={[0.030, 0.030, 3.58, 10]} />
+                </mesh>
+                <mesh position={[0.29, 1.79, 0]} material={mats.steelDark} castShadow>
+                  <cylinderGeometry args={[0.030, 0.030, 3.58, 10]} />
+                </mesh>
+                {Array.from({ length: 10 }, (_, i) => (
+                  <mesh key={i} position={[0, 0.30 + i * 0.34, 0]} rotation={[0, 0, Math.PI / 2]} material={mats.steelMid} castShadow>
+                    <cylinderGeometry args={[0.020, 0.020, 0.58, 8]} />
+                  </mesh>
+                ))}
+              </group>
+
+              {/* Green Air-Filter Blower & Vertical Vent Pipe on far left wall */}
+              <group position={[-2.12, 0, -0.85]} rotation={[0, 0.35, 0]}>
+                <mesh position={[0, 2.35, 0]} material={mats.steelMid} castShadow><cylinderGeometry args={[0.16, 0.16, 2.6, 16]} /></mesh>
+                <mesh position={[0, 1.15, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.filterGreen} castShadow><cylinderGeometry args={[0.42, 0.42, 0.34, 22]} /></mesh>
+                <mesh position={[0, 0.45, 0]} material={mats.filterGreen} castShadow><boxGeometry args={[0.34, 0.85, 0.30]} /></mesh>
+              </group>
+            </>
+          )}
 
           {/* Storage Rack Assembly (beveled diorama shelves, signs & molded 20L water jugs!) */}
           <group position={[0, 0, -1.55]}>
@@ -1745,10 +2033,13 @@ const Ep03World: React.FC = () => {
           </group>
 
           {showHeroInBunker && (
-            <group position={[-0.36, 0, 0.45]}>
-              <mesh position={[0, 0.015, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mats.shadowMat} onUpdate={(m) => m.layers.set(NOINK)}>
-                <planeGeometry args={[1.05, 0.5]} />
-              </mesh>
+            <group position={[openHeroX, openHeroY, openHeroZ]}>
+              {/* Floor contact shadow appears cleanly as Hero lands at bottom of ladder! */}
+              {openHeroY < 0.25 && (
+                <mesh position={[0, 0.015 - openHeroY, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mats.shadowMat} onUpdate={(m) => m.layers.set(NOINK)}>
+                  <planeGeometry args={[1.05, 0.5]} />
+                </mesh>
+              )}
               <mesh position={[0, 0.88, 0]} material={cards.hero.mat} onUpdate={(m) => m.layers.set(NOINK)}>
                 <planeGeometry args={[1.06, 1.76]} />
               </mesh>
@@ -1789,15 +2080,15 @@ const Ep03World: React.FC = () => {
         <>
           <hemisphereLight
             args={[
-              isDayYard ? "#7fb4ff" : "#5e8ec9",
-              isDayYard ? "#d9a968" : "#181338",
-              isDayYard ? 0.88 : 0.62,
+              isDayYard ? "#7fb4ff" : "#7cb0f2",
+              isDayYard ? "#d9a968" : "#262856",
+              isDayYard ? 0.88 : 1.18,
             ]}
           />
           <directionalLight
-            position={isDayYard ? [3.5, 5.5, 4.2] : [-2.8, 5.2, 3.0]}
-            intensity={isDayYard ? 2.15 : 1.50}
-            color={isDayYard ? "#ffdfb0" : "#89b7f0"}
+            position={isDayYard ? [3.5, 5.5, 4.2] : [-2.8, 5.2, 3.2]}
+            intensity={isDayYard ? 2.15 : 2.55}
+            color={isDayYard ? "#ffdfb0" : "#a8d0ff"}
             castShadow
             shadow-mapSize={[2048, 2048]}
             shadow-bias={-0.0005}
@@ -1808,10 +2099,13 @@ const Ep03World: React.FC = () => {
             shadow-camera-top={5}
             shadow-camera-bottom={-5}
           />
+          {!isDayYard && (
+            <pointLight position={[0.0, 2.3, 1.4]} intensity={2.4} distance={8.0} decay={2} color="#78b4ff" />
+          )}
           {isDayYard ? (
             <fogExp2 attach="fog" args={["#a6ccf0", 0.014]} />
           ) : (
-            <fogExp2 attach="fog" args={["#151838", 0.048]} />
+            <fogExp2 attach="fog" args={["#1f3a6e", 0.026]} />
           )}
 
           <mesh position={[0, 0, -1]} rotation={[-Math.PI / 2, 0, 0]} material={isDayYard ? mats.grassDay : mats.grassNight} receiveShadow>
@@ -1889,7 +2183,7 @@ const Ep03World: React.FC = () => {
             shadow-camera-top={4.5}
             shadow-camera-bottom={-4.5}
           />
-          <pointLight position={[0.35, 1.62, -0.78]} intensity={t >= B3.tv_outbreak - 0.25 ? 4.6 : 3.6} distance={6.2} color="#58a8ff" />
+          <pointLight position={[0.35, 1.62, -0.78]} intensity={t >= S.s03b_tv_alarm ? 5.6 : 4.2} distance={6.8} color={t >= S.s03b_tv_alarm ? "#ff9848" : "#68b4ff"} />
 
           <mesh position={[0, 0, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mats.roomWallNight} receiveShadow>
             <planeGeometry args={[10, 10]} />
@@ -1924,15 +2218,15 @@ const Ep03World: React.FC = () => {
       )}
 
       {/* ===================================================================== */}
-      {/* WORLD 5: CEILING HATCH SLAM & 3 DEADBOLTS (Shots #05 & #06)           */}
+      {/* WORLD 5: CEILING HATCH SLAM & 3 DEADBOLTS (Shots #05, #06 & #34)      */}
       {/* ===================================================================== */}
       {world === "bunker_hatch" && (
         <>
-          <hemisphereLight args={["#95acc9", "#2a2016", 0.36]} />
+          <hemisphereLight args={["#b8c8dc", "#463422", 0.56]} />
           <directionalLight
             position={[-1.4, 1.8, 2.4]}
-            intensity={1.08}
-            color="#ffcf87"
+            intensity={1.25}
+            color="#ffd898"
             castShadow
             shadow-mapSize={[2048, 2048]}
             shadow-bias={-0.0005}
@@ -1943,18 +2237,18 @@ const Ep03World: React.FC = () => {
             shadow-camera-top={4.5}
             shadow-camera-bottom={-4.5}
           />
-          <pointLight position={[-0.78, 2.65, 0.38]} intensity={3.8} distance={7.5} decay={2} color="#ffb952" />
+          <pointLight position={[-0.78, 2.65, 0.38]} intensity={4.2} distance={8.5} decay={2} color="#ffc462" />
 
           <mesh position={[0, 1.5, -1.8]} material={mats.bunkerWall} receiveShadow><boxGeometry args={[8.5, 4.5, 0.25]} /></mesh>
           <mesh position={[-2.2, 1.5, 0]} rotation={[0, Math.PI / 2, 0]} material={mats.bunkerWall} receiveShadow><boxGeometry args={[6.5, 4.5, 0.25]} /></mesh>
           <mesh position={[2.2, 1.5, 0]} rotation={[0, -Math.PI / 2, 0]} material={mats.bunkerWall} receiveShadow><boxGeometry args={[6.5, 4.5, 0.25]} /></mesh>
           <mesh position={[0, 3.12, -0.25]} rotation={[Math.PI / 2, 0, 0]} material={mats.bunkerCeiling}><planeGeometry args={[8.5, 6.5]} /></mesh>
 
-          <group position={[-0.58, 2.66, 0.52]}>
-            <mesh position={[0, 0.26, 0]} material={mats.steelDark}><cylinderGeometry args={[0.016, 0.016, 0.52, 8]} /></mesh>
-            <mesh position={[0, -0.02, 0]} material={mats.bulbGlow} onUpdate={(m) => m.layers.set(NOINK)}><sphereGeometry args={[0.10, 16, 16]} /></mesh>
-            <sprite position={[0, -0.02, 0]} scale={[1.15, 1.15, 1]} onUpdate={(m) => m.layers.set(NOINK)}>
-              <spriteMaterial map={pbr.glowWarm} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.58} />
+          <group position={[-0.58, 3.08, 0.52]}>
+            <mesh position={[0, -0.22, 0]} material={mats.steelDark}><cylinderGeometry args={[0.016, 0.016, 0.52, 8]} /></mesh>
+            <mesh position={[0, -0.44, 0]} material={mats.bulbGlow} onUpdate={(m) => m.layers.set(NOINK)}><sphereGeometry args={[0.10, 16, 16]} /></mesh>
+            <sprite position={[0, -0.44, 0]} scale={[1.25, 1.25, 1]} onUpdate={(m) => m.layers.set(NOINK)}>
+              <spriteMaterial map={pbr.glowWarm} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.64} />
             </sprite>
           </group>
 
@@ -1963,7 +2257,7 @@ const Ep03World: React.FC = () => {
             <mesh position={[0, 0, -0.68]} material={mats.hazardStripe} castShadow><boxGeometry args={[1.66, 0.22, 0.22]} /></mesh>
             <mesh position={[-0.72, 0, 0]} material={mats.hazardStripe} castShadow><boxGeometry args={[0.22, 0.22, 1.18]} /></mesh>
             <mesh position={[0.72, 0, 0]} material={mats.hazardStripe} castShadow><boxGeometry args={[0.22, 0.22, 1.18]} /></mesh>
-            <mesh position={[0, 0.28, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <mesh position={[0, 0.28, 0]} rotation={[Math.PI / 2, 0, 0]} onUpdate={(m) => m.layers.set(NOINK)}>
               <planeGeometry args={[1.3, 1.2]} />
               <meshBasicMaterial color="#0b172c" />
             </mesh>
@@ -1997,7 +2291,12 @@ const Ep03World: React.FC = () => {
                   const rad = 0.50 + age * (0.45 + (i % 3) * 0.14);
                   const sz = 0.24 + age * 0.36;
                   return (
-                    <sprite key={i} position={[Math.cos(ang) * rad, -0.14 - age * 0.38, Math.sin(ang) * rad * 0.55]} scale={[sz, sz, 1]} onUpdate={(m) => m.layers.set(NOINK)}>
+                    <sprite
+                      key={i}
+                      position={[Math.cos(ang) * rad, -0.14 - age * 0.38, Math.sin(ang) * rad * 0.55]}
+                      scale={[sz, sz, 1]}
+                      onUpdate={(m) => m.layers.set(NOINK)}
+                    >
                       <spriteMaterial map={pbr.glowWarm} transparent opacity={(1 - age) * 0.34} depthWrite={false} />
                     </sprite>
                   );
@@ -2100,15 +2399,15 @@ const Ep03World: React.FC = () => {
         <>
           <hemisphereLight
             args={[
-              isCctvLiveNow ? "#78867a" : isCctvMorning ? "#e4eedc" : "#cad8c2",
-              isCctvLiveNow ? "#191e1a" : "#3a4236",
-              isCctvLiveNow ? 0.58 : isCctvMorning ? 0.95 : 0.84,
+              isCctvLiveNow ? "#9ab09c" : isCctvMorning ? "#e4eedc" : "#cad8c2",
+              isCctvLiveNow ? "#2d382f" : "#3a4236",
+              isCctvLiveNow ? 1.05 : isCctvMorning ? 0.95 : 0.88,
             ]}
           />
           <directionalLight
             position={[2.2, 6.2, 3.4]}
-            intensity={isCctvLiveNow ? 0.92 : 1.32}
-            color={isCctvLiveNow ? "#b8c8b8" : "#f2f8ea"}
+            intensity={isCctvLiveNow ? 1.48 : 1.32}
+            color={isCctvLiveNow ? "#d2e8d2" : "#f2f8ea"}
             castShadow
             shadow-mapSize={[2048, 2048]}
             shadow-bias={-0.0003}
@@ -2239,11 +2538,11 @@ const Ep03World: React.FC = () => {
       {/* ===================================================================== */}
       {world === "yard_roam" && (
         <>
-          <hemisphereLight args={["#5e96f2", "#1e163d", 0.74]} />
+          <hemisphereLight args={["#78b0ff", "#2a2458", 1.18]} />
           <directionalLight
             position={[-2.4, 5.2, 3.8]}
-            intensity={1.85}
-            color="#88c4ff"
+            intensity={2.65}
+            color="#a4d4ff"
             castShadow
             shadow-mapSize={[2048, 2048]}
             shadow-bias={-0.0005}
@@ -2255,9 +2554,9 @@ const Ep03World: React.FC = () => {
             shadow-camera-bottom={-5}
           />
           {/* Local colored moonlight & ground bounce lights */}
-          <pointLight position={[0.0, 2.2, 1.4]} intensity={2.4} distance={6.5} decay={2} color="#5898f0" />
-          <pointLight position={[0.1, 0.45, 0.85]} intensity={0.75} distance={4.2} decay={2} color="#3a52b8" />
-          <fogExp2 attach="fog" args={["#151c45", 0.048]} />
+          <pointLight position={[0.0, 2.3, 1.6]} intensity={3.8} distance={7.5} decay={2} color="#74b2ff" />
+          <pointLight position={[0.1, 0.55, 1.15]} intensity={1.45} distance={5.2} decay={2} color="#5474e0" />
+          <fogExp2 attach="fog" args={["#1e366b", 0.026]} />
 
           <mesh position={[0, 0, -1]} rotation={[-Math.PI / 2, 0, 0]} material={mats.grassNight} receiveShadow>
             <planeGeometry args={[14, 12]} />
@@ -2390,16 +2689,16 @@ const Ep03World: React.FC = () => {
           {/* Klaus Three-Point + Fake GI Sky/Ground Bounce & Exponential Atmospheric Fog! */}
           <hemisphereLight
             args={[
-              isColdShock ? "#6baeff" : isPipeDarkMood ? "#6288c4" : "#6b8cff",
-              isColdShock ? "#1e2e5c" : isPipeDarkMood ? "#2c2445" : "#ff9e5e",
-              isColdShock ? 0.72 : isPipeDarkMood ? 0.56 : 0.76,
+              isColdShock ? "#7ec0ff" : isPipeDarkMood ? "#86aee8" : "#7a9aff",
+              isColdShock ? "#263b72" : isPipeDarkMood ? "#3e3a66" : "#ffaa68",
+              isColdShock ? 0.85 : isPipeDarkMood ? 0.92 : 0.86,
             ]}
           />
           {/* Primary Warm/Cold Key Light (2048x2048 PCFSoftShadowMap, shadow.bias = -0.0005) */}
           <directionalLight
             position={isColdShock ? [-2.2, 3.1, 2.4] : [-1.5, 3.7, 2.6]}
-            intensity={isColdShock ? 1.05 : isPipeDarkMood ? 0.98 : 1.20}
-            color={isColdShock ? "#96d2ff" : isPipeDarkMood ? "#a6c5e0" : "#ffdfb0"}
+            intensity={isColdShock ? 1.25 : isPipeDarkMood ? 1.65 : 1.38}
+            color={isColdShock ? "#a6dcff" : isPipeDarkMood ? "#bcd8f5" : "#ffe3b8"}
             castShadow
             shadow-mapSize={[2048, 2048]}
             shadow-bias={-0.0005}
@@ -2413,11 +2712,15 @@ const Ep03World: React.FC = () => {
           {/* Focused overhead tungsten bulb radial falloff */}
           <pointLight
             position={[-0.46, 2.40, -0.35]}
-            intensity={isColdShock ? 1.65 : isPipeDarkMood ? 1.15 : 2.25}
+            intensity={isColdShock ? 1.95 : isPipeDarkMood ? 2.35 : 2.65}
             distance={8.5}
             decay={2}
-            color={isColdShock || isPipeDarkMood ? "#72b0f5" : "#ffd082"}
+            color={isColdShock || isPipeDarkMood ? "#8cc4ff" : "#ffd68c"}
           />
+          {/* Dedicated cool steel rim light on ventilation pipe & limp ribbon so dark macro shots stay crisp on mobile! */}
+          {(isPipeDarkMood || isRibbonMacro32 || isCrankDilemma33a) && (
+            <pointLight position={[1.25, 2.05, 0.72]} intensity={3.2} distance={5.8} decay={2} color={isRibbonMacro32 ? "#ffd498" : "#96c8ff"} />
+          )}
           {/* Local Fake-GI Bounce PointLights (decay = 2) casting warm desk/floor & cool rim reflexes onto 2D Hero! */}
           <pointLight
             position={[0.38, 0.58, 0.45]}
@@ -2770,11 +3073,11 @@ const Ep03World: React.FC = () => {
       {/* ===================================================================== */}
       {world === "cross_section" && (
         <>
-          <hemisphereLight args={["#7ba6e0", "#1b140d", 0.46]} />
+          <hemisphereLight args={[isHookCutaway ? "#b8d6ff" : "#8ebbf2", "#282016", isHookCutaway ? 0.98 : 0.82]} />
           <directionalLight
             position={[-2.5, 5.5, 4.5]}
-            intensity={0.95}
-            color="#a2cafe"
+            intensity={isHookCutaway ? 1.85 : 1.55}
+            color={isHookCutaway ? "#ffe6bc" : "#b8d8ff"}
             castShadow
             shadow-mapSize={[2048, 2048]}
             shadow-bias={-0.0005}
@@ -2785,7 +3088,7 @@ const Ep03World: React.FC = () => {
             shadow-camera-top={4.5}
             shadow-camera-bottom={-4.5}
           />
-          <pointLight position={[0.62, -0.58, 1.15]} intensity={1.95} distance={4.2} decay={2} color="#ffa838" />
+          <pointLight position={[0.62, -0.58, 1.15]} intensity={2.45} distance={4.8} decay={2} color="#ffb64d" />
 
           {/* ---- ABOVE GROUND: NOCTURNAL YARD & 2-STORY HOUSE (y >= 1.15) ---- */}
           <group position={[0, 1.15, 0]}>
@@ -2885,7 +3188,7 @@ const Ep03World: React.FC = () => {
           </mesh>
           <mesh position={[0.66, 0.12, 0.16]} material={mats.ventSteel}><cylinderGeometry args={[0.095, 0.095, 0.95, 14]} /></mesh>
 
-          {t < S.s12_hand_crank &&
+          {t >= S.s11_vent_ext && t < S.s12_hand_crank &&
             Array.from({ length: 6 }, (_, i) => {
               const u = (t * 0.72 + i / 6) % 1;
               const px = lerp(-1.35, 0.62, u);
@@ -2995,8 +3298,8 @@ const Ep03World: React.FC = () => {
               <cylinderGeometry args={[0.22, 0.22, 0.16, 18]} />
             </mesh>
 
-            {/* Hero inside the brightly lit, fully stocked bunker (with soft blurred floor shadow blob!) */}
-            {t >= S.s16a_cross_sec && (
+            {/* Hero inside the brightly lit, fully stocked bunker (0-3s hook cutaway + Act 2 #16a + Act 4 #29c + Finale #37!) */}
+            {(isHookCutaway || t >= S.s16a_cross_sec) && (
               <>
                 <mesh position={[-0.52, -0.885, 0.14]} rotation={[-Math.PI / 2, 0, 0]} material={mats.shadowMat} onUpdate={(m) => m.layers.set(NOINK)}>
                   <planeGeometry args={[0.72, 0.36]} />
@@ -3046,14 +3349,15 @@ export const Ep03BunkerFalle: React.FC<EpisodeRenderProps> = ({
 
   const cctvHud = getCctvHudState(t);
 
-  // Move captions to top safe-zone on macro prop / signage / archive scrub bar shots so bolts, warning signs & ◀◀ RÜCKLAUF stay 100% unobstructed!
+  // Move captions to top safe-zone on macro prop / signage / cutaway / archive scrub bar shots so ZERO text overlaps 3D props!
   const subTop =
-    (t >= S.s06_three_locks && t < S.s07_food_cans) ||
+    (t >= S.s03b_tv_alarm && t < S.s04_empty_yard) ||
+    (t >= S.s06_three_locks && t < S.s09_generator) ||
     (t >= S.s10_gen_sign && t < S.act1_end) ||
+    (t >= S.s16a_cross_sec && t < S.s16b_roam_pipe) ||
     (t >= S.s23_archive_cu && t < S.s24_blood_shock) ||
-    (t >= S.s25_frozen_reveal && t < S.s26a_filter_tense);
-
-  const cutToBlack = t >= B3.total_dur - 0.35;
+    (t >= S.s25_frozen_reveal && t < S.s26a_filter_tense) ||
+    (t >= S.s29c_cross_listen && t < S.s30_zombie_ear_cu);
 
   return (
     <AbsoluteFill style={{ background: "#000000" }}>
@@ -3068,16 +3372,20 @@ export const Ep03BunkerFalle: React.FC<EpisodeRenderProps> = ({
           stencil: false,
           preserveDrawingBuffer: true,
           powerPreference: "high-performance",
-          toneMappingExposure: 1.1,
+          toneMappingExposure: 1.15,
         }}
         camera={{ fov: 44, near: 0.2, far: 140 }}
       >
         <Ep03World />
       </ThreeCanvas>
 
-      {cctvHud && !cutToBlack && <CctvHudOverlay {...cctvHud} />}
-      {cutToBlack && <AbsoluteFill style={{ background: "#000000" }} />}
-      {subtitles && !cutToBlack ? (
+      {cctvHud && <CctvHudOverlay {...cctvHud} />}
+      <Ep03HudOverlays
+        t={t}
+        glitchTimes={[S.s21b_yesterday, S.s21b_two_days, S.s21b_seven_days]}
+        dilemmaStart={B3.final_question + 0.55}
+      />
+      {subtitles ? (
         <Subtitles words={WORDS} position={subTop ? "top" : "bottom"} />
       ) : null}
       <SafeZones mode={safeZone} />

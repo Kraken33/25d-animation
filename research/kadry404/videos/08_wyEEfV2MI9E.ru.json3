@@ -1,0 +1,951 @@
+{
+  "wireMagic": "pb3",
+  "pens": [ {
+  
+  } ],
+  "wsWinStyles": [ {
+  
+  }, {
+    "mhModeHint": 2,
+    "juJustifCode": 0,
+    "sdScrollDir": 3
+  } ],
+  "wpWinPositions": [ {
+  
+  }, {
+    "apPoint": 6,
+    "ahHorPos": 20,
+    "avVerPos": 100,
+    "rcRows": 2,
+    "ccCols": 40
+  } ],
+  "events": [ {
+    "tStartMs": 0,
+    "dDurationMs": 74200,
+    "id": 1,
+    "wpWinPosId": 1,
+    "wsWinStyleId": 1
+  }, {
+    "tStartMs": 100,
+    "dDurationMs": 4000,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "Стоило"
+    }, {
+      "utf8": " этой",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " свече",
+      "tOffsetMs": 600
+    }, {
+      "utf8": " погаснуть,",
+      "tOffsetMs": 900
+    }, {
+      "utf8": " король",
+      "tOffsetMs": 1500
+    } ]
+  }, {
+    "tStartMs": 1990,
+    "dDurationMs": 2110,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 2000,
+    "dDurationMs": 4600,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "лишался"
+    }, {
+      "utf8": " трона,",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " поэтому",
+      "tOffsetMs": 1200
+    }, {
+      "utf8": " он",
+      "tOffsetMs": 1600
+    }, {
+      "utf8": " приказал",
+      "tOffsetMs": 1700
+    } ]
+  }, {
+    "tStartMs": 4090,
+    "dDurationMs": 2510,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 4100,
+    "dDurationMs": 4100,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "сделать"
+    }, {
+      "utf8": " вечную,",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " а",
+      "tOffsetMs": 1200
+    }, {
+      "utf8": " свечник",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " попросил",
+      "tOffsetMs": 1800
+    }, {
+      "utf8": " всего",
+      "tOffsetMs": 2200
+    } ]
+  }, {
+    "tStartMs": 6590,
+    "dDurationMs": 1610,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 6600,
+    "dDurationMs": 3200,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "одно"
+    }, {
+      "utf8": " ведро",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " воска.",
+      "tOffsetMs": 600
+    } ]
+  }, {
+    "tStartMs": 8190,
+    "dDurationMs": 1610,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 8200,
+    "dDurationMs": 3600,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "В этом"
+    }, {
+      "utf8": " королевстве",
+      "tOffsetMs": 200
+    }, {
+      "utf8": " действовал",
+      "tOffsetMs": 800
+    }, {
+      "utf8": " странный",
+      "tOffsetMs": 1200
+    } ]
+  }, {
+    "tStartMs": 9790,
+    "dDurationMs": 2010,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 9800,
+    "dDurationMs": 4000,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "закон."
+    }, {
+      "utf8": " Правитель",
+      "tOffsetMs": 700
+    }, {
+      "utf8": " сохранял",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " власть,",
+      "tOffsetMs": 1500
+    }, {
+      "utf8": " пока",
+      "tOffsetMs": 1800
+    } ]
+  }, {
+    "tStartMs": 11790,
+    "dDurationMs": 2010,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 11800,
+    "dDurationMs": 3400,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "горела"
+    }, {
+      "utf8": " свеча,",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " зажжённая",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " в",
+      "tOffsetMs": 1500
+    }, {
+      "utf8": " день",
+      "tOffsetMs": 1600
+    }, {
+      "utf8": " его",
+      "tOffsetMs": 1800
+    } ]
+  }, {
+    "tStartMs": 13790,
+    "dDurationMs": 1410,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 13800,
+    "dDurationMs": 3300,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "коронации."
+    } ]
+  }, {
+    "tStartMs": 15190,
+    "dDurationMs": 1910,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 15200,
+    "dDurationMs": 4400,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "Новый"
+    }, {
+      "utf8": " король",
+      "tOffsetMs": 200
+    }, {
+      "utf8": " был",
+      "tOffsetMs": 500
+    }, {
+      "utf8": " жестоким",
+      "tOffsetMs": 700
+    }, {
+      "utf8": " и",
+      "tOffsetMs": 1400
+    }, {
+      "utf8": " отдавать",
+      "tOffsetMs": 1500
+    } ]
+  }, {
+    "tStartMs": 17090,
+    "dDurationMs": 2510,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 17100,
+    "dDurationMs": 4900,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "трон"
+    }, {
+      "utf8": " не",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " собирался.",
+      "tOffsetMs": 500
+    }, {
+      "utf8": " Свечник",
+      "tOffsetMs": 1600
+    }, {
+      "utf8": " заперся",
+      "tOffsetMs": 2100
+    }, {
+      "utf8": " в",
+      "tOffsetMs": 2400
+    } ]
+  }, {
+    "tStartMs": 19590,
+    "dDurationMs": 2410,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 19600,
+    "dDurationMs": 5300,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "мастерской"
+    }, {
+      "utf8": " на",
+      "tOffsetMs": 500
+    }, {
+      "utf8": " 40",
+      "tOffsetMs": 600
+    }, {
+      "utf8": " дней,",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " а",
+      "tOffsetMs": 1400
+    }, {
+      "utf8": " когда",
+      "tOffsetMs": 1500
+    }, {
+      "utf8": " вернулся,",
+      "tOffsetMs": 1800
+    } ]
+  }, {
+    "tStartMs": 21990,
+    "dDurationMs": 2910,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 22000,
+    "dDurationMs": 5100,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "привёз"
+    }, {
+      "utf8": " свечу",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " высотой",
+      "tOffsetMs": 800
+    }, {
+      "utf8": " с",
+      "tOffsetMs": 1200
+    }, {
+      "utf8": " дворцовую",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " дверь.",
+      "tOffsetMs": 1800
+    } ]
+  }, {
+    "tStartMs": 24890,
+    "dDurationMs": 2210,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 24900,
+    "dDurationMs": 4200,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "Придворные"
+    }, {
+      "utf8": " не",
+      "tOffsetMs": 500
+    }, {
+      "utf8": " верили",
+      "tOffsetMs": 700
+    }, {
+      "utf8": " своим",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " глазам.",
+      "tOffsetMs": 1200
+    }, {
+      "utf8": " Из",
+      "tOffsetMs": 2000
+    } ]
+  }, {
+    "tStartMs": 27090,
+    "dDurationMs": 2010,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 27100,
+    "dDurationMs": 4700,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "одного"
+    }, {
+      "utf8": " ведра",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " воска",
+      "tOffsetMs": 600
+    }, {
+      "utf8": " такую",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " громадину",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " не",
+      "tOffsetMs": 1800
+    } ]
+  }, {
+    "tStartMs": 29090,
+    "dDurationMs": 2710,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 29100,
+    "dDurationMs": 5100,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "сделать."
+    }, {
+      "utf8": " Они",
+      "tOffsetMs": 900
+    }, {
+      "utf8": " назвали",
+      "tOffsetMs": 1100
+    }, {
+      "utf8": " мастера",
+      "tOffsetMs": 1400
+    }, {
+      "utf8": " обманщиком,",
+      "tOffsetMs": 1900
+    } ]
+  }, {
+    "tStartMs": 31790,
+    "dDurationMs": 2410,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 31800,
+    "dDurationMs": 4400,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "но"
+    }, {
+      "utf8": " король",
+      "tOffsetMs": 200
+    }, {
+      "utf8": " приказал",
+      "tOffsetMs": 500
+    }, {
+      "utf8": " зажечь",
+      "tOffsetMs": 900
+    }, {
+      "utf8": " свечу",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " и",
+      "tOffsetMs": 1900
+    }, {
+      "utf8": " щедро",
+      "tOffsetMs": 2000
+    } ]
+  }, {
+    "tStartMs": 34190,
+    "dDurationMs": 2010,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 34200,
+    "dDurationMs": 4600,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "заплатил"
+    }, {
+      "utf8": " ему",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " золотом.",
+      "tOffsetMs": 600
+    } ]
+  }, {
+    "tStartMs": 36190,
+    "dDurationMs": 2610,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 36200,
+    "dDurationMs": 4300,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "Прошёл"
+    }, {
+      "utf8": " месяц,",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " потом",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " полгода.",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " Свеча",
+      "tOffsetMs": 2300
+    } ]
+  }, {
+    "tStartMs": 38790,
+    "dDurationMs": 1710,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 38800,
+    "dDurationMs": 4000,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "продолжала"
+    }, {
+      "utf8": " гореть,",
+      "tOffsetMs": 600
+    }, {
+      "utf8": " но",
+      "tOffsetMs": 1200
+    }, {
+      "utf8": " почти",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " не",
+      "tOffsetMs": 1600
+    } ]
+  }, {
+    "tStartMs": 40490,
+    "dDurationMs": 2310,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 40500,
+    "dDurationMs": 4400,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "становилась"
+    }, {
+      "utf8": " короче.",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " Король",
+      "tOffsetMs": 1400
+    }, {
+      "utf8": " поверил,",
+      "tOffsetMs": 1700
+    }, {
+      "utf8": " что",
+      "tOffsetMs": 2100
+    } ]
+  }, {
+    "tStartMs": 42790,
+    "dDurationMs": 2110,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 42800,
+    "dDurationMs": 4300,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "теперь"
+    }, {
+      "utf8": " будет",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " править",
+      "tOffsetMs": 500
+    }, {
+      "utf8": " вечно.",
+      "tOffsetMs": 900
+    } ]
+  }, {
+    "tStartMs": 44890,
+    "dDurationMs": 2210,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 44900,
+    "dDurationMs": 4300,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "Ровно"
+    }, {
+      "utf8": " через",
+      "tOffsetMs": 200
+    }, {
+      "utf8": " год",
+      "tOffsetMs": 500
+    }, {
+      "utf8": " он",
+      "tOffsetMs": 800
+    }, {
+      "utf8": " устроил",
+      "tOffsetMs": 900
+    }, {
+      "utf8": " роскошный",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " пир",
+      "tOffsetMs": 1800
+    } ]
+  }, {
+    "tStartMs": 47090,
+    "dDurationMs": 2110,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 47100,
+    "dDurationMs": 4900,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "прямо"
+    }, {
+      "utf8": " возле",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " своей",
+      "tOffsetMs": 600
+    }, {
+      "utf8": " свечи.",
+      "tOffsetMs": 900
+    }, {
+      "utf8": " И",
+      "tOffsetMs": 1600
+    }, {
+      "utf8": " посреди",
+      "tOffsetMs": 1700
+    } ]
+  }, {
+    "tStartMs": 49190,
+    "dDurationMs": 2810,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 49200,
+    "dDurationMs": 5400,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "праздника"
+    }, {
+      "utf8": " пламя",
+      "tOffsetMs": 600
+    }, {
+      "utf8": " вдруг",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " опустилось",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " внутрь",
+      "tOffsetMs": 1800
+    } ]
+  }, {
+    "tStartMs": 51990,
+    "dDurationMs": 2610,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 52000,
+    "dDurationMs": 4800,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "и"
+    }, {
+      "utf8": " исчезло.",
+      "tOffsetMs": 100
+    }, {
+      "utf8": " Музыка",
+      "tOffsetMs": 800
+    }, {
+      "utf8": " оборвалась.",
+      "tOffsetMs": 1200
+    }, {
+      "utf8": " Стражники",
+      "tOffsetMs": 2100
+    } ]
+  }, {
+    "tStartMs": 54590,
+    "dDurationMs": 2210,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 54600,
+    "dDurationMs": 3600,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "подошли"
+    }, {
+      "utf8": " к",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " королю",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " и сняли",
+      "tOffsetMs": 800
+    }, {
+      "utf8": " с него",
+      "tOffsetMs": 1200
+    }, {
+      "utf8": " корону.",
+      "tOffsetMs": 1400
+    } ]
+  }, {
+    "tStartMs": 56790,
+    "dDurationMs": 1410,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 56800,
+    "dDurationMs": 3600,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "Только"
+    }, {
+      "utf8": " тогда",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " раскрылась",
+      "tOffsetMs": 600
+    }, {
+      "utf8": " хитрость",
+      "tOffsetMs": 1100
+    } ]
+  }, {
+    "tStartMs": 58190,
+    "dDurationMs": 2210,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 58200,
+    "dDurationMs": 4600,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "мастера."
+    }, {
+      "utf8": " Огромная",
+      "tOffsetMs": 700
+    }, {
+      "utf8": " свеча",
+      "tOffsetMs": 1200
+    }, {
+      "utf8": " была",
+      "tOffsetMs": 1500
+    }, {
+      "utf8": " пустой",
+      "tOffsetMs": 1800
+    } ]
+  }, {
+    "tStartMs": 60390,
+    "dDurationMs": 2410,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 60400,
+    "dDurationMs": 4000,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "оболочкой."
+    }, {
+      "utf8": " Внутри",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " горел",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " тонкий",
+      "tOffsetMs": 1600
+    }, {
+      "utf8": " восковой",
+      "tOffsetMs": 2000
+    } ]
+  }, {
+    "tStartMs": 62790,
+    "dDurationMs": 1610,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 62800,
+    "dDurationMs": 3900,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "стержень,"
+    }, {
+      "utf8": " на",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " который",
+      "tOffsetMs": 500
+    }, {
+      "utf8": " ушло",
+      "tOffsetMs": 800
+    }, {
+      "utf8": " всё",
+      "tOffsetMs": 1100
+    }, {
+      "utf8": " ведро",
+      "tOffsetMs": 1399
+    } ]
+  }, {
+    "tStartMs": 64390,
+    "dDurationMs": 2310,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 64400,
+    "dDurationMs": 4200,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "воска."
+    }, {
+      "utf8": " Свечник",
+      "tOffsetMs": 900
+    }, {
+      "utf8": " заранее",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " рассчитал,",
+      "tOffsetMs": 1600
+    }, {
+      "utf8": " когда",
+      "tOffsetMs": 2000
+    } ]
+  }, {
+    "tStartMs": 66690,
+    "dDurationMs": 1910,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 66700,
+    "dDurationMs": 4500,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "он догорит."
+    }, {
+      "utf8": " Король",
+      "tOffsetMs": 900
+    }, {
+      "utf8": " думал,",
+      "tOffsetMs": 1100
+    }, {
+      "utf8": " что",
+      "tOffsetMs": 1400
+    }, {
+      "utf8": " купил",
+      "tOffsetMs": 1600
+    } ]
+  }, {
+    "tStartMs": 68590,
+    "dDurationMs": 2610,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 68600,
+    "dDurationMs": 5600,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "вечность,"
+    }, {
+      "utf8": " а",
+      "tOffsetMs": 900
+    }, {
+      "utf8": " свечник",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " с самого",
+      "tOffsetMs": 1400
+    }, {
+      "utf8": " начала",
+      "tOffsetMs": 1700
+    }, {
+      "utf8": " знал",
+      "tOffsetMs": 2100
+    } ]
+  }, {
+    "tStartMs": 71190,
+    "dDurationMs": 3010,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 71200,
+    "dDurationMs": 3000,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "дату"
+    }, {
+      "utf8": " его",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " падения.",
+      "tOffsetMs": 500
+    } ]
+  } ]
+}

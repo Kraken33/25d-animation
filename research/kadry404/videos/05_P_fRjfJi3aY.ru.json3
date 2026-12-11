@@ -1,0 +1,1218 @@
+{
+  "wireMagic": "pb3",
+  "pens": [ {
+  
+  } ],
+  "wsWinStyles": [ {
+  
+  }, {
+    "mhModeHint": 2,
+    "juJustifCode": 0,
+    "sdScrollDir": 3
+  } ],
+  "wpWinPositions": [ {
+  
+  }, {
+    "apPoint": 6,
+    "ahHorPos": 20,
+    "avVerPos": 100,
+    "rcRows": 2,
+    "ccCols": 40
+  } ],
+  "events": [ {
+    "tStartMs": 0,
+    "dDurationMs": 91600,
+    "id": 1,
+    "wpWinPosId": 1,
+    "wsWinStyleId": 1
+  }, {
+    "tStartMs": 100,
+    "dDurationMs": 4200,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "Тебя"
+    }, {
+      "utf8": " запирают",
+      "tOffsetMs": 200
+    }, {
+      "utf8": " в огромном",
+      "tOffsetMs": 600
+    }, {
+      "utf8": " зале",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " со",
+      "tOffsetMs": 1200
+    }, {
+      "utf8": " ста",
+      "tOffsetMs": 1300
+    } ]
+  }, {
+    "tStartMs": 1590,
+    "dDurationMs": 2710,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 1600,
+    "dDurationMs": 4300,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "незнакомцами."
+    }, {
+      "utf8": " Приз",
+      "tOffsetMs": 800
+    }, {
+      "utf8": " -",
+      "tOffsetMs": 1200
+    }, {
+      "utf8": " 500.000",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " долларов.",
+      "tOffsetMs": 2000
+    } ]
+  }, {
+    "tStartMs": 4290,
+    "dDurationMs": 1610,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 4300,
+    "dDurationMs": 3700,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "Но"
+    }, {
+      "utf8": " есть",
+      "tOffsetMs": 100
+    }, {
+      "utf8": " одно",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " правило:",
+      "tOffsetMs": 500
+    }, {
+      "utf8": " произнесёшь",
+      "tOffsetMs": 900
+    }, {
+      "utf8": " хоть",
+      "tOffsetMs": 1500
+    } ]
+  }, {
+    "tStartMs": 5890,
+    "dDurationMs": 2110,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 5900,
+    "dDurationMs": 4600,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "слово"
+    }, {
+      "utf8": " -",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " немедленно",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " вылетишь.",
+      "tOffsetMs": 900
+    }, {
+      "utf8": " Микрофоны",
+      "tOffsetMs": 1700
+    } ]
+  }, {
+    "tStartMs": 7990,
+    "dDurationMs": 2510,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 8000,
+    "dDurationMs": 4500,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "слышат"
+    }, {
+      "utf8": " всё,",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " даже",
+      "tOffsetMs": 800
+    }, {
+      "utf8": " самый",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " тихий",
+      "tOffsetMs": 1400
+    }, {
+      "utf8": " шёпот.",
+      "tOffsetMs": 1700
+    } ]
+  }, {
+    "tStartMs": 10490,
+    "dDurationMs": 2010,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 10500,
+    "dDurationMs": 4300,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "Деньги"
+    }, {
+      "utf8": " получит",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " только",
+      "tOffsetMs": 700
+    }, {
+      "utf8": " один.",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " А",
+      "tOffsetMs": 1500
+    }, {
+      "utf8": " если",
+      "tOffsetMs": 1600
+    }, {
+      "utf8": " через",
+      "tOffsetMs": 1900
+    } ]
+  }, {
+    "tStartMs": 12490,
+    "dDurationMs": 2310,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 12500,
+    "dDurationMs": 4300,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "24"
+    }, {
+      "utf8": " часа",
+      "tOffsetMs": 600
+    }, {
+      "utf8": " молчать",
+      "tOffsetMs": 800
+    }, {
+      "utf8": " будут",
+      "tOffsetMs": 1100
+    }, {
+      "utf8": " хотя",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " бы",
+      "tOffsetMs": 1600
+    }, {
+      "utf8": " двое,",
+      "tOffsetMs": 1700
+    } ]
+  }, {
+    "tStartMs": 14790,
+    "dDurationMs": 2010,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 14800,
+    "dDurationMs": 3700,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "полмиллиона"
+    }, {
+      "utf8": " просто",
+      "tOffsetMs": 700
+    }, {
+      "utf8": " сгорит.",
+      "tOffsetMs": 1000
+    } ]
+  }, {
+    "tStartMs": 16790,
+    "dDurationMs": 1710,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 16800,
+    "dDurationMs": 3700,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "Начинается"
+    }, {
+      "utf8": " настоящая",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " психологическая",
+      "tOffsetMs": 1000
+    } ]
+  }, {
+    "tStartMs": 18490,
+    "dDurationMs": 2010,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 18500,
+    "dDurationMs": 4100,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "война."
+    }, {
+      "utf8": " В первый",
+      "tOffsetMs": 700
+    }, {
+      "utf8": " час",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " огромный",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " боец",
+      "tOffsetMs": 1600
+    } ]
+  }, {
+    "tStartMs": 20490,
+    "dDurationMs": 2110,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 20500,
+    "dDurationMs": 3900,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "пытается"
+    }, {
+      "utf8": " запугать",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " остальных.",
+      "tOffsetMs": 800
+    }, {
+      "utf8": " Никто",
+      "tOffsetMs": 1500
+    }, {
+      "utf8": " даже",
+      "tOffsetMs": 1900
+    } ]
+  }, {
+    "tStartMs": 22590,
+    "dDurationMs": 1810,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 22600,
+    "dDurationMs": 3700,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "не"
+    }, {
+      "utf8": " вздрагивает.",
+      "tOffsetMs": 100
+    }, {
+      "utf8": " Женщина",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " начинает",
+      "tOffsetMs": 1400
+    } ]
+  }, {
+    "tStartMs": 24390,
+    "dDurationMs": 1910,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 24400,
+    "dDurationMs": 3200,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "плакать,"
+    }, {
+      "utf8": " пытаясь",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " вызвать",
+      "tOffsetMs": 700
+    }, {
+      "utf8": " жалость.",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " Все",
+      "tOffsetMs": 1600
+    } ]
+  }, {
+    "tStartMs": 26290,
+    "dDurationMs": 1310,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 26300,
+    "dDurationMs": 3100,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "отворачиваются."
+    } ]
+  }, {
+    "tStartMs": 27590,
+    "dDurationMs": 1810,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 27600,
+    "dDurationMs": 3700,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "Бизнесмен"
+    }, {
+      "utf8": " достаёт",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " телефон",
+      "tOffsetMs": 800
+    }, {
+      "utf8": " и",
+      "tOffsetMs": 1200
+    }, {
+      "utf8": " показывает",
+      "tOffsetMs": 1300
+    } ]
+  }, {
+    "tStartMs": 29390,
+    "dDurationMs": 1910,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 29400,
+    "dDurationMs": 4700,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "сообщение:"
+    }, {
+      "utf8": " скажи",
+      "tOffsetMs": 600
+    }, {
+      "utf8": " хоть",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " слово",
+      "tOffsetMs": 1100
+    }, {
+      "utf8": " -",
+      "tOffsetMs": 1700
+    }, {
+      "utf8": " дам",
+      "tOffsetMs": 1800
+    } ]
+  }, {
+    "tStartMs": 31290,
+    "dDurationMs": 2810,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 31300,
+    "dDurationMs": 5800,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "миллион."
+    }, {
+      "utf8": " Но",
+      "tOffsetMs": 900
+    }, {
+      "utf8": " никто",
+      "tOffsetMs": 1100
+    }, {
+      "utf8": " не",
+      "tOffsetMs": 1400
+    }, {
+      "utf8": " ведётся.",
+      "tOffsetMs": 1500
+    }, {
+      "utf8": " Проходит",
+      "tOffsetMs": 2500
+    } ]
+  }, {
+    "tStartMs": 34090,
+    "dDurationMs": 3010,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 34100,
+    "dDurationMs": 5500,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "18"
+    }, {
+      "utf8": " часов.",
+      "tOffsetMs": 600
+    }, {
+      "utf8": " Из",
+      "tOffsetMs": 1200
+    }, {
+      "utf8": " 101",
+      "tOffsetMs": 1400
+    }, {
+      "utf8": " участника",
+      "tOffsetMs": 2100
+    }, {
+      "utf8": " осталось",
+      "tOffsetMs": 2700
+    } ]
+  }, {
+    "tStartMs": 37090,
+    "dDurationMs": 2510,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 37100,
+    "dDurationMs": 4600,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "всего"
+    }, {
+      "utf8": " 31.",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " Каждый",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " ждёт,",
+      "tOffsetMs": 1600
+    }, {
+      "utf8": " когда",
+      "tOffsetMs": 1900
+    }, {
+      "utf8": " кто-нибудь",
+      "tOffsetMs": 2100
+    } ]
+  }, {
+    "tStartMs": 39590,
+    "dDurationMs": 2110,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 39600,
+    "dDurationMs": 4300,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "другой"
+    }, {
+      "utf8": " не",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " выдержит.",
+      "tOffsetMs": 500
+    }, {
+      "utf8": " Но",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " в",
+      "tOffsetMs": 1400
+    }, {
+      "utf8": " самом",
+      "tOffsetMs": 1500
+    }, {
+      "utf8": " угла",
+      "tOffsetMs": 1700
+    } ]
+  }, {
+    "tStartMs": 41690,
+    "dDurationMs": 2210,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 41700,
+    "dDurationMs": 4100,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "сидит"
+    }, {
+      "utf8": " двадцатитрёхлетний",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " Артём.",
+      "tOffsetMs": 1100
+    }, {
+      "utf8": " Он",
+      "tOffsetMs": 1900
+    }, {
+      "utf8": " не",
+      "tOffsetMs": 2100
+    } ]
+  }, {
+    "tStartMs": 43890,
+    "dDurationMs": 1910,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 43900,
+    "dDurationMs": 3800,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "пытается"
+    }, {
+      "utf8": " никого",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " напугать.",
+      "tOffsetMs": 600
+    }, {
+      "utf8": " Вместо",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " этого",
+      "tOffsetMs": 1700
+    } ]
+  }, {
+    "tStartMs": 45790,
+    "dDurationMs": 1910,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 45800,
+    "dDurationMs": 4000,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "снова"
+    }, {
+      "utf8": " перечитывает",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " правила",
+      "tOffsetMs": 900
+    }, {
+      "utf8": " и",
+      "tOffsetMs": 1600
+    }, {
+      "utf8": " вдруг",
+      "tOffsetMs": 1700
+    } ]
+  }, {
+    "tStartMs": 47690,
+    "dDurationMs": 2110,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 47700,
+    "dDurationMs": 4700,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "замечает"
+    }, {
+      "utf8": " одну",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " деталь.",
+      "tOffsetMs": 700
+    }, {
+      "utf8": " Там",
+      "tOffsetMs": 1200
+    }, {
+      "utf8": " написано:",
+      "tOffsetMs": 1300
+    } ]
+  }, {
+    "tStartMs": 49790,
+    "dDurationMs": 2610,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 49800,
+    "dDurationMs": 4400,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "выбывает"
+    }, {
+      "utf8": " тот,",
+      "tOffsetMs": 600
+    }, {
+      "utf8": " кто",
+      "tOffsetMs": 900
+    }, {
+      "utf8": " произнесёт",
+      "tOffsetMs": 1100
+    }, {
+      "utf8": " слово,",
+      "tOffsetMs": 1700
+    }, {
+      "utf8": " не",
+      "tOffsetMs": 2400
+    } ]
+  }, {
+    "tStartMs": 52390,
+    "dDurationMs": 1810,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 52400,
+    "dDurationMs": 3800,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "тот,"
+    }, {
+      "utf8": " кто",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " решит",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " заговорить,",
+      "tOffsetMs": 700
+    }, {
+      "utf8": " а",
+      "tOffsetMs": 1400
+    }, {
+      "utf8": " тот,",
+      "tOffsetMs": 1500
+    }, {
+      "utf8": " кто",
+      "tOffsetMs": 1600
+    } ]
+  }, {
+    "tStartMs": 54190,
+    "dDurationMs": 2010,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 54200,
+    "dDurationMs": 3900,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "просто"
+    }, {
+      "utf8": " произнесёт",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " слово.",
+      "tOffsetMs": 800
+    } ]
+  }, {
+    "tStartMs": 56190,
+    "dDurationMs": 1910,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 56200,
+    "dDurationMs": 4100,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "И"
+    }, {
+      "utf8": " Артём",
+      "tOffsetMs": 100
+    }, {
+      "utf8": " понимает",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " -",
+      "tOffsetMs": 1100
+    }, {
+      "utf8": " не",
+      "tOffsetMs": 1200
+    }, {
+      "utf8": " нужно",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " убеждать",
+      "tOffsetMs": 1500
+    } ]
+  }, {
+    "tStartMs": 58090,
+    "dDurationMs": 2210,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 58100,
+    "dDurationMs": 4400,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "людей"
+    }, {
+      "utf8": " говорить,",
+      "tOffsetMs": 200
+    }, {
+      "utf8": " нужно",
+      "tOffsetMs": 800
+    }, {
+      "utf8": " сделать",
+      "tOffsetMs": 1100
+    }, {
+      "utf8": " так,",
+      "tOffsetMs": 1400
+    }, {
+      "utf8": " чтобы",
+      "tOffsetMs": 1900
+    } ]
+  }, {
+    "tStartMs": 60290,
+    "dDurationMs": 2210,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 60300,
+    "dDurationMs": 4700,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "они"
+    }, {
+      "utf8": " не",
+      "tOffsetMs": 200
+    }, {
+      "utf8": " смогли",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " промолчать.",
+      "tOffsetMs": 700
+    } ]
+  }, {
+    "tStartMs": 62490,
+    "dDurationMs": 2510,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 62500,
+    "dDurationMs": 4500,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "До"
+    }, {
+      "utf8": " конца",
+      "tOffsetMs": 100
+    }, {
+      "utf8": " остаётся",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " 10",
+      "tOffsetMs": 800
+    }, {
+      "utf8": " минут.",
+      "tOffsetMs": 1100
+    }, {
+      "utf8": " Артём",
+      "tOffsetMs": 1800
+    }, {
+      "utf8": " встаёт",
+      "tOffsetMs": 2100
+    } ]
+  }, {
+    "tStartMs": 64990,
+    "dDurationMs": 2010,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 65000,
+    "dDurationMs": 3200,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "и"
+    }, {
+      "utf8": " медленно",
+      "tOffsetMs": 100
+    }, {
+      "utf8": " идёт",
+      "tOffsetMs": 500
+    }, {
+      "utf8": " в центр",
+      "tOffsetMs": 800
+    }, {
+      "utf8": " зала.",
+      "tOffsetMs": 1100
+    } ]
+  }, {
+    "tStartMs": 66990,
+    "dDurationMs": 1210,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 67000,
+    "dDurationMs": 3400,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "3"
+    }, {
+      "utf8": " минуты.",
+      "tOffsetMs": 200
+    } ]
+  }, {
+    "tStartMs": 68190,
+    "dDurationMs": 2210,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 68200,
+    "dDurationMs": 5300,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "Он"
+    }, {
+      "utf8": " достаёт",
+      "tOffsetMs": 100
+    }, {
+      "utf8": " лист",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " бумаги,",
+      "tOffsetMs": 600
+    }, {
+      "utf8": " пишет",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " всего",
+      "tOffsetMs": 1600
+    }, {
+      "utf8": " одну",
+      "tOffsetMs": 2000
+    } ]
+  }, {
+    "tStartMs": 70390,
+    "dDurationMs": 3110,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 70400,
+    "dDurationMs": 5600,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "строчку"
+    }, {
+      "utf8": " и",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " поднимает",
+      "tOffsetMs": 1100
+    }, {
+      "utf8": " её",
+      "tOffsetMs": 1600
+    }, {
+      "utf8": " над",
+      "tOffsetMs": 1700
+    }, {
+      "utf8": " головой.",
+      "tOffsetMs": 1900
+    } ]
+  }, {
+    "tStartMs": 73490,
+    "dDurationMs": 2510,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 73500,
+    "dDurationMs": 5100,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "12"
+    }, {
+      "utf8": " человек",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " читают",
+      "tOffsetMs": 700
+    }, {
+      "utf8": " написанное.",
+      "tOffsetMs": 1100
+    }, {
+      "utf8": " На",
+      "tOffsetMs": 2000
+    }, {
+      "utf8": " секунду",
+      "tOffsetMs": 2100
+    } ]
+  }, {
+    "tStartMs": 75990,
+    "dDurationMs": 2610,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 76000,
+    "dDurationMs": 4100,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "весь"
+    }, {
+      "utf8": " зал",
+      "tOffsetMs": 200
+    }, {
+      "utf8": " замирает,",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " а потом",
+      "tOffsetMs": 1400
+    }, {
+      "utf8": " все",
+      "tOffsetMs": 1800
+    }, {
+      "utf8": " 12",
+      "tOffsetMs": 2000
+    } ]
+  }, {
+    "tStartMs": 78590,
+    "dDurationMs": 1510,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 78600,
+    "dDurationMs": 2800,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "одновременно"
+    }, {
+      "utf8": " выкрикивают",
+      "tOffsetMs": 500
+    }, {
+      "utf8": " по",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " одному",
+      "tOffsetMs": 1200
+    } ]
+  }, {
+    "tStartMs": 80090,
+    "dDurationMs": 1310,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 80100,
+    "dDurationMs": 3200,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "слово."
+    } ]
+  }, {
+    "tStartMs": 81390,
+    "dDurationMs": 1910,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 81400,
+    "dDurationMs": 3700,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "Микрофоны"
+    }, {
+      "utf8": " загораются",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " красным.",
+      "tOffsetMs": 800
+    }, {
+      "utf8": " 12",
+      "tOffsetMs": 1500
+    } ]
+  }, {
+    "tStartMs": 83290,
+    "dDurationMs": 1810,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 83300,
+    "dDurationMs": 3900,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "участников"
+    }, {
+      "utf8": " выбывают.",
+      "tOffsetMs": 600
+    } ]
+  }, {
+    "tStartMs": 85090,
+    "dDurationMs": 2110,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 85100,
+    "dDurationMs": 3200,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "Но"
+    }, {
+      "utf8": " самое",
+      "tOffsetMs": 100
+    }, {
+      "utf8": " странное",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " -",
+      "tOffsetMs": 1200
+    }, {
+      "utf8": " Артём",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " не",
+      "tOffsetMs": 1500
+    }, {
+      "utf8": " произнёс",
+      "tOffsetMs": 1600
+    }, {
+      "utf8": " ни",
+      "tOffsetMs": 2000
+    } ]
+  }, {
+    "tStartMs": 87190,
+    "dDurationMs": 1110,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 87200,
+    "dDurationMs": 4400,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "звука."
+    } ]
+  }, {
+    "tStartMs": 88290,
+    "dDurationMs": 3310,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 88300,
+    "dDurationMs": 3300,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "Но"
+    }, {
+      "utf8": " что",
+      "tOffsetMs": 100
+    }, {
+      "utf8": " же",
+      "tOffsetMs": 200
+    }, {
+      "utf8": " было",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " написано",
+      "tOffsetMs": 500
+    }, {
+      "utf8": " на",
+      "tOffsetMs": 900
+    }, {
+      "utf8": " листе?",
+      "tOffsetMs": 1000
+    } ]
+  } ]
+}

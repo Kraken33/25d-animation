@@ -1,20 +1,22 @@
 {
   "slug": "ep03-bunker-falle",
+  "version": "v2-benchmark-optimized",
   "heroVariant": "C",
-  "voice": "ElevenLabs: Marc (eleven_v4 with emotion tags)",
+  "voice": "ElevenLabs: Marc (eleven_v4 + mandatory channel studio vocal chain: -0.8st, broadcast EQ, dry-booth aecho, optical comp, tanh warmth)",
   "language": "de-DE",
+  "durationSec": 96.32,
   "musicClearedNoContentId": true,
   "platforms": {
     "youtubeShorts": {
-      "title": "Er hat sich im Bunker versteckt… ein fataler Fehler! 😱 #shorts",
-      "description": "Drei Jahre lang hast du heimlich einen Bunker unter deinem Haus gebaut. Als die Seuche ausbricht, scheint dein Plan perfekt – bis dir auf der Überwachungskamera eine Krähe auf dem Zaun auffällt, die sich seit 7 Tagen nicht bewegt hat…\n\nWas würdest du in dieser Falle tun? Schreib deine Lösung in die Kommentare! 👇\n\n🎬 Abonnieren für mehr animierte Kurzgeschichten mit Plot-Twist!\n\n#animation #shorts #kurzgeschichte #thriller #plottwist #bunker #storytime #deutsch #mystery",
+      "title": "3 JAHRE BUNKER, 400 L WASSER — DOCH DIE KRÄHE BEWEGT SICH SEIT 7 TAGEN NICHT… 😱 #animation #shorts #geschichte",
+      "description": "3 Jahre lang baust du heimlich einen Bunker unter deinem Haus: 3 Stahlschlösser, Vorräte für 60 Tage, 400 Liter Wasser — und ein Handkurbel-Ventilator für stille Luft.\n\n2 Wochen nach dem Ausbruch ist dein Hof auf der Überwachungskamera plötzlich komplett leer. Du glaubst, es ist vorbei… bis dir auf dem Zaun eine Krähe auffällt. Exakt dieselbe Pose wie gestern. Und vorgestern. Und vor 7 Tagen. 😱\n\n❓ WAS WÜRDEST DU TUN?\n🅰️ KURBELN → Sie hören dich und finden die Luke\n🅱️ STOPPEN → Keine frische Luft mehr\n\nSchreib A oder B (oder deinen eigenen Ausweg!) in die Kommentare! 👇\n\n🎬 Abonniere für mehr animierte Kurzgeschichten mit Plot-Twist!\n\n#animation #shorts #geschichte #kurzgeschichte #thriller #plottwist #bunker #storytime #deutsch #mystery",
       "tags": [
         "animation",
         "kurzgeschichte",
+        "geschichte",
         "thriller",
         "plottwist",
         "bunker",
-        "scifi",
         "mystery",
         "storytime",
         "shorts",
@@ -22,20 +24,20 @@
       ]
     },
     "tiktok": {
-      "caption": "3 Jahre Bunker gebaut – doch die Kamera zeigt seit 7 Tagen dasselbe Bild… 😱 Was würdest du tun? 👇",
+      "caption": "3 Jahre Bunker, 400 L Wasser, 60 Tage Vorrat — doch die Krähe auf dem Zaun bewegt sich seit 7 Tagen nicht… 😱 A = Weiter kurbeln oder B = Stoppen? 👇",
       "hashtags": [
         "#animation",
         "#storytime",
         "#thriller",
         "#plottwist",
         "#bunker",
-        "#kurzgeschichte",
+        "#geschichte",
         "#deutsch",
-        "#fyp"
+        "#tiktokde"
       ]
     },
     "instagramReels": {
-      "caption": "Im Bunker bist du sicher – bis es plötzlich im Lüftungsrohr kratzt… 😱👇",
+      "caption": "3 Jahre Bunker gebaut – doch die Kamera zeigt seit 7 Tagen dasselbe Bild… 😱 A = Kurbeln oder B = Stoppen? 👇",
       "hashtags": [
         "#animation",
         "#kurzgeschichte",

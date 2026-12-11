@@ -24,6 +24,8 @@ const frameRange =
     : undefined;
 const outIdx = args.indexOf("--out");
 const outName = outIdx !== -1 ? args[outIdx + 1] : "final.mp4";
+const propsIdx = args.indexOf("--props");
+const extraProps = propsIdx !== -1 ? JSON.parse(args[propsIdx + 1]) : {};
 const scale = is2K ? 1.3333 : 1;
 
 const macChrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
@@ -42,7 +44,7 @@ const serveUrl = await bundle({
 });
 
 try {
-  const inputProps = { safeZone: "off", subtitles: true };
+  const inputProps = { safeZone: "off", subtitles: true, ...extraProps };
   const composition = await selectComposition({
     serveUrl,
     id: compId,

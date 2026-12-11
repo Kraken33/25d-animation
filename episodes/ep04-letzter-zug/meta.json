@@ -1,0 +1,51 @@
+{
+  "slug": "ep04-letzter-zug",
+  "heroVariant": "C",
+  "voice": "ElevenLabs: Marc (eleven_v4 with emotion tags + tighten_voice.py)",
+  "language": "de-DE",
+  "targetDurationSec": 88,
+  "musicClearedNoContentId": true,
+  "platforms": {
+    "youtubeShorts": {
+      "title": "Du sitzt in der letzten U-Bahn – und hast kein Spiegelbild… 😨 #shorts",
+      "description": "23:12 Uhr. Die letzte U-Bahn rast an deiner Station vorbei. Die Fahrerkabine ist leer – und im Fenster sitzen alle 6 Passagiere… nur du bist nicht da.\n\nHättest du die Notbremse trotzdem gezogen? Schreib deine Theorie in die Kommentare! 👇\n\n🎬 Abonnieren für mehr animierte Sci-Fi-Kurzgeschichten mit Plot-Twist!\n\n#animation #shorts #kurzgeschichte #scifi #plottwist #thriller #ubahn #deutsch #mystery",
+      "tags": [
+        "animation",
+        "kurzgeschichte",
+        "scifi",
+        "plottwist",
+        "thriller",
+        "ubahn",
+        "mystery",
+        "storytime",
+        "shorts",
+        "deutsch"
+      ]
+    },
+    "tiktok": {
+      "caption": "23:12 Uhr in der letzten U-Bahn – doch im Fenster fehlt dein Spiegelbild… 😨 Hättest du die Bremse trotzdem gezogen? 👇",
+      "hashtags": [
+        "#animation",
+        "#storytime",
+        "#scifi",
+        "#plottwist",
+        "#thriller",
+        "#kurzgeschichte",
+        "#deutsch",
+        "#fyp"
+      ],
+      "minDurationCheckSec": 61
+    },
+    "instagramReels": {
+      "caption": "Alle 6 Passagiere sind im Spiegelbild – nur du nicht… 😱👇 Hättest du die Notbremse gezogen?",
+      "hashtags": [
+        "#animation",
+        "#kurzgeschichte",
+        "#scifi",
+        "#plottwist",
+        "#thriller",
+        "#reelsdeutsch"
+      ]
+    }
+  }
+}

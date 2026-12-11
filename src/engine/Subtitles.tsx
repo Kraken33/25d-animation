@@ -10,7 +10,11 @@ type Props = {
   /** Max characters per chunk before forcing a split */
   maxChars?: number;
   /** Position inside the safe zone */
-  position?: "bottom" | "top";
+  position?: "bottom" | "top" | "center";
+  /** Force uppercase lettering (default true for German thriller style; false for WeBuild edutainment style) */
+  uppercase?: boolean;
+  /** Optional font size override in px */
+  fontSize?: number;
 };
 
 type Chunk = {
@@ -67,6 +71,8 @@ export const Subtitles: React.FC<Props> = ({
   maxWordsPerLine = 3,
   maxChars = 24,
   position = "bottom",
+  uppercase = true,
+  fontSize = 62,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -87,9 +93,19 @@ export const Subtitles: React.FC<Props> = ({
     <AbsoluteFill
       style={{
         pointerEvents: "none",
-        justifyContent: position === "bottom" ? "flex-end" : "flex-start",
+        justifyContent:
+          position === "bottom"
+            ? "flex-end"
+            : position === "top"
+            ? "flex-start"
+            : "center",
         alignItems: "center",
-        paddingTop: position === "top" ? SAFE_ZONES.combined.top + 24 : 0,
+        paddingTop:
+          position === "top"
+            ? SAFE_ZONES.combined.top + 24
+            : position === "center"
+            ? 84
+            : 0,
         paddingBottom: position === "bottom" ? SAFE_ZONES.combined.bottom + 36 : 0,
         paddingLeft: SAFE_ZONES.combined.left + 12,
         paddingRight: SAFE_ZONES.combined.right + 12,
@@ -103,9 +119,9 @@ export const Subtitles: React.FC<Props> = ({
           lineHeight: 1.15,
           fontFamily: '"Arial Black", "Montserrat", "Inter", system-ui, sans-serif',
           fontWeight: 900,
-          fontSize: 62,
+          fontSize,
           letterSpacing: "0.01em",
-          textTransform: "uppercase",
+          textTransform: uppercase ? "uppercase" : "none",
           display: "flex",
           flexWrap: "wrap",
           justifyContent: "center",

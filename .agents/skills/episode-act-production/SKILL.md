@@ -2,8 +2,9 @@
 name: episode-act-production
 description: >-
   Build, animate, visually verify (with quantitative visual-drift scoring and
-  motion-delta strips), and render a 2.5D Three.js + Remotion episode act by act
-  with restrained living-character animation and final HD QC. Use whenever
+  motion-delta strips), render a 2.5D Three.js + Remotion episode act by act
+  with restrained living-character animation, run final HD QC, and generate
+  quantitative optimization telemetry (`ANALYTICS_NOTES.md`). Use whenever
   implementing scenes, polishing an act, fixing character/prop motion, or
   rendering a new episode.
 ---
@@ -107,6 +108,22 @@ python3 .agents/skills/episode-act-production/scripts/make_qa_sheets.py qc \
 Inspect `<ep>_final_18frame_qc.jpg` via `read_file` and confirm:
 - `1080×1920`, `30 fps`, H.264 + AAC stereo `48 kHz`, duration `> 60 s`.
 - Zero black/glitched frames (except intentional ending cut to black), crisp shadows, clean captions.
+
+### 3. Mandatory Optimization Telemetry (`episodes/<ep>/ANALYTICS_NOTES.md`)
+Immediately after the final HD master passes QC (for **every** episode, without waiting to be asked), extract exact quantitative metrics using [scripts/analyze_episode.py](./scripts/analyze_episode.py) plus the episode's `S`-table shot definitions:
+
+```bash
+python3 .agents/skills/episode-act-production/scripts/analyze_episode.py \
+  --ep episodes/<ep> \
+  --video out/<Comp>/final.mp4
+```
+
+Then write **`episodes/<ep>/ANALYTICS_NOTES.md`** containing:
+1. **Master summary:** file paths, resolution/fps/bitrate, duration (`> 60 s`), audio `LUFS` & `dBTP`, reference benchmark.
+2. **Editing rhythm & cut density:** exact total cuts & `cuts/min` overall, min/median/mean/max shot duration, **per-Act breakdown**, and the 3 critical retention windows (`0–10 s` Initial Hook, `40–55 s` Mid Retention Zone, `70–90 s` Climax).
+3. **Voice, pauses & speech pacing:** number of speech segments & inter-segment pauses + ending CTA tail, speech-vs-pause `%`, min/median/mean/max pause durations, speaking rate (`words/sec` & `wpm`), subtitle accent density `%`, and voice signature chain confirmation.
+4. **Camera angles & visual diversity:** full shot-type count & `%` table (close-ups, HUD cards/macros, mid-wide, high isometric/orbit, low/upward angles, 3D action/macros, profile/OTS), lighting/color shifts, facial emotion variety, and SFX/music phase count.
+5. **Optimization hypotheses & post-publish tracking table:** specific hypotheses tested in this episode vs. prior episodes + an empty 48-hour post-publish table (YouTube Shorts, TikTok DE, Instagram Reels: Views, `Viewed vs Swiped`, `30 s` & `50 s` retention, `Avg % Viewed`, Likes, Comments, Takeaway for next episode).
 
 ## References & Companion Skills
 - [Animation, Camera & Lighting Patterns](./references/animation-and-camera-patterns.md)

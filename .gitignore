@@ -20,3 +20,4 @@ public/episodes/**/*.wav
 __pycache__/
 *.pyc
 *.blend1
+research/**/scratch/

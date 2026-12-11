@@ -1,0 +1,1203 @@
+{
+  "wireMagic": "pb3",
+  "pens": [ {
+  
+  } ],
+  "wsWinStyles": [ {
+  
+  }, {
+    "mhModeHint": 2,
+    "juJustifCode": 0,
+    "sdScrollDir": 3
+  } ],
+  "wpWinPositions": [ {
+  
+  }, {
+    "apPoint": 6,
+    "ahHorPos": 20,
+    "avVerPos": 100,
+    "rcRows": 2,
+    "ccCols": 40
+  } ],
+  "events": [ {
+    "tStartMs": 0,
+    "dDurationMs": 89900,
+    "id": 1,
+    "wpWinPosId": 1,
+    "wsWinStyleId": 1
+  }, {
+    "tStartMs": 100,
+    "dDurationMs": 3900,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "Один"
+    }, {
+      "utf8": " кузнец",
+      "tOffsetMs": 100
+    }, {
+      "utf8": " продал",
+      "tOffsetMs": 600
+    }, {
+      "utf8": " королю",
+      "tOffsetMs": 900
+    }, {
+      "utf8": " копьё,",
+      "tOffsetMs": 1200
+    }, {
+      "utf8": " которое",
+      "tOffsetMs": 1600
+    } ]
+  }, {
+    "tStartMs": 1990,
+    "dDurationMs": 2010,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 2000,
+    "dDurationMs": 4500,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "пробивает"
+    }, {
+      "utf8": " что",
+      "tOffsetMs": 500
+    }, {
+      "utf8": " угодно,",
+      "tOffsetMs": 700
+    }, {
+      "utf8": " а",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " его",
+      "tOffsetMs": 1400
+    }, {
+      "utf8": " заклятому",
+      "tOffsetMs": 1500
+    } ]
+  }, {
+    "tStartMs": 3990,
+    "dDurationMs": 2510,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 4000,
+    "dDurationMs": 4500,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "врагу"
+    }, {
+      "utf8": " -",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " щит,",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " который",
+      "tOffsetMs": 700
+    }, {
+      "utf8": " невозможно",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " пробить.",
+      "tOffsetMs": 1500
+    } ]
+  }, {
+    "tStartMs": 6490,
+    "dDurationMs": 2010,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 6500,
+    "dDurationMs": 3700,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "Два"
+    }, {
+      "utf8": " королевства",
+      "tOffsetMs": 100
+    }, {
+      "utf8": " воевали",
+      "tOffsetMs": 600
+    }, {
+      "utf8": " уже",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " 100",
+      "tOffsetMs": 1200
+    }, {
+      "utf8": " лет,",
+      "tOffsetMs": 1500
+    }, {
+      "utf8": " и",
+      "tOffsetMs": 1900
+    } ]
+  }, {
+    "tStartMs": 8490,
+    "dDurationMs": 1710,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 8500,
+    "dDurationMs": 4000,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "теперь"
+    }, {
+      "utf8": " каждый",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " правитель",
+      "tOffsetMs": 600
+    }, {
+      "utf8": " был",
+      "tOffsetMs": 1100
+    }, {
+      "utf8": " уверен,",
+      "tOffsetMs": 1200
+    }, {
+      "utf8": " что",
+      "tOffsetMs": 1500
+    } ]
+  }, {
+    "tStartMs": 10190,
+    "dDurationMs": 2310,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 10200,
+    "dDurationMs": 4100,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "именно"
+    }, {
+      "utf8": " он",
+      "tOffsetMs": 500
+    }, {
+      "utf8": " положит",
+      "tOffsetMs": 700
+    }, {
+      "utf8": " конец",
+      "tOffsetMs": 1100
+    }, {
+      "utf8": " войне.",
+      "tOffsetMs": 1400
+    } ]
+  }, {
+    "tStartMs": 12490,
+    "dDurationMs": 1810,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 12500,
+    "dDurationMs": 4100,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "На"
+    }, {
+      "utf8": " рассвете",
+      "tOffsetMs": 100
+    }, {
+      "utf8": " 10.000",
+      "tOffsetMs": 500
+    }, {
+      "utf8": " солдат",
+      "tOffsetMs": 1100
+    }, {
+      "utf8": " сошлись",
+      "tOffsetMs": 1400
+    }, {
+      "utf8": " на",
+      "tOffsetMs": 1700
+    } ]
+  }, {
+    "tStartMs": 14290,
+    "dDurationMs": 2310,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 14300,
+    "dDurationMs": 4700,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "одном"
+    }, {
+      "utf8": " поля.",
+      "tOffsetMs": 200
+    }, {
+      "utf8": " Первый",
+      "tOffsetMs": 800
+    }, {
+      "utf8": " король",
+      "tOffsetMs": 1100
+    }, {
+      "utf8": " поднял",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " копьё",
+      "tOffsetMs": 1600
+    }, {
+      "utf8": " и",
+      "tOffsetMs": 2200
+    } ]
+  }, {
+    "tStartMs": 16590,
+    "dDurationMs": 2410,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 16600,
+    "dDurationMs": 4400,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "приказал"
+    }, {
+      "utf8": " наступать.",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " Второй",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " выставил",
+      "tOffsetMs": 1600
+    }, {
+      "utf8": " щит",
+      "tOffsetMs": 2000
+    } ]
+  }, {
+    "tStartMs": 18990,
+    "dDurationMs": 2010,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 19000,
+    "dDurationMs": 4400,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "и"
+    }, {
+      "utf8": " шагнул",
+      "tOffsetMs": 100
+    }, {
+      "utf8": " навстречу.",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " Казалось,",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " ещё",
+      "tOffsetMs": 1700
+    } ]
+  }, {
+    "tStartMs": 20990,
+    "dDurationMs": 2410,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 21000,
+    "dDurationMs": 4400,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "секунда"
+    }, {
+      "utf8": " и",
+      "tOffsetMs": 500
+    }, {
+      "utf8": " всё",
+      "tOffsetMs": 600
+    }, {
+      "utf8": " решится,",
+      "tOffsetMs": 800
+    }, {
+      "utf8": " но",
+      "tOffsetMs": 1700
+    }, {
+      "utf8": " первый",
+      "tOffsetMs": 1800
+    }, {
+      "utf8": " король",
+      "tOffsetMs": 2100
+    } ]
+  }, {
+    "tStartMs": 23390,
+    "dDurationMs": 2010,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 23400,
+    "dDurationMs": 4200,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "внезапно"
+    }, {
+      "utf8": " остановил",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " наступление.",
+      "tOffsetMs": 900
+    } ]
+  }, {
+    "tStartMs": 25390,
+    "dDurationMs": 2210,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 25400,
+    "dDurationMs": 3300,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "А"
+    }, {
+      "utf8": " что,",
+      "tOffsetMs": 100
+    }, {
+      "utf8": " если",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " щит",
+      "tOffsetMs": 700
+    }, {
+      "utf8": " действительно",
+      "tOffsetMs": 1100
+    }, {
+      "utf8": " невозможно",
+      "tOffsetMs": 1700
+    } ]
+  }, {
+    "tStartMs": 27590,
+    "dDurationMs": 1110,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 27600,
+    "dDurationMs": 3200,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "пробить?"
+    } ]
+  }, {
+    "tStartMs": 28690,
+    "dDurationMs": 2110,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 28700,
+    "dDurationMs": 4600,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "Второй"
+    }, {
+      "utf8": " тоже",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " замер.",
+      "tOffsetMs": 600
+    }, {
+      "utf8": " А",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " вдруг",
+      "tOffsetMs": 1400
+    }, {
+      "utf8": " копьё",
+      "tOffsetMs": 1600
+    } ]
+  }, {
+    "tStartMs": 30790,
+    "dDurationMs": 2510,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 30800,
+    "dDurationMs": 4600,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "пронзает"
+    }, {
+      "utf8": " даже",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " самый",
+      "tOffsetMs": 700
+    }, {
+      "utf8": " прочный",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " метал?",
+      "tOffsetMs": 1400
+    } ]
+  }, {
+    "tStartMs": 33290,
+    "dDurationMs": 2110,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 33300,
+    "dDurationMs": 3700,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "Прошёл"
+    }, {
+      "utf8": " день,",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " потом",
+      "tOffsetMs": 900
+    }, {
+      "utf8": " три.",
+      "tOffsetMs": 1200
+    } ]
+  }, {
+    "tStartMs": 35390,
+    "dDurationMs": 1610,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 35400,
+    "dDurationMs": 2800,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "А на"
+    }, {
+      "utf8": " седьмой",
+      "tOffsetMs": 100
+    }, {
+      "utf8": " день",
+      "tOffsetMs": 500
+    }, {
+      "utf8": " солдаты",
+      "tOffsetMs": 700
+    }, {
+      "utf8": " уже",
+      "tOffsetMs": 1100
+    }, {
+      "utf8": " начали",
+      "tOffsetMs": 1300
+    } ]
+  }, {
+    "tStartMs": 36990,
+    "dDurationMs": 1210,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 37000,
+    "dDurationMs": 3200,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "возмущаться."
+    } ]
+  }, {
+    "tStartMs": 38190,
+    "dDurationMs": 2010,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 38200,
+    "dDurationMs": 3100,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "Либо"
+    }, {
+      "utf8": " сражайтесь,",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " либо",
+      "tOffsetMs": 1100
+    }, {
+      "utf8": " отпустите",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " нас",
+      "tOffsetMs": 1800
+    } ]
+  }, {
+    "tStartMs": 40190,
+    "dDurationMs": 1110,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 40200,
+    "dDurationMs": 2900,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "домой."
+    } ]
+  }, {
+    "tStartMs": 41290,
+    "dDurationMs": 1810,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 41300,
+    "dDurationMs": 3700,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "Короли"
+    }, {
+      "utf8": " понимали,",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " так",
+      "tOffsetMs": 900
+    }, {
+      "utf8": " больше",
+      "tOffsetMs": 1100
+    }, {
+      "utf8": " продолжаться",
+      "tOffsetMs": 1400
+    } ]
+  }, {
+    "tStartMs": 43090,
+    "dDurationMs": 1910,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 43100,
+    "dDurationMs": 3500,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "не"
+    }, {
+      "utf8": " может,",
+      "tOffsetMs": 100
+    }, {
+      "utf8": " но",
+      "tOffsetMs": 700
+    }, {
+      "utf8": " каждый",
+      "tOffsetMs": 900
+    }, {
+      "utf8": " боялся",
+      "tOffsetMs": 1200
+    }, {
+      "utf8": " первым",
+      "tOffsetMs": 1600
+    } ]
+  }, {
+    "tStartMs": 44990,
+    "dDurationMs": 1610,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 45000,
+    "dDurationMs": 3600,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "проверить"
+    }, {
+      "utf8": " своё",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " оружие.",
+      "tOffsetMs": 600
+    } ]
+  }, {
+    "tStartMs": 46590,
+    "dDurationMs": 2010,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 46600,
+    "dDurationMs": 4300,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "И тогда"
+    }, {
+      "utf8": " оба",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " тайно",
+      "tOffsetMs": 700
+    }, {
+      "utf8": " отправили",
+      "tOffsetMs": 1100
+    }, {
+      "utf8": " гонцов",
+      "tOffsetMs": 1500
+    }, {
+      "utf8": " к",
+      "tOffsetMs": 1900
+    } ]
+  }, {
+    "tStartMs": 48590,
+    "dDurationMs": 2310,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 48600,
+    "dDurationMs": 4300,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "одному"
+    }, {
+      "utf8": " человеку",
+      "tOffsetMs": 200
+    }, {
+      "utf8": " -",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " к кузнецу.",
+      "tOffsetMs": 1100
+    } ]
+  }, {
+    "tStartMs": 50890,
+    "dDurationMs": 2010,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 50900,
+    "dDurationMs": 4500,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "Каждый"
+    }, {
+      "utf8": " задал",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " одинаковый",
+      "tOffsetMs": 600
+    }, {
+      "utf8": " вопрос",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " -",
+      "tOffsetMs": 1700
+    }, {
+      "utf8": " что",
+      "tOffsetMs": 1800
+    } ]
+  }, {
+    "tStartMs": 52890,
+    "dDurationMs": 2510,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 52900,
+    "dDurationMs": 4600,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "сильнее"
+    }, {
+      "utf8": " копьё",
+      "tOffsetMs": 700
+    }, {
+      "utf8": " или",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " его",
+      "tOffsetMs": 1500
+    }, {
+      "utf8": " щит?",
+      "tOffsetMs": 1600
+    } ]
+  }, {
+    "tStartMs": 55390,
+    "dDurationMs": 2110,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 55400,
+    "dDurationMs": 5600,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "Кузнец"
+    }, {
+      "utf8": " даже",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " не",
+      "tOffsetMs": 600
+    }, {
+      "utf8": " задумался",
+      "tOffsetMs": 700
+    }, {
+      "utf8": " и",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " передал",
+      "tOffsetMs": 1400
+    }, {
+      "utf8": " обоим",
+      "tOffsetMs": 1700
+    } ]
+  }, {
+    "tStartMs": 57490,
+    "dDurationMs": 3510,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 57500,
+    "dDurationMs": 4800,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "один"
+    }, {
+      "utf8": " ответ",
+      "tOffsetMs": 200
+    }, {
+      "utf8": " -",
+      "tOffsetMs": 900
+    }, {
+      "utf8": " нападайте",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " и",
+      "tOffsetMs": 1900
+    }, {
+      "utf8": " узнаете.",
+      "tOffsetMs": 2000
+    } ]
+  }, {
+    "tStartMs": 60990,
+    "dDurationMs": 1310,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 61000,
+    "dDurationMs": 3199,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "На"
+    }, {
+      "utf8": " следующее",
+      "tOffsetMs": 100
+    }, {
+      "utf8": " утро",
+      "tOffsetMs": 500
+    }, {
+      "utf8": " короли",
+      "tOffsetMs": 800
+    }, {
+      "utf8": " снова",
+      "tOffsetMs": 1000
+    } ]
+  }, {
+    "tStartMs": 62290,
+    "dDurationMs": 1909,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 62300,
+    "dDurationMs": 4100,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "встретились"
+    }, {
+      "utf8": " перед",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " своими",
+      "tOffsetMs": 600
+    }, {
+      "utf8": " армиями.",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " Один",
+      "tOffsetMs": 1700
+    } ]
+  }, {
+    "tStartMs": 64189,
+    "dDurationMs": 2211,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 64199,
+    "dDurationMs": 5001,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "поднял"
+    }, {
+      "utf8": " копьё,",
+      "tOffsetMs": 301
+    }, {
+      "utf8": " другой",
+      "tOffsetMs": 901
+    }, {
+      "utf8": " закрылся",
+      "tOffsetMs": 1201
+    }, {
+      "utf8": " щитом.",
+      "tOffsetMs": 1501
+    } ]
+  }, {
+    "tStartMs": 66390,
+    "dDurationMs": 2810,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 66400,
+    "dDurationMs": 5300,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "Один"
+    }, {
+      "utf8": " шаг,",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " второй.",
+      "tOffsetMs": 900
+    }, {
+      "utf8": " Между",
+      "tOffsetMs": 1800
+    }, {
+      "utf8": " ними",
+      "tOffsetMs": 2100
+    }, {
+      "utf8": " оставалось",
+      "tOffsetMs": 2300
+    } ]
+  }, {
+    "tStartMs": 69190,
+    "dDurationMs": 2510,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 69200,
+    "dDurationMs": 4200,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "совсем"
+    }, {
+      "utf8": " немного,",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " но",
+      "tOffsetMs": 1400
+    }, {
+      "utf8": " ни",
+      "tOffsetMs": 1600
+    }, {
+      "utf8": " один",
+      "tOffsetMs": 1700
+    }, {
+      "utf8": " так",
+      "tOffsetMs": 2200
+    }, {
+      "utf8": " и не",
+      "tOffsetMs": 2400
+    } ]
+  }, {
+    "tStartMs": 71690,
+    "dDurationMs": 1710,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 71700,
+    "dDurationMs": 3600,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "решился"
+    }, {
+      "utf8": " нанести",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " удар.",
+      "tOffsetMs": 800
+    } ]
+  }, {
+    "tStartMs": 73390,
+    "dDurationMs": 1910,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 73400,
+    "dDurationMs": 4100,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "А"
+    }, {
+      "utf8": " всё",
+      "tOffsetMs": 100
+    }, {
+      "utf8": " потому,",
+      "tOffsetMs": 200
+    }, {
+      "utf8": " что",
+      "tOffsetMs": 500
+    }, {
+      "utf8": " кузнец",
+      "tOffsetMs": 600
+    }, {
+      "utf8": " знал",
+      "tOffsetMs": 1100
+    }, {
+      "utf8": " то,",
+      "tOffsetMs": 1400
+    }, {
+      "utf8": " чего",
+      "tOffsetMs": 1700
+    } ]
+  }, {
+    "tStartMs": 75290,
+    "dDurationMs": 2210,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 75300,
+    "dDurationMs": 4400,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "не"
+    }, {
+      "utf8": " знали",
+      "tOffsetMs": 100
+    }, {
+      "utf8": " короли.",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " И",
+      "tOffsetMs": 1200
+    }, {
+      "utf8": " копьё,",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " и щит",
+      "tOffsetMs": 1600
+    }, {
+      "utf8": " он",
+      "tOffsetMs": 2000
+    } ]
+  }, {
+    "tStartMs": 77490,
+    "dDurationMs": 2210,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 77500,
+    "dDurationMs": 4600,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "изготовил"
+    }, {
+      "utf8": " из",
+      "tOffsetMs": 500
+    }, {
+      "utf8": " самого",
+      "tOffsetMs": 600
+    }, {
+      "utf8": " обычного",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " железа.",
+      "tOffsetMs": 1400
+    } ]
+  }, {
+    "tStartMs": 79690,
+    "dDurationMs": 2410,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 79700,
+    "dDurationMs": 4400,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "Никакой"
+    }, {
+      "utf8": " магии,",
+      "tOffsetMs": 400
+    }, {
+      "utf8": " никакого",
+      "tOffsetMs": 1100
+    }, {
+      "utf8": " непобедимого",
+      "tOffsetMs": 1700
+    } ]
+  }, {
+    "tStartMs": 82090,
+    "dDurationMs": 2010,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 82100,
+    "dDurationMs": 3900,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "оружия."
+    }, {
+      "utf8": " Он",
+      "tOffsetMs": 900
+    }, {
+      "utf8": " просто",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " заставил",
+      "tOffsetMs": 1300
+    }, {
+      "utf8": " каждого",
+      "tOffsetMs": 1700
+    } ]
+  }, {
+    "tStartMs": 84090,
+    "dDurationMs": 1910,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 84100,
+    "dDurationMs": 5800,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "короля"
+    }, {
+      "utf8": " поверить,",
+      "tOffsetMs": 300
+    }, {
+      "utf8": " что",
+      "tOffsetMs": 700
+    }, {
+      "utf8": " у",
+      "tOffsetMs": 900
+    }, {
+      "utf8": " противника",
+      "tOffsetMs": 1000
+    }, {
+      "utf8": " есть",
+      "tOffsetMs": 1600
+    } ]
+  }, {
+    "tStartMs": 85990,
+    "dDurationMs": 3910,
+    "wWinId": 1,
+    "aAppend": 1,
+    "segs": [ {
+      "utf8": "\n"
+    } ]
+  }, {
+    "tStartMs": 86000,
+    "dDurationMs": 3900,
+    "wWinId": 1,
+    "segs": [ {
+      "utf8": "оружие,"
+    }, {
+      "utf8": " способное",
+      "tOffsetMs": 600
+    }, {
+      "utf8": " его",
+      "tOffsetMs": 1100
+    }, {
+      "utf8": " уничтожить.",
+      "tOffsetMs": 1300
+    } ]
+  } ]
+}
