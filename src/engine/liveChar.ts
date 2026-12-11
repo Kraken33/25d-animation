@@ -188,6 +188,61 @@ export function createLiveCharCard(
   return { cfg, canvas, ctx, tex, normalTex, mat, depthMat, distanceMat, update, dispose };
 }
 
+/**
+ * Automatically computes the optimal 2D character view, facing direction, vertical cameraPitch (-1..+1),
+ * and subtle 3D card X-tilt (`cardPitchX`) from the live 3D camera & character positions!
+ * Eliminates the "flat tilted cardboard" look on 40°–60° top-down and -25° low-angle shots.
+ */
+export function autoViewFromCamera(
+  charPos: [number, number, number],
+  charFacingYaw: number,
+  camPos: [number, number, number],
+  charHeight = 1.8
+): {
+  view: DrawCharOpts["view"];
+  facing: 1 | -1;
+  cameraYaw: number;
+  cameraPitch: number;
+  cardYawY: number;
+  cardPitchX: number;
+} {
+  const dx = camPos[0] - charPos[0];
+  const dy = camPos[1] - (charPos[1] + charHeight * 0.56);
+  const dz = camPos[2] - charPos[2];
+  const horiz = Math.max(0.001, Math.hypot(dx, dz));
+
+  // World yaw from character toward camera
+  const cardYawY = Math.atan2(dx, dz);
+
+  // Relative yaw (-PI..PI): 0 = camera in front of character, PI = camera behind character
+  // When camera is on character's +X side (rel > 0), character's +Z nose points LEFT on screen (facing = -1).
+  let rel = cardYawY - charFacingYaw;
+  while (rel > Math.PI) rel -= Math.PI * 2;
+  while (rel < -Math.PI) rel += Math.PI * 2;
+  const absRel = Math.abs(rel);
+  const facing: 1 | -1 = rel >= 0 ? -1 : 1;
+
+  let view: DrawCharOpts["view"] = "front";
+  if (absRel < 0.35) view = "front";
+  else if (absRel < 1.15) view = "three_quarter";
+  else if (absRel < 1.95) view = "profile";
+  else if (absRel < 2.65) view = "back_three_quarter";
+  else view = "back";
+
+  // Elevation angle in radians (+ = camera above looking down, - = camera below looking up)
+  const elev = Math.atan2(dy, horiz);
+  const elevDeg = (elev * 180) / Math.PI;
+  const cameraPitch =
+    elevDeg >= 0
+      ? Math.min(1, elevDeg / 58)
+      : Math.max(-1, elevDeg / 32);
+
+  // Gentle card tilt toward camera on steep elevations so the redrawn perspective stays crisp & full
+  const cardPitchX = -elev * 0.42;
+
+  return { view, facing, cameraYaw: absRel, cameraPitch, cardYawY, cardPitchX };
+}
+
 export type CrowdSceneMood = "calm" | "alert" | "suspicious" | "panic" | "horror";
 
 /**

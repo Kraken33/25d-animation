@@ -11,11 +11,20 @@ import { Ep05EineMilliarde, EP05_FRAMES } from "./episodes/ep05-eine-milliarde/E
 import { Ep06Gta6Raub, EP06_FRAMES } from "./episodes/ep06-gta6-raub/Ep06Gta6Raub";
 import { Ep07DieZahlEins, EP07_FRAMES } from "./episodes/ep07-die-zahl-eins/Ep07DieZahlEins";
 import { UpgradeTest, UPGRADE_TEST_FRAMES } from "./episodes/upgrade-test/UpgradeTest";
+import { Char3DTest, CHAR3D_TEST_FRAMES } from "./episodes/char3d-test/Char3DTest";
 import type { EpisodeRenderProps } from "./engine/types";
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id="Char3DTest"
+        component={Char3DTest}
+        durationInFrames={CHAR3D_TEST_FRAMES}
+        fps={VIDEO_SPEC.fps}
+        width={VIDEO_SPEC.width}
+        height={VIDEO_SPEC.height}
+      />
       <Composition
         id="UpgradeTest"
         component={UpgradeTest}
