@@ -27,6 +27,7 @@
   "devDependencies": {
     "@types/react": "^19.0.0",
     "@types/three": "^0.175.0",
+    "plinkfx": "^0.3.0",
     "typescript": "^5.8.0"
   }
 }

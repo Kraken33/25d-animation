@@ -110,9 +110,9 @@ export function createLiveCharCard(
   emissiveIntensity = 0.10,
   flat2D = false
 ): LiveCharCard {
-  // 2× supersampled offscreen vector canvas (1200×2000 -> 600×1000 logical design space)
-  // Eliminates pixel shimmer ("рябь") and jagged lines on tight portrait close-ups!
-  const SUPERSAMPLE = 2;
+  // 3× supersampled offscreen vector canvas (1800×3000 -> 600×1000 logical design space)
+  // Produces razor-smooth anti-aliased Bézier contours even on extreme portrait close-ups!
+  const SUPERSAMPLE = 3;
   const canvas = document.createElement("canvas");
   canvas.width = 600 * SUPERSAMPLE;
   canvas.height = 1000 * SUPERSAMPLE;
@@ -135,7 +135,7 @@ export function createLiveCharCard(
         emissive: new THREE.Color("#ffffff"),
         emissiveIntensity: Math.max(emissiveIntensity, 0.42),
         transparent: true,
-        alphaTest: 0.03,
+        alphaTest: 0.005,
         side: THREE.DoubleSide,
         roughness: 1.0,
         metalness: 0.0,

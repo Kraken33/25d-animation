@@ -29,11 +29,16 @@ Run every new episode through these stages in order using the workspace skills:
 - **Stylized Bézier character architecture (`bezier-character-design`):**
   - Build **all** 2D characters (protagonists, side cast, monsters/zombies) 100% with asymmetric cubic Bézier curves — **zero** `<circle>`, `<ellipse>`, or symmetric rectangles for head, face, or torso.
   - Use **Big–Medium–Small** proportions (~52% oversized trapezoidal upper garment, ~25% compact angular-curved head, ~21% slim tapered legs + angled wedge shoes), **Straight vs. Curve** line contrast, default **3/4 turn + Silhouette Breakers**, variable line weights (`10.5 px` outer / `4.6 px` inner), and modular joint-pivoted nodes.
+  - **Universal 2-layer neck-collar sandwich:** Always draw garments in 3 strict layers (`back/body` → `neck` → `front collar/hood rim` → `head`) across **all** `outfitStyle`s (`hoodie`, `zip_hoodie`, `sweater`, `lab_coat`, `commander`, `guard`, `dress`) so neck corners NEVER poke out over clothing fabric.
   - Render characters on Y-axis-only billboarded `THREE.PlaneGeometry` (never `THREE.Sprite`), paired with `createCharNormalMap(true)` and `applyKlausCharShader(mat)`. Never pre-bake muddy dark ellipses on faces/torsos.
-- **No static living characters — and no over-animated rubbery characters:**
-  - Keep the global `liveTime` baseline in `src/engine/modernChar.ts` **grounded and restrained** (gentle chest breathing + rare natural blink + subtle micro-facial life only; no constant automatic arm waving, head bobbing, squash-and-stretch, or body sway).
-  - Give each close-up or character beat strictly **1–2 purposeful, story-motivated movements** (e.g., blooming smile + gentle nod; downward glance + slight puzzled tilt; slow deliberate lean + unblinking stare; whispering mouth + slight tilt).
-  - **Frozen/paralyzed characters** omit `liveTime` so they stay rigidly locked for narrative contrast (optional tiny frightened eye-darts only).
+- **Multi-Angle 2D Perspective Rig (`autoViewFromCamera`, `cameraYaw`, `cameraPitch`):**
+  - Never tilt a flat eye-level 2D card under steep high (`40°–60°`), low (`-28°`), over-the-shoulder (`135°`), or orbiting cameras.
+  - Use `autoViewFromCamera(charPos, charFacingYaw, camPos)` from `src/engine/liveChar.ts` (or pass explicit `cameraYaw` [48-step `7.5°` turnaround], `cameraPitch` [`-1..+1`], `view: "back_three_quarter"`, and `cardPitchX`) so `drawModernChar` redraws the character's head, face, shoulders, torso, legs, and shoes to match the exact 3D camera angle.
+- **Expressive Acting Beats & Micro-Life (`src/engine/charMotion.ts` — MANDATORY on all hero/speaking shots):**
+  - Never leave hero or speaking characters stiff, deadpan, or relying only on bare `liveTime`. Always drive acting via `composeCharMotion()` in `src/engine/charMotion.ts`:
+    - Pair `idlePersonality(t, "calm" | "nervous" | "confident" | "frozen", seed)` (crisp `eyeSaccade` glances, asynchronous blinks, non-looping breathing) with **1–2 purposeful, story-motivated one-shot beats per shot** (`beatSigh`, `beatStartle`, `beatDoubleBlink`, `beatNod`, `beatHeadShake`, `beatBreathHold`, `beatLeanIn`, `eyeSaccade`) using Disney anticipation (`2–4` frames) and follow-through (`4–6` frames).
+    - Keep motion **grounded and restrained** (no constant automatic arm waving, head bobbing, squash-and-stretch, or rubbery sway).
+    - **Frozen/paralyzed characters** use `idlePersonality(t, "frozen")` or `beatBreathHold()` (omitting `liveTime`) so they stay rigidly locked for narrative contrast (optional tiny frightened eye-darts only).
 - **Never walk in place:** Set `walkPhase > 0` **only** when the character's world position is actively translating across the ground. Stationary characters must have `walkPhase: 0`.
 - **True side profiles:** Use `view: "profile"` with explicit `facing: 1 | -1` whenever a character walks sideways or looks left/right — never slide a front-facing sprite sideways.
 - **Animate dynamic environmental props:** Story props must move naturally instead of acting as static sprites (e.g., progressively stamping footprints, wind-whipped kites with travelling-wave tails, mid-stride lifted/tilted shoes with grounded contact shadows, rain ripples, sneeze droplets, limp/fluttering ribbons).
@@ -64,3 +69,24 @@ Apply these data-backed rules (derived from our full `@Кадры404` 53-video /
   - Build key numbers, timers, and red/green status flips as **giant legible diegetic in-world screens/HUDs** so the stakes read even on mute. Keep `STILL` shots `≤ 12%` and place the strongest **dark-to-bright or palette contrast shift** directly on the climax twist.
 - **Voice Pacing & Tight Broadcast Loudness:** Target **`140–160 WPM`** (`2.35–2.70 words/sec`), tight dynamic range (`LRA ≤ 4.0 LU`), and **`-14.5` to `-15.0 LUFS`** (`TP ≤ -1.2 dBTP`).
 - **Strict Monetization & Anti-Copy Originality Rule:** When adapting patterns from any reference video, **keep the structural/retention mechanics ONLY — NEVER copy shots, camera compositions, character outfits, props, or locations 1:1.** Every scene must feature freshly composed environments, distinct Bézier characters, original camera angles, and unique visual beats so the channel remains 100% monetization-safe (zero reused-content risk).
+
+## 6. Unified Channel Preview / Cover Standard (TikTok & YouTube Shorts Profile Grid)
+Every episode preview cover (`out/<Composition>/cover.png`, `1080×1920`) MUST follow this single channel-wide **2D Bold-Ink Graphic-Novel Poster Standard** so the TikTok (`3:4`) and YouTube Shorts (`9:16`) profile grids look unmistakably cohesive and 100% original (distinct from other channels):
+- **100% Unified Bold-Ink 2D Comic World:**
+  - Foreground protagonist, midground hook props/characters, and background story environment MUST all share the **same thick black ink outlines and vibrant cel-shaded comic illustration style** (never mix a flat 2D hero with a photorealistic or 3D background).
+  - Use **deep dark navy/indigo/charcoal story-world backgrounds** so the headline badge, hero outfit, and glowing story-specific accents (red alarm, electric cyan mirror, golden cash/numbers, toxic green zombie glow) pop instantly at tiny mobile grid size.
+- **Original Signature Channel Headline Badge (NO Jagged Orange Starburst — Strictly `3:4` Center-Safe!):**
+  - **Style:** Clean, ultra-bold geometric condensed uppercase lettering across **2 short lines (`2–4` words total)** with a subtle `-2°` tilt:
+    - **Line 1:** Crisp **Ice-White `#ffffff`** with thick dark-navy/black ink outline (`#090c14`) and hard offset shadow.
+    - **Line 2 (Key Hook):** **Vibrant Acid-Gold `#ffd23f`** (or **Electric Mint-Cyan `#2ef2d0`** for sci-fi episodes) set inside a **sleek skewed dark-obsidian graphic-novel ribbon bar** (`#0d111a`) with a crisp glowing neon rim border and bold black comic outline.
+  - **Never use jagged fiery orange comic starbursts** (kept 100% original to our channel).
+- **Strict Center-Weighted `3:4` Composition Rule (Best Possible `3:4` Crop!):**
+  - **Keep ALL essential elements strictly inside the middle `y: 17%–83%` band** of the `9:16` canvas:
+    - **Top `0%–17%`:** Pure atmospheric ceiling, sky, pipes, or lights ONLY — **zero text, zero vital props**.
+    - **Headline (`y: 18%–34%`):** Centered with **`≥ 10%` left/right side margins** so nothing ever approaches the top or side corners in `3:4`.
+    - **Midground Story Hook (`y: 35%–56%`):** Key glowing story prop/number/threat (`50 / 51` bunker door, `$1.000.000.000` vault, floating `1` vs `38`, zombies at hatch).
+    - **Foreground Hero (`y: 48%–83%`):** Recognizable 2D bold-inked protagonist (matching `cast.ts` hair & outfit) in a dynamic panicked/shocked 3/4 pose with full head, torso, and expressive hands completely **above `y = 83%`**.
+    - **Bottom `83%–100%`:** Lower torso/legs/floor continuation ONLY (so TikTok's `3:4` crop at `y = 87.5%` and bottom-left view counter NEVER cut the hero's hands or key props!).
+- **2-Stage Cover Pipeline:**
+  1. Generate a character-identity reference (`out/<Comp>/cover_ref.png`) via `node scripts/render_cover.mjs` so the exact 2D hair/outfit silhouette is locked.
+  2. Pass `cover_ref.png` to `image-generator` to paint the final `9:16` center-weighted bold-ink poster, resize to exact `1080×1920` PNG (`cover.png`) + exact `1080×1440` center crop (`cover_3x4.png`, `y: 240..1680`), and **always verify BOTH via `read_file`**.

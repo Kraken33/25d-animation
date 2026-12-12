@@ -68,26 +68,32 @@ function groupWords(words: WordTiming[], maxWords: number, maxChars: number): Ch
  */
 export const Subtitles: React.FC<Props> = ({
   words,
-  maxWordsPerLine = 3,
-  maxChars = 24,
+  maxWordsPerLine,
+  maxChars,
   position = "bottom",
-  uppercase = true,
-  fontSize = 62,
+  uppercase,
+  fontSize,
 }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
   const t = frame / fps;
+  const isLandscape = width > height;
+
+  const effMaxWords = maxWordsPerLine ?? (isLandscape ? 8 : 3);
+  const effMaxChars = maxChars ?? (isLandscape ? 58 : 24);
+  const effUppercase = uppercase ?? !isLandscape;
+  const effFontSize = fontSize ?? (isLandscape ? 42 : 62);
 
   const chunks = useMemo(
-    () => groupWords(words, maxWordsPerLine, maxChars),
-    [words, maxWordsPerLine, maxChars]
+    () => groupWords(words, effMaxWords, effMaxChars),
+    [words, effMaxWords, effMaxChars]
   );
 
   const activeChunk = chunks.find((c) => t >= c.start - 0.04 && t <= c.end + 0.14);
   if (!activeChunk) return null;
 
   const popProgress = Math.min(1, Math.max(0, (t - activeChunk.start) / 0.08));
-  const scale = 0.94 + 0.06 * popProgress;
+  const scale = isLandscape ? 1 : 0.94 + 0.06 * popProgress;
 
   return (
     <AbsoluteFill
@@ -102,30 +108,45 @@ export const Subtitles: React.FC<Props> = ({
         alignItems: "center",
         paddingTop:
           position === "top"
-            ? SAFE_ZONES.combined.top + 24
+            ? isLandscape
+              ? 48
+              : SAFE_ZONES.combined.top + 24
             : position === "center"
             ? 84
             : 0,
-        paddingBottom: position === "bottom" ? SAFE_ZONES.combined.bottom + 36 : 0,
-        paddingLeft: SAFE_ZONES.combined.left + 12,
-        paddingRight: SAFE_ZONES.combined.right + 12,
+        paddingBottom:
+          position === "bottom"
+            ? isLandscape
+              ? 56
+              : SAFE_ZONES.combined.bottom + 36
+            : 0,
+        paddingLeft: isLandscape ? 140 : SAFE_ZONES.combined.left + 12,
+        paddingRight: isLandscape ? 140 : SAFE_ZONES.combined.right + 12,
       }}
     >
       <div
         style={{
-          maxWidth: 880,
+          maxWidth: isLandscape ? 1520 : 880,
           textAlign: "center",
           transform: `scale(${scale.toFixed(4)})`,
-          lineHeight: 1.15,
+          lineHeight: 1.18,
           fontFamily: '"Arial Black", "Montserrat", "Inter", system-ui, sans-serif',
+          ...(isLandscape
+            ? {
+                background: "rgba(9, 13, 24, 0.62)",
+                padding: "10px 24px",
+                borderRadius: 12,
+                backdropFilter: "blur(4px)",
+              }
+            : {}),
           fontWeight: 900,
-          fontSize,
+          fontSize: effFontSize,
           letterSpacing: "0.01em",
-          textTransform: uppercase ? "uppercase" : "none",
+          textTransform: effUppercase ? "uppercase" : "none",
           display: "flex",
           flexWrap: "wrap",
           justifyContent: "center",
-          gap: "0px 14px",
+          gap: isLandscape ? "2px 12px" : "0px 14px",
         }}
       >
         {activeChunk.words.map((item, idx) => {
@@ -136,10 +157,11 @@ export const Subtitles: React.FC<Props> = ({
               key={`${item.s}-${idx}`}
               style={{
                 color,
-                WebkitTextStroke: "4px #0b0a0e",
+                WebkitTextStroke: isLandscape ? "2.4px #0b0a0e" : "4px #0b0a0e",
                 paintOrder: "stroke fill",
-                textShadow:
-                  "0 6px 0 #0b0a0e, 0 10px 24px rgba(0, 0, 0, 0.72)",
+                textShadow: isLandscape
+                  ? "0 3px 8px rgba(0, 0, 0, 0.85)"
+                  : "0 6px 0 #0b0a0e, 0 10px 24px rgba(0, 0, 0, 0.72)",
               }}
             >
               {item.w}

@@ -2,6 +2,10 @@
 # filters, noise colours, envelopes, STFT spectral shaping, modal / additive helpers, stereo placement,
 # synthetic reverb impulse responses, BS.1770-4 loudness (integrated / momentary / short-term / LRA), true peak,
 # 16/24-bit WAV read/write.
+import hashlib
+import json
+import os
+import subprocess
 import wave
 import numpy as np
 from scipy import signal
@@ -348,3 +352,76 @@ def write_wav(path, x, bits=24):
         w.setsampwidth(sw)
         w.setframerate(SR)
         w.writeframes(data)
+
+
+# ---------------------------------------------------------------- plinkfx CC0 SFX bridge
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_PLINKFX_BIN = os.path.join(_REPO_ROOT, "node_modules", ".bin", "plinkfx")
+_PLINKFX_CACHE = os.path.join(_REPO_ROOT, ".cache", "plinkfx")
+
+
+def plinkfx_sfx(sound, variant=0, pitch=0.0, gain_db=0.0, png_path=None):
+    """
+    Renders a 100% CC0 procedural SFX via local `plinkfx` at 48 kHz (cached in `.cache/plinkfx/`).
+      - `sound`: catalogue name (e.g. 'horror-sting', 'step-stone', 'door-heavy', 'radar-ping'),
+                 path to a .json recipe, or an inline recipe dict.
+      - `variant`: 0..3 built-in take index so repeated sounds never loop mechanically.
+      - `pitch`: optional semitone shift (e.g. -3.0 darker, +2.0 brighter) via polyphase/FFT resample.
+      - `gain_db`: optional linear dB gain scaling.
+      - `png_path`: optional path to also render plinkfx's waveform + log-spectrogram PNG.
+    Returns a 1D float64 mono array at `SR` (48 kHz).
+    """
+    if not os.path.exists(_PLINKFX_BIN):
+        raise RuntimeError("plinkfx is not installed. Run `npm i -D plinkfx` in repo root.")
+
+    os.makedirs(_PLINKFX_CACHE, exist_ok=True)
+    if isinstance(sound, dict):
+        spec_arg = json.dumps(sound, sort_keys=True, separators=(",", ":"))
+        key_src = f"json:{spec_arg}:v{variant}:sr{SR}"
+    else:
+        spec_arg = str(sound)
+        if os.path.isfile(spec_arg):
+            with open(spec_arg, "rb") as f:
+                key_src = f"file:{hashlib.sha1(f.read()).hexdigest()}:v{variant}:sr{SR}"
+        else:
+            key_src = f"cat:{spec_arg}:v{variant}:sr{SR}"
+
+    h = hashlib.sha1(key_src.encode("utf-8")).hexdigest()[:16]
+    wav_path = os.path.join(_PLINKFX_CACHE, f"{h}.wav")
+
+    if not os.path.exists(wav_path) or png_path is not None:
+        cmd = [_PLINKFX_BIN, "render", spec_arg, "-o", wav_path, "--rate", str(SR), "--variant", str(int(variant) % 4)]
+        if png_path is not None:
+            os.makedirs(os.path.dirname(os.path.abspath(png_path)), exist_ok=True)
+            cmd += ["--png", png_path]
+        subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
+
+    data, sr = read_wav(wav_path)
+    y = data[0] if data.ndim == 2 else data
+    if sr != SR:
+        y = signal.resample_poly(y, SR, sr)
+    if abs(pitch) > 1e-4:
+        ratio = 2.0 ** (pitch / 12.0)
+        new_len = max(16, int(round(len(y) / ratio)))
+        y = signal.resample(y, new_len)
+    if abs(gain_db) > 1e-4:
+        y = y * dbg(gain_db)
+    return np.asarray(y, dtype=np.float64)
+
+
+def plinkfx_measure(target):
+    """Returns parsed JSON acoustic telemetry (LUFS, true peak, centroid, DC) from `plinkfx measure`."""
+    res = subprocess.run([_PLINKFX_BIN, "measure", str(target), "--json"], check=True, capture_output=True, text=True)
+    return json.loads(res.stdout)
+
+
+def plinkfx_check(target, cat=None):
+    """Runs `plinkfx check --json` (clicks, cut tails, DC, clipping, loudness) on a WAV or recipe."""
+    cmd = [_PLINKFX_BIN, "check", str(target), "--json"]
+    if cat:
+        cmd += ["--cat", cat]
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    try:
+        return json.loads(res.stdout)
+    except Exception:
+        return {"exit_code": res.returncode, "stdout": res.stdout, "stderr": res.stderr}

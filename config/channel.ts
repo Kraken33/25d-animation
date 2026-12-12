@@ -15,6 +15,17 @@ export const VIDEO_SPEC = {
   hardMaxSeconds: 175,
 } as const;
 
+/**
+ * 16:9 Widescreen Long-Form YouTube specification (8–12 min mid-roll monetization format).
+ */
+export const LONG_VIDEO_SPEC = {
+  width: 1920,
+  height: 1080,
+  fps: 30,
+  targetMinSeconds: 495,
+  targetIdealMaxSeconds: 660,
+} as const;
+
 export const AUDIO_SPEC = {
   sampleRate: 48000,
   targetLufs: -15.0,

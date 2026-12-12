@@ -27,6 +27,7 @@ export type ModernExpr =
   | "happy_relief"
   | "amazed_smile"
   | "eager_grin"
+  | "sinister_grin"
   | "awe_gasp"
   | "warm_smirk"
   | "nervous"
@@ -61,6 +62,7 @@ export type ArmPose =
   | "reach_down"
   | "pat_shoulder"
   | "hold_coffee"
+  | "hold_mug"
   | "grip_rail"
   | "pull_overhead"
   | "climb_ladder";
@@ -111,6 +113,8 @@ export type ModernCharConfig = {
   balaclava?: boolean;
   wristband?: string | null;
   headScale?: number;
+  chestText?: string;
+  chestTextMirrored?: boolean;
 };
 
 export type DrawCharOpts = {
@@ -124,6 +128,8 @@ export type DrawCharOpts = {
   headTilt?: number;
   headShiftX?: number;
   walkPhase?: number;
+  /** 0 = normal walk (default), 1 = athletic urgent sprint (bent pumping arms, high heel kick, flight bounce!) */
+  runIntensity?: number;
   dancePhase?: number;
   wavePhase?: number;
   seated?: boolean;
@@ -138,6 +144,48 @@ export type DrawCharOpts = {
   armOffsetL?: [number, number];
   armOffsetR?: [number, number];
   bodyLean?: number;
+  /** Widens (>0) or narrows (<0) standing foot stance while keeping soles flat on the floor */
+  stanceWidth?: number;
+  /** Explicit knee flex / crouch sink (0..1) while keeping both feet planted flat on the floor */
+  kneeBend?: number;
+  /** Optional standing step/brace offset `[dx, liftY]` for far/right-side foot */
+  footOffsetL?: [number, number];
+  /** Optional standing step/brace offset `[dx, liftY]` for near/left-side foot */
+  footOffsetR?: [number, number];
+  /** Lifts far/right-side heel (0..1) while keeping toe planted on the floor */
+  heelLiftL?: number;
+  /** Lifts near/left-side heel (0..1) while keeping toe planted on the floor */
+  heelLiftR?: number;
+  /**
+   * Hand & Contact Contract state for `armPose: "hold_mug"` (prop-frame anchor + fixed-length 2-Bone Arm IK):
+   * Supports all 4 phases (`approach -> establishment -> hold/sip -> release`) with zero rubber stretching or clipping!
+   */
+  mugState?: {
+    /** Mug center X in 600×1000 design space (prop-frame origin) */
+    x: number;
+    /** Mug center Y in 600×1000 design space */
+    y: number;
+    /** Mug tilt in radians (negative tilts rim toward Lukas's mouth when held on right/+X side) */
+    tilt?: number;
+    /** 0 = open pre-shaped hand, 1 = firm curled finger wrap through/around mug handle */
+    grip?: number;
+    /** 0 = hand at `handPos` (approach/release), 1 = wrist locked onto mug's local handle anchor */
+    attach?: number;
+    /** Open hand target `[x, y]` in 600×1000 space when `attach < 1` */
+    handPos?: [number, number];
+    /** Steam animation phase (seconds) */
+    steamPhase?: number;
+    /** Ceramic glaze hex color */
+    color?: string;
+    /** Optional decorative glaze band color (defaults to terracotta `#c96a42`; pass same as `color` for solid mug) */
+    bandColor?: string;
+    /** Which arm holds the mug: `"near"` (foreground arm across chest, default) or `"far"` (right-side arm keeping chest text 100% open!) */
+    handSide?: "near" | "far";
+    /** Optional table top line Y in 600×1000 space for crisp contact shadow under mug when resting */
+    tableY?: number;
+    /** When true, omits the 2D drawn mug & front fingers so a true 3D mug + front-finger card can be sandwiched! */
+    hideMug?: boolean;
+  };
   /** Vertical camera elevation perspective: -1 (low worm's-eye ~-30°) .. 0 (eye-level) .. +1 (steep top-down ~+60°) */
   cameraPitch?: number;
   /** Fine horizontal camera angle around character (0 = dead front, PI/2 = profile, PI = dead back; quantized to 7.5° / 48 steps) */
@@ -238,18 +286,39 @@ function drawLegNode(
   pantsColor: string,
   facingRight: boolean,
   isFar: boolean,
-  cameraPitch = 0
+  cameraPitch = 0,
+  footTargetX?: number,
+  heelLift = 0
 ) {
   const hi = Math.max(0, cameraPitch);
   const lo = Math.max(0, -cameraPitch);
-  const footX = hipX + strideX;
-  const footY = soleY - 22 - liftY - hi * 14;
-  const kneeX = hipX * 0.45 + footX * 0.55 + (facingRight ? 10 : -4);
-  const kneeY = hipY * 0.48 + footY * 0.52;
   const dir = facingRight ? 1 : -1;
+  const footX = footTargetX !== undefined ? footTargetX : hipX + strideX;
+  const clampedHeel = Math.max(0, Math.min(1, heelLift));
+  const footY = soleY - 22 - liftY - hi * 14 - clampedHeel * 5;
+
+  // True 2-bone analytical Knee IK: clean upright legs when standing (`L1+L2 ~ 1.006 * restLen`),
+  // smoothly bending forward at the knee whenever the hips drop (`squash < 0` / `kneeBend`) or feet step!
+  const restLen = Math.max(92, (soleY - 22 - hi * 14) - (756 + hi * 82 - lo * 42));
+  const L1 = restLen * 0.503;
+  const L2 = restLen * 0.503;
+  const dx = footX - hipX;
+  const dy = footY - hipY;
+  const rawDist = Math.hypot(dx, dy);
+  const safeDist = Math.max(1e-4, rawDist);
+  const d = Math.max(24, Math.min(L1 + L2 - 0.5, rawDist));
+  const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d);
+  const h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+  const ux = dx / safeDist;
+  const uy = dy / safeDist;
+  // Subtle organic knee curve when standing (~5px), deepening smoothly with crouch/bend (clamped so it never looks rubbery)
+  const minBend = facingRight ? 5 : 3;
+  const bendMag = Math.min(restLen * 0.24, Math.max(minBend, h * 0.72));
+  const kneeX = hipX + ux * a + uy * dir * bendMag;
+  const kneeY = hipY + uy * a - ux * dir * bendMag;
 
   ctx.save();
-  // Tapered stylized trouser leg via Bézier (straight inner line vs curved outer thigh/calf!)
+  // Tapered stylized trouser leg via 2-segment Bézier routed through the solved knee joint
   ctx.fillStyle = isFar ? shadeHex(pantsColor, 0.78) : pantsColor;
   ctx.strokeStyle = CHAR_INK;
   ctx.lineWidth = OUTER_INK;
@@ -258,24 +327,40 @@ function drawLegNode(
 
   const hipW = 18 + hi * 3;
   ctx.beginPath();
-  // Top hip outer edge -> curved outer calf -> ankle outer
+  // Back/outer hip -> back of knee -> back of ankle
   ctx.moveTo(hipX - hipW * dir, hipY - 6);
   ctx.bezierCurveTo(
-    hipX - (24 + hi * 2) * dir,
-    hipY + (footY - hipY) * 0.34,
-    kneeX - 15 * dir,
+    hipX - (22 + hi * 2) * dir,
+    hipY + (kneeY - hipY) * 0.55,
+    kneeX - 16 * dir,
+    kneeY - 6,
+    kneeX - 14 * dir,
+    kneeY + 6
+  );
+  ctx.bezierCurveTo(
+    kneeX - 13 * dir,
     kneeY + (footY - kneeY) * 0.45,
+    footX - 12 * dir,
+    footY - 24,
     footX - 10 * dir,
     footY + 2
   );
   // Ankle cuff straight across
   ctx.lineTo(footX + 12 * dir, footY + 2);
-  // Straight crisp inner shin back up to hip
+  // Front/inner shin -> front kneecap -> front thigh back to hip
   ctx.bezierCurveTo(
-    kneeX + 11 * dir,
-    kneeY + (footY - kneeY) * 0.25,
+    footX + 13 * dir,
+    footY - 24,
+    kneeX + 14 * dir,
+    kneeY + (footY - kneeY) * 0.35,
+    kneeX + 13 * dir,
+    kneeY + 2
+  );
+  ctx.bezierCurveTo(
+    kneeX + 13 * dir,
+    kneeY - 12,
     hipX + 16 * dir,
-    hipY + (footY - hipY) * 0.30,
+    hipY + (kneeY - hipY) * 0.45,
     hipX + hipW * dir,
     hipY - 6
   );
@@ -283,10 +368,21 @@ function drawLegNode(
   ctx.fill();
   ctx.stroke();
 
-  // Stylized angular wedge sneaker (adapts cleanly to high top-down OR low-angle camera pitch!)
+  // Stylized angular wedge sneaker (100% flat on floor when planted; toe-pinned heel pivot when heelLift > 0!)
   ctx.save();
   ctx.translate(footX, footY);
-  if (liftY > 4) ctx.rotate(-dir * Math.min(0.24, liftY * 0.008));
+  const soleThick = 19 + lo * 8;
+  if (liftY > 2.5) {
+    // Mid-stride or reactive step lift: natural ankle tilt in the air
+    ctx.rotate(-dir * Math.min(0.26, liftY * 0.0085));
+  } else if (clampedHeel > 0.02 && hi <= 0.25) {
+    // Toe stays anchored on the floor while the heel lifts cleanly onto the ball of the foot!
+    const toePivotX = 28 * dir;
+    const toePivotY = soleThick;
+    ctx.translate(toePivotX, toePivotY);
+    ctx.rotate(dir * clampedHeel * 0.30);
+    ctx.translate(-toePivotX, -toePivotY);
+  }
 
   ctx.fillStyle = isFar ? "#1a1e29" : "#252b38";
   if (hi > 0.25) {
@@ -320,7 +416,6 @@ function drawLegNode(
     ctx.stroke();
   } else {
     // Standard / Low-angle Sneaker (thicker grounded sole on low worm's-eye angle!)
-    const soleThick = 19 + lo * 8;
     ctx.beginPath();
     ctx.moveTo(-13 * dir, -2);
     ctx.lineTo(-15 * dir, soleThick);
@@ -593,6 +688,615 @@ function drawCoffeeCupProp(ctx: CanvasRenderingContext2D, x: number, y: number, 
 }
 
 /**
+ * Analytical 2-Bone Fixed-Length Arm IK (Hand & Contact Contract).
+ * Enforces strict bone lengths (`upperLen`, `foreLen`) so arms NEVER rubber-stretch past
+ * anatomical reach — if a prop target is out of reach, the wrist clamps cleanly to the reach sphere.
+ * `elbowSign = 1` bends elbow downward/right of shoulder->wrist; `-1` bends opposite.
+ */
+export function solveArm2BoneIK(
+  shX: number,
+  shY: number,
+  targetX: number,
+  targetY: number,
+  upperLen = 128,
+  foreLen = 120,
+  elbowSign: 1 | -1 = 1
+): { elX: number; elY: number; wrX: number; wrY: number; clamped: boolean } {
+  const dx = targetX - shX;
+  const dy = targetY - shY;
+  const rawDist = Math.hypot(dx, dy);
+  const safeDist = Math.max(1e-4, rawDist);
+  const minR = Math.abs(upperLen - foreLen) + 14;
+  const maxR = upperLen + foreLen - 2;
+  const clamped = rawDist > maxR || rawDist < minR;
+  const d = Math.max(minR, Math.min(maxR, rawDist));
+
+  const ux = dx / safeDist;
+  const uy = dy / safeDist;
+  const wrX = shX + ux * d;
+  const wrY = shY + uy * d;
+
+  const a = (upperLen * upperLen - foreLen * foreLen + d * d) / (2 * d);
+  const h = Math.sqrt(Math.max(0, upperLen * upperLen - a * a));
+  // Perpendicular to shoulder->wrist: (-uy, ux) points downward when arm reaches +X
+  const px = -uy * elbowSign;
+  const py = ux * elbowSign;
+  return {
+    elX: shX + ux * a + px * h,
+    elY: shY + uy * a + py * h,
+    wrX,
+    wrY,
+    clamped,
+  };
+}
+
+/**
+ * Stylized Ceramic Mug + Full 4-Phase Hand & Contact Contract (`approach -> establishment -> hold -> release`).
+ * Layer order (strictly in the mug's local rotated reference frame):
+ *   1. Contact shadow on table (if mug rests near `tableY`)
+ *   2. Fixed-length 2-Bone IK sleeve (`drawArmNode` with `omitHand: true`)
+ *   3. Back palm / open pre-shaped reaching hand behind handle
+ *   4. Ceramic mug body + protruding D-handle + hot coffee + rising Bézier steam curls
+ *   5. Wrapped front fingers & thumb curling cleanly OVER the D-handle when `grip > 0`
+ */
+function drawCeramicMugContact(
+  ctx: CanvasRenderingContext2D,
+  shX: number,
+  shY: number,
+  mug: NonNullable<DrawCharOpts["mugState"]>,
+  sleeveColor: string,
+  skinColor: string,
+  isFar: boolean,
+  wristband?: string | null
+) {
+  const mugX = mug.x;
+  const mugY = mug.y;
+  const tilt = mug.tilt ?? 0;
+  const grip = Math.max(0, Math.min(1, mug.grip ?? 1));
+  const attach = Math.max(0, Math.min(1, mug.attach ?? 1));
+  const steamPhase = mug.steamPhase ?? 0;
+  const glaze = mug.color ?? "#e6dfd3";
+  const bandColor = mug.bandColor ?? "#c96a42";
+  const upperLen = mug.handSide === "far" ? 84 : 128;
+  const foreLen = mug.handSide === "far" ? 82 : 120;
+
+  // Prop-frame handle contact anchor (on -X side of mug facing the hero's shoulder!)
+  const cosT = Math.cos(tilt);
+  const sinT = Math.sin(tilt);
+  const localAnchorX = -46;
+  const localAnchorY = 5;
+  const anchorX = mugX + localAnchorX * cosT - localAnchorY * sinT;
+  const anchorY = mugY + localAnchorX * sinT + localAnchorY * cosT;
+
+  // Smoothly transition wrist from free approach/release `handPos` to locked prop-frame `anchor`
+  const freeX = mug.handPos ? mug.handPos[0] : anchorX - 65;
+  const freeY = mug.handPos ? mug.handPos[1] : anchorY + 70;
+  const targetWrX = freeX + (anchorX - freeX) * attach;
+  const targetWrY = freeY + (anchorY - freeY) * attach;
+
+  // Fixed-length 2-Bone Arm IK (elbow bends naturally downward!)
+  const ik = solveArm2BoneIK(shX, shY, targetWrX, targetWrY, upperLen, foreLen, 1);
+
+  // 1. Optional grounded tabletop contact shadow directly under ceramic mug base
+  if (mug.tableY !== undefined) {
+    const mugBotY = mugY + 42;
+    const heightAbove = Math.max(0, mug.tableY - mugBotY);
+    if (heightAbove < 95) {
+      const a = Math.max(0, 1 - heightAbove / 95);
+      const rx = 38 + heightAbove * 0.14;
+      const ry = 8 + heightAbove * 0.03;
+      ctx.save();
+      ctx.fillStyle = `rgba(18, 14, 24, ${(0.34 * a * a).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.moveTo(mugX - rx, mug.tableY);
+      ctx.bezierCurveTo(mugX - rx, mug.tableY - ry, mugX + rx, mug.tableY - ry, mugX + rx, mug.tableY);
+      ctx.bezierCurveTo(mugX + rx, mug.tableY + ry, mugX - rx, mug.tableY + ry, mugX - rx, mug.tableY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // 2. Sleeve only (fixed bone lengths from 2-Bone IK!)
+  drawArmNode(ctx, shX, shY, ik.elX, ik.elY, ik.wrX, ik.wrY, sleeveColor, skinColor, isFar, wristband, true);
+
+  // 3. Original stylized sculpted hand (unchanged during approach/release; fingers appear ONLY on active grip!)
+  const foreAng = Math.atan2(ik.wrY - ik.elY, ik.wrX - ik.elX);
+  const handAng = foreAng * (1 - attach) + tilt * attach;
+  ctx.save();
+  ctx.translate(ik.wrX, ik.wrY);
+  ctx.rotate(handAng);
+  ctx.fillStyle = isFar ? shadeHex(skinColor, 0.86) : skinColor;
+  ctx.strokeStyle = CHAR_INK;
+  ctx.lineWidth = OUTER_INK * 0.88;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  if (grip < 0.5) {
+    // Exact signature sculpted hand from `drawArmNode` (zero protruding claw/open fingers!)
+    ctx.beginPath();
+    ctx.moveTo(-4, -9);
+    ctx.lineTo(20, -8);
+    ctx.bezierCurveTo(30, -5, 30, 8, 20, 11);
+    ctx.lineTo(9, 11);
+    ctx.bezierCurveTo(8, 18, 0, 18, -3, 12);
+    ctx.lineTo(-4, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    // Neat tucked back-palm directly behind the D-handle while curled fingers wrap over the front!
+    ctx.beginPath();
+    ctx.moveTo(-5, -10);
+    ctx.lineTo(13, -10);
+    ctx.bezierCurveTo(22, -8, 22, 9, 13, 11);
+    ctx.lineTo(-5, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 4. Stylized Ceramic Mug in its own prop local frame `(mugX, mugY, tilt)`
+  // Skip when `mug.hideMug` is true (caller mounts a real 3D ceramic mug + front-finger overlay card!)
+  if (mug.hideMug) return;
+
+  ctx.save();
+  ctx.translate(mugX, mugY);
+  ctx.rotate(tilt);
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+
+  // 4A. Protruding D-shaped ceramic handle on -X side (clean silhouette gap for fingers!)
+  ctx.strokeStyle = CHAR_INK;
+  ctx.lineWidth = 22;
+  ctx.beginPath();
+  ctx.moveTo(-26, -18);
+  ctx.bezierCurveTo(-56, -22, -56, 26, -24, 22);
+  ctx.stroke();
+  ctx.strokeStyle = glaze;
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.moveTo(-26, -18);
+  ctx.bezierCurveTo(-54, -21, -54, 25, -24, 21);
+  ctx.stroke();
+
+  // 4B. Sculpted ceramic mug body (asymmetric Bézier: slightly tapered curved side vs crisp lip)
+  ctx.fillStyle = glaze;
+  ctx.strokeStyle = CHAR_INK;
+  ctx.lineWidth = OUTER_INK * 0.82;
+  ctx.beginPath();
+  ctx.moveTo(-30, -34);
+  ctx.bezierCurveTo(-12, -39, 12, -39, 30, -34);
+  ctx.bezierCurveTo(32, -4, 30, 26, 24, 39);
+  ctx.bezierCurveTo(10, 44, -10, 44, -24, 39);
+  ctx.bezierCurveTo(-30, 26, -32, -4, -30, -34);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Decorative ceramic band (skip if `bandColor === glaze` for a clean solid terracotta mug!)
+  if (bandColor !== glaze) {
+    ctx.fillStyle = bandColor;
+    ctx.beginPath();
+    ctx.moveTo(-29, 12);
+    ctx.bezierCurveTo(-10, 16, 10, 16, 28, 12);
+    ctx.lineTo(26, 25);
+    ctx.bezierCurveTo(10, 29, -10, 29, -26, 25);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = INNER_INK;
+    ctx.stroke();
+  }
+
+  // Crisp glossy ceramic highlight stroke on +X curve
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(16, -24);
+  ctx.bezierCurveTo(18, -8, 17, 10, 14, 26);
+  ctx.stroke();
+
+  // Warm dark coffee meniscus at top rim
+  ctx.fillStyle = "#422417";
+  ctx.strokeStyle = CHAR_INK;
+  ctx.lineWidth = INNER_INK;
+  ctx.beginPath();
+  ctx.moveTo(-25, -34);
+  ctx.bezierCurveTo(-12, -38, 12, -38, 25, -34);
+  ctx.bezierCurveTo(12, -28, -12, -28, -25, -34);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // 4C. Delicate rising Bézier steam curls (counter-rotated slightly toward vertical UP!)
+  ctx.save();
+  ctx.rotate(-tilt * 0.72);
+  ctx.strokeStyle = "rgba(255, 250, 240, 0.78)";
+  ctx.lineWidth = 4.6;
+  ctx.lineCap = "round";
+  for (const sx of [-11, 7]) {
+    const sw = Math.sin(steamPhase * 2.8 + sx) * 6;
+    const rise = ((steamPhase * 18 + Math.abs(sx) * 3) % 16) * 0.4;
+    ctx.beginPath();
+    ctx.moveTo(sx, -46 - rise);
+    ctx.bezierCurveTo(sx - 10 + sw, -64 - rise, sx + 10 - sw, -80 - rise, sx + sw * 0.6, -98 - rise);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 5. CONTACT-CONTRACT LAYERED GRIP: Front curled fingers & thumb wrapping OVER the handle!
+  // Drawn strictly inside the mug's local rotated frame -> 0.0 px slide & 0.0 px clipping!
+  if (grip > 0.15 && attach > 0.55) {
+    const gVis = Math.max(0, Math.min(1, (grip - 0.15) / 0.85)) * Math.max(0, Math.min(1, (attach - 0.55) / 0.45));
+    ctx.save();
+    ctx.globalAlpha = gVis;
+    ctx.fillStyle = isFar ? shadeHex(skinColor, 0.86) : skinColor;
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = OUTER_INK * 0.72;
+
+    // Curled fingers wrapping cleanly around the outer D-handle vertical bar (crisp skin fill + refined ink!)
+    ctx.lineWidth = OUTER_INK * 0.56;
+    const fingerYs = [-5, 5.5, 15.5];
+    for (let i = 0; i < fingerYs.length; i++) {
+      const fy = fingerYs[i];
+      const fw = i === 1 ? 17 : 15;
+      ctx.beginPath();
+      ctx.moveTo(-50, fy - 5);
+      ctx.bezierCurveTo(-50 + fw, fy - 5.5, -50 + fw, fy + 5.5, -50, fy + 5);
+      ctx.bezierCurveTo(-57, fy + 4.5, -57, fy - 4.5, -50, fy - 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Thumb resting firmly ON TOP of the upper handle arch (classic unmistakable mug grip!)
+    ctx.beginPath();
+    ctx.moveTo(-55, -15);
+    ctx.bezierCurveTo(-46, -26, -31, -25, -28, -15);
+    ctx.bezierCurveTo(-33, -8, -46, -9, -55, -15);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Draws ONLY the curled 2D front fingers & thumb (+ subtle steam) in a 180×180 logical canvas
+ * centered on a 3D mug's origin so 2D fingers wrap cleanly OVER a real 3D mug's -X D-handle!
+ */
+export function drawHeldMugFrontFingers(
+  ctx: CanvasRenderingContext2D,
+  opts: {
+    grip: number;
+    skinColor: string;
+    isFar?: boolean;
+    steamPhase?: number;
+  }
+): void {
+  const { grip, skinColor, isFar = true, steamPhase } = opts;
+  ctx.save();
+  ctx.translate(90, 90);
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+
+  if (steamPhase !== undefined) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(255, 250, 240, 0.72)";
+    ctx.lineWidth = 4.2;
+    for (const sx of [-11, 7]) {
+      const sw = Math.sin(steamPhase * 2.8 + sx) * 6;
+      const rise = ((steamPhase * 18 + Math.abs(sx) * 3) % 16) * 0.4;
+      ctx.beginPath();
+      ctx.moveTo(sx, -44 - rise);
+      ctx.bezierCurveTo(sx - 9 + sw, -58 - rise, sx + 9 - sw, -70 - rise, sx + sw * 0.6, -82 - rise);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  if (grip > 0.15) {
+    const gVis = Math.max(0, Math.min(1, (grip - 0.15) / 0.85));
+    ctx.globalAlpha = gVis;
+    ctx.fillStyle = isFar ? shadeHex(skinColor, 0.86) : skinColor;
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = OUTER_INK * 0.56;
+
+    // 3 curled fingers wrapping cleanly OVER the 3D mug's -X outer handle bar
+    const fingerYs = [-5, 5.5, 15.5];
+    for (let i = 0; i < fingerYs.length; i++) {
+      const fy = fingerYs[i];
+      const fw = i === 1 ? 17 : 15;
+      ctx.beginPath();
+      ctx.moveTo(-48, fy - 5);
+      ctx.bezierCurveTo(-48 + fw, fy - 5.5, -48 + fw, fy + 5.5, -48, fy + 5);
+      ctx.bezierCurveTo(-55, fy + 4.5, -55, fy - 4.5, -48, fy - 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Thumb resting firmly ON TOP of the upper 3D handle arch
+    ctx.beginPath();
+    ctx.moveTo(-53, -15);
+    ctx.bezierCurveTo(-44, -26, -29, -25, -26, -15);
+    ctx.bezierCurveTo(-31, -8, -44, -9, -53, -15);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Macro Close-Up 2.5D Hand & Contact Contract Canvas Renderer (600×420 logical space):
+ * Replaces crude 3D cylinder/sphere hands in close-up tabletop mug grabs!
+ *   - Mug sits grounded on counter (`mugX = 240, mugY = 266`, D-handle facing RIGHT toward entering hand)
+ *   - `reachP` (0..1): stylized sweater sleeve + original sculpted hand arcs cleanly in from right
+ *   - `grip`   (0..1): fingers & thumb appear ONLY upon handle contact (0 px slide!)
+ *   - `liftP`  (0..1): mug + locked hand rise smoothly together off counter as shadow softens underneath!
+ */
+export function drawMacroMugReach(
+  ctx: CanvasRenderingContext2D,
+  opts: {
+    reachP: number;
+    grip: number;
+    liftP: number;
+    steamPhase: number;
+    sleeveColor: string;
+    skinColor: string;
+    mugColor?: string;
+    /** Optional split-layer mode for sandwiching a REAL 3D mug between the 2D back hand and 2D front fingers! */
+    layer?: "all" | "back_hand" | "front_fingers";
+  }
+): void {
+  const {
+    reachP,
+    grip,
+    liftP,
+    steamPhase,
+    sleeveColor,
+    skinColor,
+    mugColor = "#c96242",
+    layer = "all",
+  } = opts;
+  const rP = Math.max(0, Math.min(1, reachP));
+  const gP = Math.max(0, Math.min(1, grip));
+  const lP = Math.max(0, Math.min(1, liftP));
+
+  const tableY = 356;
+  const mugX = 236 + lP * 14;
+  const mugY = 278 - lP * 54;
+  const tilt = lP * 0.09; // gentle natural lift tilt!
+
+  // Prop-frame handle contact anchor on +X side of mug facing entering sleeve from right!
+  const cosT = Math.cos(tilt);
+  const sinT = Math.sin(tilt);
+  const anchorX = mugX + 86 * cosT - 10 * sinT;
+  const anchorY = mugY + 86 * sinT + 10 * cosT;
+
+  // Curved approach arc from off-frame right (660, 265) -> exact D-handle anchor
+  const startX = 650;
+  const startY = 258;
+  const arcY = Math.sin(rP * Math.PI) * 52;
+  const wrX = startX + (anchorX - startX) * rP;
+  const wrY = startY + (anchorY - startY) * rP - arcY;
+
+  // Fixed-length forearm entering from right edge
+  const shX = wrX + 270;
+  const shY = wrY + 28 - lP * 18;
+  const elX = wrX + 135;
+  const elY = wrY + 18 - lP * 8;
+
+  ctx.save();
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+
+  // 1. Grounded elliptical contact shadow on marble counter beneath mug (only when drawing 2D mug)
+  if (layer === "all") {
+    const shAlpha = Math.max(0, 1 - lP * 0.85) * 0.32;
+    const shRx = 72 + lP * 14;
+    const shRy = 14 + lP * 4;
+    ctx.fillStyle = `rgba(22, 18, 28, ${shAlpha.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.moveTo(mugX - shRx, tableY);
+    ctx.bezierCurveTo(mugX - shRx, tableY - shRy, mugX + shRx, tableY - shRy, mugX + shRx, tableY);
+    ctx.bezierCurveTo(mugX + shRx, tableY + shRy, mugX - shRx, tableY + shRy, mugX - shRx, tableY);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // 2. Stylized hand-inked sweater sleeve entering from right (straight upper edge vs curved underside!)
+  if (rP > 0.01 && (layer === "all" || layer === "back_hand")) {
+    const ux = wrX - shX, uy = wrY - shY;
+    const ul = Math.max(1, Math.hypot(ux, uy));
+    const dx = ux / ul, dy = uy / ul;
+    const nx = -dy, ny = dx;
+
+    // 2A. Back palm / original sculpted hand (before grip: our exact signature stylized hand!)
+    const handAng = Math.atan2(wrY - elY, wrX - elX);
+    ctx.save();
+    ctx.translate(wrX, wrY);
+    ctx.rotate(handAng);
+    ctx.fillStyle = skinColor;
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 7.0;
+    if (gP < 0.45) {
+      // Exact signature stylized hand from `drawArmNode` (scaled up for macro close-up, zero open claws!)
+      ctx.scale(1.65, 1.65);
+      ctx.beginPath();
+      ctx.moveTo(-4, -10);
+      ctx.lineTo(22, -9);
+      ctx.bezierCurveTo(32, -6, 32, 8, 22, 11);
+      ctx.lineTo(9, 11);
+      ctx.bezierCurveTo(8, 18, 0, 18, -3, 12);
+      ctx.lineTo(-4, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // Clean tucked back-palm directly behind handle while curled fingers wrap over the front!
+      ctx.scale(1.65, 1.65);
+      ctx.beginPath();
+      ctx.moveTo(-6, -11);
+      ctx.lineTo(14, -11);
+      ctx.bezierCurveTo(23, -8, 23, 10, 14, 12);
+      ctx.lineTo(-6, 11);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 2B. Emerald knit sweater sleeve + ribbed cuff
+    ctx.fillStyle = sleeveColor;
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 8.5;
+    const cuffW = 30;
+    const armW = 46;
+    ctx.beginPath();
+    ctx.moveTo(shX + nx * armW, shY + ny * armW);
+    ctx.lineTo(wrX + nx * cuffW, wrY + ny * cuffW);
+    ctx.lineTo(wrX - nx * cuffW, wrY - ny * cuffW);
+    ctx.bezierCurveTo(
+      elX - nx * (armW + 4),
+      elY - ny * (armW + 4),
+      shX - nx * (armW + 2),
+      shY - ny * (armW + 2),
+      shX - nx * armW,
+      shY - ny * armW
+    );
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Ribbed cuff accent seam
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(wrX - dx * 22 + nx * (cuffW + 1), wrY - dy * 22 + ny * (cuffW + 1));
+    ctx.lineTo(wrX - dx * 22 - nx * (cuffW + 1), wrY - dy * 22 - ny * (cuffW + 1));
+    ctx.stroke();
+  }
+
+  // 3. Sculpted Terracotta Ceramic Mug in its own prop local frame `(mugX, mugY, tilt)`
+  if (layer === "back_hand") {
+    ctx.restore();
+    return;
+  }
+
+  ctx.save();
+  ctx.translate(mugX, mugY);
+  ctx.rotate(tilt);
+
+  if (layer === "all") {
+    // 3A. Protruding D-handle on +X side (facing entering hand!)
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 34;
+    ctx.beginPath();
+    ctx.moveTo(46, -34);
+    ctx.bezierCurveTo(106, -40, 106, 46, 42, 40);
+    ctx.stroke();
+    ctx.strokeStyle = mugColor;
+    ctx.lineWidth = 16;
+    ctx.beginPath();
+    ctx.moveTo(46, -34);
+    ctx.bezierCurveTo(102, -39, 102, 45, 42, 39);
+    ctx.stroke();
+
+    // 3B. Asymmetric Bézier terracotta mug body (tall grounded silhouette)
+    ctx.fillStyle = mugColor;
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 11.5;
+    ctx.beginPath();
+    ctx.moveTo(-58, -66);
+    ctx.bezierCurveTo(-22, -74, 22, -74, 58, -66);
+    ctx.bezierCurveTo(61, -8, 57, 48, 46, 74);
+    ctx.bezierCurveTo(20, 82, -20, 82, -46, 74);
+    ctx.bezierCurveTo(-57, 48, -61, -8, -58, -66);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Soft painterly highlight & shadow band on ceramic body
+    ctx.fillStyle = "rgba(255, 240, 225, 0.24)";
+    ctx.beginPath();
+    ctx.moveTo(-40, -52);
+    ctx.bezierCurveTo(-42, -10, -40, 34, -32, 60);
+    ctx.lineTo(-18, 62);
+    ctx.bezierCurveTo(-24, 34, -26, -10, -24, -52);
+    ctx.closePath();
+    ctx.fill();
+
+    // Warm dark coffee meniscus inside top rim
+    ctx.fillStyle = "#3b2014";
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 6.5;
+    ctx.beginPath();
+    ctx.moveTo(-49, -66);
+    ctx.bezierCurveTo(-22, -73, 22, -73, 49, -66);
+    ctx.bezierCurveTo(22, -55, -22, -55, -49, -66);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Delicate rising Bézier steam curls above mug (shown in both `all` and `front_fingers`!)
+  ctx.save();
+  ctx.rotate(-tilt * 0.7);
+  ctx.strokeStyle = "rgba(255, 252, 244, 0.78)";
+  ctx.lineWidth = 6;
+  for (const sx of [-18, 14]) {
+    const sw = Math.sin(steamPhase * 2.6 + sx) * 9;
+    ctx.beginPath();
+    ctx.moveTo(sx, -84);
+    ctx.bezierCurveTo(sx - 14 + sw, -112, sx + 14 - sw, -138, sx + sw * 0.6, -166);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 4. CONTACT-CONTRACT LAYERED GRIP: Curled fingers + thumb appear ONLY when grasping handle!
+  if (gP > 0.15) {
+    const gVis = Math.max(0, Math.min(1, (gP - 0.15) / 0.85));
+    ctx.save();
+    ctx.globalAlpha = gVis;
+    ctx.fillStyle = skinColor;
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 5.8;
+
+    // 3 curled fingers wrapping cleanly OVER the +X outer bar of the D-handle
+    const fYs = [-8, 11, 29];
+    for (let i = 0; i < fYs.length; i++) {
+      const fy = fYs[i];
+      const fw = i === 1 ? 29 : 25;
+      ctx.beginPath();
+      ctx.moveTo(92, fy - 9);
+      ctx.bezierCurveTo(92 - fw, fy - 10, 92 - fw, fy + 10, 92, fy + 9);
+      ctx.bezierCurveTo(104, fy + 8, 104, fy - 8, 92, fy - 9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    // Thumb resting firmly ON TOP of the upper handle arch!
+    ctx.beginPath();
+    ctx.moveTo(102, -26);
+    ctx.bezierCurveTo(86, -45, 58, -44, 52, -27);
+    ctx.bezierCurveTo(62, -14, 86, -16, 102, -26);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.restore();
+  ctx.restore();
+}
+
+/**
  * Articulated stylized arm pivoted at SHOULDER `(shX, shY)` -> ELBOW `(elX, elY)` -> WRIST `(wrX, wrY)`.
  * Proper 2-segment joint normals + smooth rounded shoulder cap that tucks seamlessly into the hoodie,
  * Straight vs. Curve sleeve contrast, cuffed wrist + sculpted angular hand (zero boxy corners!).
@@ -608,7 +1312,8 @@ function drawArmNode(
   sleeveColor: string,
   skinColor: string,
   isFar: boolean,
-  wristband?: string | null
+  wristband?: string | null,
+  omitHand = false
 ) {
   // Segment 1 (shoulder -> elbow) & Segment 2 (elbow -> wrist) unit normals
   const u1x = elX - shX, u1y = elY - shY;
@@ -643,23 +1348,25 @@ function drawArmNode(
 
   // 1. Stylized sculpted hand (pivoted at wrist `(wrX, wrY)`)
   const handAngle = Math.atan2(u2y, u2x);
-  ctx.save();
-  ctx.translate(wrX, wrY);
-  ctx.rotate(handAngle);
-  ctx.fillStyle = isFar ? shadeHex(skinColor, 0.86) : skinColor;
-  ctx.strokeStyle = CHAR_INK;
-  ctx.lineWidth = OUTER_INK * 0.88;
-  ctx.beginPath();
-  ctx.moveTo(-4, -9);
-  ctx.lineTo(20, -8);
-  ctx.bezierCurveTo(30, -5, 30, 8, 20, 11);
-  ctx.lineTo(9, 11);
-  ctx.bezierCurveTo(8, 18, 0, 18, -3, 12);
-  ctx.lineTo(-4, 8);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
+  if (!omitHand) {
+    ctx.save();
+    ctx.translate(wrX, wrY);
+    ctx.rotate(handAngle);
+    ctx.fillStyle = isFar ? shadeHex(skinColor, 0.86) : skinColor;
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = OUTER_INK * 0.88;
+    ctx.beginPath();
+    ctx.moveTo(-4, -9);
+    ctx.lineTo(20, -8);
+    ctx.bezierCurveTo(30, -5, 30, 8, 20, 11);
+    ctx.lineTo(9, 11);
+    ctx.bezierCurveTo(8, 18, 0, 18, -3, 12);
+    ctx.lineTo(-4, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
 
   // 2. Sculpted 2-segment hoodie sleeve with rounded shoulder cap (Straight outer edge vs Curved inner drape!)
   const sOutX = shX + n1x * shW, sOutY = shY + n1y * shW;
@@ -986,22 +1693,77 @@ function drawTorsoNode(
     ctx.bezierCurveTo(cx - topW * 0.34, topY + 114, cx - topW * 0.20, topY + 132, cx - topW * 0.28, topY + 148);
     ctx.stroke();
   } else if (cfg.outfitStyle === "sweater") {
-    // Cozy sculpted cardigan placket + V-neck collar + crisp thin button lines
+    // Cozy sculpted knit sweater collar (when chestText is present, render as a clean crewneck/V-neck pullover
+    // without a vertical cardigan seam cutting across the printed chest lettering!)
     ctx.fillStyle = cfg.collarColor;
     ctx.strokeStyle = CHAR_INK;
     ctx.lineWidth = INNER_INK;
     ctx.beginPath();
     ctx.moveTo(px - 42, topY + 2);
-    ctx.lineTo(px + 4, topY + 76);
+    ctx.lineTo(px + 4, topY + (cfg.chestText ? 54 : 76));
     ctx.lineTo(px + 44, topY + 2);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    ctx.beginPath();
-    ctx.moveTo(px + 4, topY + 76);
-    ctx.bezierCurveTo(px + 10, topY + 180, px + 6, hemY - 100, px, hemY - 40);
-    ctx.stroke();
+    if (!cfg.chestText) {
+      ctx.beginPath();
+      ctx.moveTo(px + 4, topY + 76);
+      ctx.bezierCurveTo(px + 10, topY + 180, px + 6, hemY - 100, px, hemY - 40);
+      ctx.stroke();
+    } else {
+      // Subtle cloth drape creases near armpits so pullover fabric feels organic & three-dimensional
+      ctx.strokeStyle = shadeHex(cfg.topColor, 0.62);
+      ctx.lineWidth = INNER_INK * 0.72;
+      ctx.beginPath();
+      ctx.moveTo(cx - topW * 0.56, topY + 96);
+      ctx.bezierCurveTo(cx - topW * 0.36, topY + 118, cx - topW * 0.24, topY + 136, cx - topW * 0.30, topY + 154);
+      ctx.moveTo(cx + topW * 0.54, topY + 102);
+      ctx.bezierCurveTo(cx + topW * 0.36, topY + 122, cx + topW * 0.28, topY + 138, cx + topW * 0.32, topY + 152);
+      ctx.stroke();
+    }
+  }
+
+  // Optional chest emblem/wordmark screen-printed organically into the garment fabric
+  // (no harsh sticker outline, respects 3/4 chest foreshortening, soft cloth shading & subtle varsity bar!)
+  if (cfg.chestText && !isBack && !isProfile && !isBack34) {
+    ctx.save();
+    const isTurned = Math.abs(px - cx) > 4;
+    const turnDir = px >= cx ? 1 : -1;
+    const printX = px + (isTurned ? turnDir * 2 : 0);
+    const printY = topY + 132;
+    ctx.translate(printX, printY);
+    // Subtle perspective foreshortening + cloth tilt matching the torso turn
+    if (isTurned) {
+      ctx.transform(0.92, turnDir * 0.03, -turnDir * 0.02, 1.0, 0, 0);
+    }
+    if (cfg.chestTextMirrored) ctx.scale(-1, 1);
+
+    // Subtle tonal varsity chest band printed onto the knit fabric
+    ctx.fillStyle = "rgba(255, 250, 240, 0.09)";
+    ctx.fillRect(-72, -32, 144, 64);
+
+    // Thin woven-style accent rules above and below the wordmark
+    ctx.fillStyle = "rgba(240, 232, 214, 0.42)";
+    ctx.fillRect(-58, -24, 116, 2.6);
+    ctx.fillRect(-58, 21, 116, 2.6);
+
+    // Soft screen-printed fabric lettering (gradient matches torso key/shadow lighting — zero sticker stroke!)
+    const txtGrad = ctx.createLinearGradient(-64, -18, 64, 18);
+    txtGrad.addColorStop(0, "rgba(246, 240, 226, 0.88)");
+    txtGrad.addColorStop(0.65, "rgba(232, 226, 210, 0.82)");
+    txtGrad.addColorStop(1, "rgba(182, 204, 196, 0.72)");
+    ctx.font = "800 34px 'Helvetica Neue', Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    // Tiny soft cloth-recess shadow (1.5px, fabric-tinted, not a dark sticker outline)
+    ctx.fillStyle = shadeHex(cfg.topColor, 0.55);
+    ctx.globalAlpha = 0.45;
+    ctx.fillText(cfg.chestText, 1.5, 2.0);
+    ctx.globalAlpha = 1.0;
+    ctx.fillStyle = txtGrad;
+    ctx.fillText(cfg.chestText, 0, 0);
+    ctx.restore();
   }
 
   // Bag straps if any
@@ -1048,7 +1810,6 @@ function drawHoodieCollarLayer(
   profileBlend?: number,
   backT = 0.5
 ) {
-  if (cfg.outfitStyle !== "hoodie" && cfg.outfitStyle !== "zip_hoodie") return;
   const hi = Math.max(0, cameraPitch);
   const lo = Math.max(0, -cameraPitch);
   const pB = profileBlend ?? (isProfile ? 1 : 0);
@@ -1060,6 +1821,53 @@ function drawHoodieCollarLayer(
   ctx.save();
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
+
+  // Non-hoodie outfits (`sweater`, `lab_coat`, `commander`, `guard`, `dress`):
+  // Crisp tailored front/back neckline collar rim hiding the neck base cleanly inside the garment!
+  if (cfg.outfitStyle !== "hoodie" && cfg.outfitStyle !== "zip_hoodie") {
+    const colDrop = hi * 10 - lo * 6;
+    const isCrew = cfg.outfitStyle === "sweater" || cfg.outfitStyle === "dress";
+    ctx.fillStyle = cfg.outfitStyle === "dress" ? shadeHex(cfg.topColor, 0.90) : cfg.collarColor;
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = OUTER_INK * 0.88;
+    const wSpan = isProfile ? 42 : 58;
+    const rimH = isCrew ? 26 : 30;
+    const xBase = isBack ? cx : isBack34 ? cx - (1 - backT) * 14 : px * 0.45 + cx * 0.55;
+    ctx.beginPath();
+    ctx.moveTo(xBase - wSpan, topY - 4 - hi * 4);
+    ctx.quadraticCurveTo(xBase, topY + (isBack ? 6 : 12) + colDrop * 0.4, xBase + wSpan, topY - 4 - hi * 4);
+    ctx.bezierCurveTo(
+      xBase + wSpan * 0.95,
+      topY + rimH + colDrop,
+      xBase + wSpan * 0.35,
+      topY + rimH + 10 + colDrop,
+      xBase,
+      topY + rimH + 8 + colDrop
+    );
+    ctx.bezierCurveTo(
+      xBase - wSpan * 0.35,
+      topY + rimH + 10 + colDrop,
+      xBase - wSpan * 0.95,
+      topY + rimH + colDrop,
+      xBase - wSpan,
+      topY - 4 - hi * 4
+    );
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (cfg.outfitStyle === "sweater") {
+      // Subtle ribbed knit crease along sweater collar rim
+      ctx.strokeStyle = CHAR_INK;
+      ctx.lineWidth = INNER_INK * 0.85;
+      ctx.beginPath();
+      ctx.moveTo(xBase - wSpan * 0.65, topY + 12 + colDrop * 0.6);
+      ctx.quadraticCurveTo(xBase, topY + 24 + colDrop * 0.7, xBase + wSpan * 0.65, topY + 12 + colDrop * 0.6);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
 
   if (isBack || isBack34) {
     const hShift = isBack34 ? -(1 - backT) * 34 : 0;
@@ -2118,39 +2926,38 @@ function drawStylizedHairExterior(
   ctx.fillStyle = cfg.hairColor;
   ctx.strokeStyle = CHAR_INK;
   ctx.lineWidth = OUTER_INK * 0.95;
-  ctx.lineJoin = "miter";
-  ctx.miterLimit = 2.4;
+  ctx.lineJoin = "round";
   ctx.lineCap = "round";
 
   const shiftX = isProfile ? -8 : 0;
   ctx.beginPath();
-  ctx.moveTo(-84 + shiftX, -78);
-  // Subtle back-left tuft
-  ctx.quadraticCurveTo(-84 + shiftX, -104, -54 + shiftX, -120);
+  ctx.moveTo(-88 + shiftX, -68);
+  // Smooth flowing back-left tuft blending cleanly into skull crown
+  ctx.quadraticCurveTo(-88 + shiftX, -104, -54 + shiftX, -120);
   ctx.lineTo(-40 + shiftX, -108);
-  // Refined swept center crest (gentler height y = -128 instead of aggressive -136!)
-  ctx.quadraticCurveTo(-8 + shiftX, -129, 36 + shiftX, -128);
+  // Refined swept center crest
+  ctx.quadraticCurveTo(-8 + shiftX, -129, 36 + shiftX, -126);
   ctx.lineTo(28 + shiftX, -108);
-  // Subtle right cowlick hugging crown (no aggressive protruding side needle!)
-  ctx.lineTo(68 + shiftX, -113);
-  ctx.lineTo(62 + shiftX, -98);
-  ctx.quadraticCurveTo(78 + shiftX, -92, 78 + shiftX, -76);
+  // Smooth right cowlick tapering seamlessly into right temple contour (zero ledge!)
+  ctx.lineTo(66 + shiftX, -110);
+  ctx.lineTo(62 + shiftX, -96);
+  ctx.quadraticCurveTo(84 + shiftX, -86, 86 + shiftX, -66);
   // Close seamlessly inside hair cap (filled only!)
-  ctx.lineTo(18 + shiftX, -74);
-  ctx.lineTo(-84 + shiftX, -78);
+  ctx.lineTo(18 + shiftX, -68);
+  ctx.lineTo(-88 + shiftX, -68);
   ctx.closePath();
   ctx.fill();
 
   // Stroke ONLY the outer crest
   ctx.beginPath();
-  ctx.moveTo(-84 + shiftX, -78);
-  ctx.quadraticCurveTo(-84 + shiftX, -104, -54 + shiftX, -120);
+  ctx.moveTo(-88 + shiftX, -68);
+  ctx.quadraticCurveTo(-88 + shiftX, -104, -54 + shiftX, -120);
   ctx.lineTo(-40 + shiftX, -108);
-  ctx.quadraticCurveTo(-8 + shiftX, -129, 36 + shiftX, -128);
+  ctx.quadraticCurveTo(-8 + shiftX, -129, 36 + shiftX, -126);
   ctx.lineTo(28 + shiftX, -108);
-  ctx.lineTo(68 + shiftX, -113);
-  ctx.lineTo(62 + shiftX, -98);
-  ctx.quadraticCurveTo(78 + shiftX, -92, 78 + shiftX, -76);
+  ctx.lineTo(66 + shiftX, -110);
+  ctx.lineTo(62 + shiftX, -96);
+  ctx.quadraticCurveTo(84 + shiftX, -86, 86 + shiftX, -66);
   ctx.stroke();
 
   ctx.restore();
@@ -2271,15 +3078,16 @@ function drawEyesNode(
       }
     }
     ctx.stroke();
-  } else if (expr === "deadpan" || expr === "eager_grin" || expr === "angry_scowl") {
+  } else if (expr === "deadpan" || expr === "eager_grin" || expr === "angry_scowl" || expr === "sinister_grin") {
     const isEager = expr === "eager_grin";
-    const isScowl = expr === "angry_scowl";
+    const isScowl = expr === "angry_scowl" || expr === "sinister_grin";
+    const isSinister = expr === "sinister_grin";
     for (const ex of eyeXs) {
       ctx.save();
       ctx.fillStyle = "#f2f4f8";
       ctx.strokeStyle = CHAR_INK;
       ctx.lineWidth = 6;
-      const lidY = isEager ? -9 : isScowl ? -4 : -6;
+      const lidY = isEager ? -9 : isSinister ? -5 : isScowl ? -4 : -6;
       ctx.beginPath();
       ctx.moveTo(ex - 22, lidY);
       ctx.lineTo(ex + 22, lidY);
@@ -2296,8 +3104,8 @@ function drawEyesNode(
       ctx.bezierCurveTo(px + 9, 10, px - 9, 10, px - 10, lidY);
       ctx.closePath();
       ctx.fill();
-      if (isEager) {
-        ctx.fillStyle = "#ffffff";
+      if (isEager || isSinister) {
+        ctx.fillStyle = isSinister ? "#d8f4ff" : "#ffffff";
         ctx.fillRect(px - 4, lidY + 2, 4.2, 4.2);
       }
       ctx.restore();
@@ -2527,6 +3335,23 @@ function drawMouthNode(
     ctx.strokeStyle = CHAR_INK;
     ctx.lineWidth = 6.5;
     ctx.stroke();
+  } else if (expr === "sinister_grin") {
+    // Wide chilling villainous toothy grin curving sharply up at the corners!
+    const pulse = isLive ? Math.sin(tL * 3.8) * 1.4 : 0;
+    ctx.fillStyle = "#f5f8fc";
+    ctx.beginPath();
+    ctx.moveTo(-34, 34 - pulse);
+    ctx.bezierCurveTo(-16, 44, 16, 44, 34, 34 - pulse);
+    ctx.bezierCurveTo(26, 64 + pulse, -26, 64 + pulse, -34, 34 - pulse);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Subtle clenched-teeth horizontal bite line
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(-24, 46);
+    ctx.quadraticCurveTo(0, 52, 24, 46);
+    ctx.stroke();
   } else if (expr === "eager_grin") {
     // Asymmetric sly/eager smirk curving up confidently on one side!
     const pulse = isLive ? Math.sin(tL * 3.2) * 1.4 : 0;
@@ -2658,6 +3483,7 @@ export function drawModernChar(
     headTilt = 0,
     headShiftX = 0,
     walkPhase = 0,
+    runIntensity = 0,
     dancePhase = 0,
     wavePhase = 0,
     seated = false,
@@ -2672,6 +3498,13 @@ export function drawModernChar(
     armOffsetL = [0, 0],
     armOffsetR = [0, 0],
     bodyLean = 0,
+    stanceWidth = 0,
+    kneeBend = 0,
+    footOffsetL = [0, 0],
+    footOffsetR = [0, 0],
+    heelLiftL = 0,
+    heelLiftR = 0,
+    mugState,
     cameraPitch = 0,
     cameraYaw,
     liveTime,
@@ -3093,7 +3926,11 @@ export function drawModernChar(
     return;
   }
 
-  if (squash !== 0 || bodyLean !== 0) {
+  // Standing postures separate GROUNDED floor-anchored legs (2-bone IK) from pelvis-pivoted upper-body lean/squash
+  // so leaning or crouching NEVER tilts sneakers off the floor into thin air!
+  const useGroundedStandingIK = posture === "standing" && armPose !== "climb_ladder";
+
+  if (!useGroundedStandingIK && (squash !== 0 || bodyLean !== 0)) {
     ctx.translate(300, soleY);
     if (bodyLean !== 0) ctx.rotate(bodyLean);
     if (squash !== 0) ctx.scale(1 - squash * 0.6, 1 + squash);
@@ -3106,7 +3943,12 @@ export function drawModernChar(
       : isSeated && isProfile
       ? 256
       : 300;
-  const bob = walkPhase > 0 && posture === "standing" ? Math.abs(Math.sin(walkPhase * Math.PI * 2)) * 16 : 0;
+  const runAmt = posture === "standing" ? Math.max(0, Math.min(1, runIntensity)) : 0;
+  const isMovingLegs = walkPhase > 0 || runAmt > 0.01;
+  // Walk bob vs authentic sprint Contact-dip (-10px) -> Flight-peak (+32px) vertical arc!
+  const walkBob = isMovingLegs && posture === "standing" ? Math.abs(Math.sin(walkPhase * Math.PI * 2)) * 16 : 0;
+  const runBob = runAmt > 0 ? Math.sin((walkPhase * 4 - 0.35) * Math.PI) * 22 + 12 : 0;
+  const bob = walkBob * (1 - runAmt) + runBob * runAmt;
   const breathLift = effBreath * 7;
 
   // ---- BIG–MEDIUM–SMALL VERTICAL PROPORTIONS (adapts to vertical cameraPitch!) ----
@@ -3121,7 +3963,15 @@ export function drawModernChar(
   const neckX = cx + (isBack ? 0 : turn34 * 10);
   const neckY = torsoTop - 4 + pitchHi * 22 - pitchLo * 8;
 
-  // ---- 1. LEGS NODE (Standing stride, Ladder climb, Kneeling, OR true 90°-bent seated legs!) ----
+  // Pelvis displacement in floor space for grounded standing IK (restrained, anatomical ranges!)
+  const hipShiftX = useGroundedStandingIK ? Math.sin(bodyLean) * 105 : 0;
+  const crouchSink = useGroundedStandingIK
+    ? Math.max(0, -squash) * 65 + Math.max(0, kneeBend) * 26 + Math.abs(bodyLean) * 12
+    : 0;
+  const stretchRise = useGroundedStandingIK ? Math.max(0, squash) * 10 : 0;
+  const pelvisY = hipY + crouchSink - stretchRise;
+
+  // ---- 1. LEGS NODE (Grounded 2-Bone IK Standing, Ladder climb, Kneeling, OR true 90°-bent seated legs!) ----
   const stride = walkPhase > 0 && posture === "standing" ? Math.sin(walkPhase * Math.PI * 2) * (isProfile ? 68 : 36) : 0;
   if (posture === "standing") {
     if (armPose === "climb_ladder") {
@@ -3132,16 +3982,72 @@ export function drawModernChar(
       drawLegNode(ctx, cx + 44, hipY, 10, liftFar, soleY, cfg.pantsColor, true, true, pitch);
       drawLegNode(ctx, cx - 44, hipY, -10, liftNear, soleY, cfg.pantsColor, !isBack, false, pitch);
     } else if (isProfile) {
-      drawLegNode(ctx, cx - 8, hipY, -14 - stride, Math.max(0, stride * 0.38), soleY, cfg.pantsColor, true, true, pitch);
-      drawLegNode(ctx, cx + 10, hipY, 16 + stride, Math.max(0, -stride * 0.38), soleY, cfg.pantsColor, true, false, pitch);
+      const stancePx = stanceWidth * 44;
+      if (runAmt > 0.01) {
+        // Authentic 4-phase athletic sprint cycle (stance push-back -> toe-off -> high-heel swing -> knee drive!)
+        const evalRunLeg = (ph: number) => {
+          const p = ((ph % 1) + 1) % 1;
+          if (p < 0.36) {
+            // Grounded stance: foot pushes linearly backward from +108px to -114px on floor!
+            const u = p / 0.36;
+            return {
+              x: 108 - u * 222,
+              lift: 0,
+              heel: u > 0.60 ? ((u - 0.60) / 0.40) * 0.90 : 0,
+            };
+          }
+          // Airborne recovery swing: curved whip forward with high rear heel kick!
+          const u = (p - 0.36) / 0.64;
+          const ease = 0.5 - 0.5 * Math.cos(u * Math.PI);
+          const lift = Math.sin(u * Math.PI) * 86;
+          return {
+            x: -114 + ease * 222,
+            lift,
+            heel: Math.max(0, 1 - u * 2.1) * 0.8,
+          };
+        };
+        const nearRun = evalRunLeg(walkPhase);
+        const farRun = evalRunLeg(walkPhase + 0.5);
+        const wFarX = cx - 22 - stancePx - stride + footOffsetL[0];
+        const wNearX = cx + 26 + stancePx + stride + footOffsetR[0];
+        const wFarL = Math.max(0, stride * 0.38) + Math.max(0, footOffsetL[1]);
+        const wNearL = Math.max(0, -stride * 0.38) + Math.max(0, footOffsetR[1]);
+        const farFootX = wFarX * (1 - runAmt) + (cx + farRun.x + footOffsetL[0]) * runAmt;
+        const nearFootX = wNearX * (1 - runAmt) + (cx + nearRun.x + footOffsetR[0]) * runAmt;
+        const farLift = wFarL * (1 - runAmt) + (farRun.lift + Math.max(0, footOffsetL[1])) * runAmt;
+        const nearLift = wNearL * (1 - runAmt) + (nearRun.lift + Math.max(0, footOffsetR[1])) * runAmt;
+        drawLegNode(ctx, cx - 8 + hipShiftX, pelvisY, 0, farLift, soleY, cfg.pantsColor, true, true, pitch, farFootX, Math.max(heelLiftL, farRun.heel * runAmt));
+        drawLegNode(ctx, cx + 10 + hipShiftX, pelvisY, 0, nearLift, soleY, cfg.pantsColor, true, false, pitch, nearFootX, Math.max(heelLiftR, nearRun.heel * runAmt));
+      } else {
+        const farFootX = cx - 22 - stancePx - stride + footOffsetL[0];
+        const nearFootX = cx + 26 + stancePx + stride + footOffsetR[0];
+        const farLift = Math.max(0, stride * 0.38) + Math.max(0, footOffsetL[1]);
+        const nearLift = Math.max(0, -stride * 0.38) + Math.max(0, footOffsetR[1]);
+        drawLegNode(ctx, cx - 8 + hipShiftX, pelvisY, 0, farLift, soleY, cfg.pantsColor, true, true, pitch, farFootX, heelLiftL);
+        drawLegNode(ctx, cx + 10 + hipShiftX, pelvisY, 0, nearLift, soleY, cfg.pantsColor, true, false, pitch, nearFootX, heelLiftR);
+      }
     } else {
-      const legHalf = Math.round(44 - profileBlend * 34);
-      drawLegNode(ctx, cx + legHalf, hipY, 4 + stride, Math.max(0, -stride * 0.35), soleY, cfg.pantsColor, true, true, pitch);
-      drawLegNode(ctx, cx - legHalf, hipY, -4 - stride, Math.max(0, stride * 0.35), soleY, cfg.pantsColor, !isBack && !isBack34, false, pitch);
+      const baseHalf = Math.round(44 - profileBlend * 34);
+      const stancePx = stanceWidth * 46;
+      const farFootX = cx + baseHalf + 4 + stancePx + stride + footOffsetL[0];
+      const nearFootX = cx - baseHalf - 4 - stancePx - stride + footOffsetR[0];
+      const farLift = Math.max(0, -stride * 0.35) + Math.max(0, footOffsetL[1]);
+      const nearLift = Math.max(0, stride * 0.35) + Math.max(0, footOffsetR[1]);
+      drawLegNode(ctx, cx + baseHalf + hipShiftX * 0.85, pelvisY, 0, farLift, soleY, cfg.pantsColor, true, true, pitch, farFootX, heelLiftL);
+      drawLegNode(ctx, cx - baseHalf + hipShiftX * 0.85, pelvisY, 0, nearLift, soleY, cfg.pantsColor, !isBack && !isBack34, false, pitch, nearFootX, heelLiftR);
     }
   } else if (isKneeling) {
     drawKneelingLegNode(ctx, cx, hipY, soleY, cfg.pantsColor, isProfile, true);
     drawKneelingLegNode(ctx, cx, hipY, soleY, cfg.pantsColor, isProfile, false);
+  }
+
+  // ---- UPPER-BODY TRANSFORM (pivoted at PELVIS so torso/arms/head lean & squash while feet stay glued to floor!) ----
+  if (useGroundedStandingIK) {
+    ctx.save();
+    ctx.translate(cx + hipShiftX, pelvisY);
+    if (bodyLean !== 0) ctx.rotate(bodyLean);
+    if (squash !== 0) ctx.scale(1 - squash * 0.48, 1 + squash * 0.82);
+    ctx.translate(-cx, -hipY);
   }
 
   // ---- 2. FAR ARM NODE (pivoted at far shoulder, slightly darker tonal shift for crisp separation!) ----
@@ -3153,10 +4059,22 @@ export function drawModernChar(
   // Far arm sits behind torso on leading (+X) side in 3/4 & profile — angled cleanly outside hem so it reads in silhouette!
   const farShX = cx + Math.round(96 - profileBlend * 70);
   const dWave = Math.sin(dancePhase * Math.PI * 2);
-  if (armPose === "hips") {
+  const useSprintArms = runAmt > 0.01 && isProfile && (armPose === "idle" || armPose === "hips");
+  if (useSprintArms) {
+    // Contralateral bent pumping sprint arm (far arm swings opposite near leg — stays strictly inside 600px card!)
+    const pump = Math.cos(walkPhase * Math.PI * 2); // +1 = forward drive, -1 = back pull
+    const elX = farShX - 4 + pump * 66;
+    const elY = shY + 98 - pump * 18;
+    const wrX = elX + 74 + pump * 22;
+    const wrY = elY - 16 - pump * 62;
+    drawArmNode(ctx, farShX, shY, elX, elY, wrX, wrY, cfg.topColor, cfg.skin, true, cfg.wristband);
+  } else if (armPose === "hips") {
     drawArmNode(ctx, farShX, shY, farShX + 76 + rxOff * 0.4, shY + 92 + ryOff * 0.4, farShX + 28 + rxOff * 0.2, shY + 194 + ryOff * 0.2, cfg.topColor, cfg.skin, true, cfg.wristband);
   } else if (armPose === "plead" || armPose === "raise_right" || armPose === "point") {
     drawArmNode(ctx, farShX, shY, farShX + 76 + rxOff * 0.4, shY + 28 + ryOff * 0.4, farShX + 124 + rxOff, shY - 38 + ryOff, cfg.topColor, cfg.skin, true, cfg.wristband);
+  } else if (armPose === "hold_pass") {
+    // Supporting far arm stays naturally braced at side while near arm proudly holds up the #50 Ausweis!
+    drawArmNode(ctx, farShX, shY, farShX + 46 + rxOff * 0.4, shY + 122 + ryOff * 0.4, farShX + 38 + rxOff * 0.6, shY + 232 + ryOff * 0.6, cfg.topColor, cfg.skin, true, cfg.wristband);
   } else if (armPose === "hold_both") {
     drawArmNode(ctx, farShX, shY, farShX + 68 + rxOff * 0.4, shY + 42 + ryOff * 0.4, farShX + 86 + rxOff, shY - 18 + ryOff, cfg.topColor, cfg.skin, true, cfg.wristband);
   } else if (armPose === "dance") {
@@ -3204,6 +4122,14 @@ export function drawModernChar(
   } else if (armPose === "hold_coffee") {
     const ext = 0.65 + Math.max(0, Math.min(1, actionPhase)) * 0.35;
     drawArmNode(ctx, farShX, shY, farShX + 58 * ext, shY + 72, farShX + 132 * ext, shY + 42, cfg.topColor, cfg.skin, true, cfg.wristband);
+  } else if (armPose === "hold_mug") {
+    if (mugState?.handSide === "far") {
+      // Far arm emerges naturally BEHIND torso (same crisp shoulder seam & sharp angular elbow as `raise_right`!)
+      drawCeramicMugContact(ctx, farShX, shY, mugState, cfg.topColor, cfg.skin, true, cfg.wristband);
+    } else {
+      // Relaxed supporting far arm hanging naturally at side so foreground mug-holding silhouette stays 100% crisp!
+      drawArmNode(ctx, farShX, shY, farShX + 34 + rxOff * 0.4, shY + 118 + ryOff * 0.4, farShX + 22 + rxOff * 0.6, shY + 226 + ryOff * 0.6, cfg.topColor, cfg.skin, true, cfg.wristband);
+    }
   } else if (armPose === "grip_rail") {
     drawArmNode(ctx, farShX, shY, farShX + 76, shY + 62, farShX + 154, shY + 52, cfg.topColor, cfg.skin, true, cfg.wristband);
   } else if (armPose === "pull_overhead") {
@@ -3222,6 +4148,14 @@ export function drawModernChar(
     const wrX = cx + 82;
     const wrY = shY - 160 - cArm * 92;
     drawArmNode(ctx, farShX, shY, elX, elY, wrX, wrY, cfg.topColor, cfg.skin, true, cfg.wristband);
+  } else if (runAmt > 0.01 && isProfile) {
+    // Contralateral bent pumping sprint arm (far arm swings opposite near leg!)
+    const pump = Math.cos(walkPhase * Math.PI * 2); // +1 = forward drive, -1 = back pull
+    const elX = farShX + 16 + pump * 62;
+    const elY = shY + 102 - pump * 16;
+    const wrX = elX + 76 + pump * 26;
+    const wrY = elY - 12 - pump * 58;
+    drawArmNode(ctx, farShX, shY, elX, elY, wrX, wrY, cfg.topColor, cfg.skin, true, cfg.wristband);
   } else {
     drawArmNode(
       ctx,
@@ -3239,9 +4173,9 @@ export function drawModernChar(
   }
 
   // ---- 3. TORSO NODE (BIG: ~52% height, sculpted asymmetric Bézier trapezoidal hoodie!) ----
-  // ---- 3. TORSO BACK/BODY -> NECK -> FRONT HOODIE COLLAR SANDWICH! ----
-  // Layer 3A: Back hood hump + main torso mass (collar omitted so neck tucks INSIDE hoodie!)
-  const hasHoodieSandwich = cfg.outfitStyle === "hoodie" || cfg.outfitStyle === "zip_hoodie";
+  // ---- 3. TORSO BACK/BODY -> NECK -> FRONT GARMENT COLLAR SANDWICH (ALL OUTFITS!) ----
+  // Layer 3A: Back hood/garment + main torso mass (collar omitted so neck ALWAYS tucks INSIDE garment!)
+  const hasHoodieSandwich = true;
   drawTorsoNode(ctx, cfg, cx, torsoTop, torsoBot, isProfile, isBack, turn34, effBreath, pitch, isBack34, hasHoodieSandwich, profileBlend, backT);
 
   // Layer 3B: Neck tucked cleanly BETWEEN back hood/torso and front folded collar!
@@ -3284,8 +4218,68 @@ export function drawModernChar(
 
   // ---- 4. NEAR ARM NODE (pivoted at near shoulder, layered cleanly OVER torso!) ----
   const nearShX = cx - Math.round(92 - profileBlend * 78);
-  if (armPose === "hips") {
+  if (useSprintArms) {
+    // Contralateral bent pumping sprint arm (near arm swings opposite far arm — crisp 90° elbow pump!)
+    const pump = -Math.cos(walkPhase * Math.PI * 2); // +1 = forward drive, -1 = back pull
+    const elX = nearShX - 18 + pump * 88;
+    const elY = shY + 102 - pump * 20;
+    const wrX = elX + 84 + pump * 30;
+    const wrY = elY - 12 - pump * 66;
+    drawArmNode(ctx, nearShX, shY + 4, elX, elY, wrX, wrY, cfg.topColor, cfg.skin, false, null);
+  } else if (armPose === "hips") {
     drawArmNode(ctx, nearShX, shY, nearShX - 80 + lxOff * 0.4, shY + 92 + lyOff * 0.4, nearShX - 24 + lxOff * 0.2, shY + 194 + lyOff * 0.2, cfg.topColor, cfg.skin, false, null);
+  } else if (armPose === "hold_pass") {
+    // Hand & Contact Contract: near arm smoothly raises biometric ID card (#50 GÜLTIG) with fingers physically gripping the badge!
+    const lift = Math.max(0, Math.min(1, actionPhase > 0 ? actionPhase : 1));
+    const elX = nearShX - 68 - lift * 16 + lxOff * 0.4;
+    const elY = shY + 114 - lift * 58 + lyOff * 0.4;
+    const wrX = nearShX - 58 - lift * 44 + lxOff;
+    const wrY = shY + 148 - lift * 184 + lyOff;
+    // 1. Arm & palm behind card
+    drawArmNode(ctx, nearShX, shY + 4, elX, elY, wrX, wrY, cfg.topColor, cfg.skin, false, cfg.wristband);
+    // 2. Crisp stylized biometric Ausweis card physically anchored to Hero's wrist/hand!
+    ctx.save();
+    ctx.translate(wrX - 4, wrY - 42);
+    ctx.rotate(-0.14 + (1 - lift) * 0.22);
+    // Card body
+    ctx.fillStyle = "#f4f7fb";
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 7.5;
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.roundRect(-62, -44, 124, 84, 10);
+    ctx.fill();
+    // Header navy + glowing emerald stripe
+    ctx.fillStyle = "#18334e";
+    ctx.fillRect(-58, -40, 116, 22);
+    ctx.fillStyle = "#3ef5a3";
+    ctx.fillRect(-58, -18, 116, 7);
+    // Crisp #50 & emerald check on card face
+    ctx.fillStyle = "#152030";
+    ctx.font = "900 32px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText("#50", -50, 8);
+    ctx.fillStyle = "#149c62";
+    ctx.font = "900 18px -apple-system, sans-serif";
+    ctx.fillText("GÜLTIG ✓", -50, 29);
+    // Mini ochre portrait square on right
+    ctx.fillStyle = "#d89226";
+    ctx.fillRect(22, -4, 28, 34);
+    ctx.fillStyle = "#f6cfb0";
+    ctx.fillRect(28, -2, 16, 14);
+    // Re-stroke crisp card outline
+    ctx.beginPath();
+    ctx.roundRect(-62, -44, 124, 84, 10);
+    ctx.stroke();
+    // 3. Wrapped thumb gripping bottom rim of card (leaving #50 GÜLTIG 100% legible!)
+    ctx.fillStyle = cfg.skin;
+    ctx.lineWidth = 6.5;
+    ctx.beginPath();
+    ctx.roundRect(-14, 30, 30, 22, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
   } else if (armPose === "plead") {
     drawArmNode(ctx, nearShX, shY, nearShX - 76 + lxOff * 0.4, shY + 28 + lyOff * 0.4, nearShX - 118 + lxOff, shY - 38 + lyOff, cfg.topColor, cfg.skin, false, null);
   } else if (armPose === "hold_both") {
@@ -3457,6 +4451,25 @@ export function drawModernChar(
     const cupY = shY + 34;
     drawCoffeeCupProp(ctx, cupX, cupY, hasLive ? lt : actionPhase * 3);
     drawArmNode(ctx, nearShX, shY + 6, nearShX + (isProfile ? 62 * ext : 26), shY + 86, cupX - 10, cupY + 12, cfg.topColor, cfg.skin, false, null);
+  } else if (armPose === "hold_mug") {
+    if (mugState?.handSide === "far") {
+      // Near arm relaxes cleanly at hip/side while far/right arm holds the mug on +X side!
+      drawArmNode(ctx, nearShX, shY + 4, nearShX - 30 + lxOff * 0.4, shY + 122 + lyOff * 0.4, nearShX - 20 + lxOff * 0.5, shY + 232 + lyOff * 0.5, cfg.topColor, cfg.skin, false, null);
+    } else {
+      // When mug is lifted near face/collar, defer to Layer 6 (AFTER head) so mug & hand pass cleanly IN FRONT of chin/collar!
+      const mugYVal = mugState?.y ?? shY + 62;
+      if (mugYVal >= torsoTop + 55) {
+        const fallbackMug = {
+          x: cx + 88,
+          y: shY + 62,
+          tilt: 0,
+          grip: 1,
+          attach: 1,
+          steamPhase: hasLive ? lt : actionPhase * 4,
+        };
+        drawCeramicMugContact(ctx, nearShX, shY + 6, mugState ?? fallbackMug, cfg.topColor, cfg.skin, false, null);
+      }
+    }
   } else if (armPose === "grip_rail") {
     drawArmNode(ctx, nearShX, shY + 6, nearShX + 68, shY + 70, nearShX + 146, shY + 56, cfg.topColor, cfg.skin, false, null);
   } else if (armPose === "pull_overhead") {
@@ -3474,6 +4487,14 @@ export function drawModernChar(
     const elY = shY - 35 + cArm * 42;
     const wrX = cx - 82;
     const wrY = shY - 160 + cArm * 92;
+    drawArmNode(ctx, nearShX, shY + 4, elX, elY, wrX, wrY, cfg.topColor, cfg.skin, false, null);
+  } else if (runAmt > 0.01 && isProfile) {
+    // Contralateral bent pumping sprint arm (near arm swings opposite far arm!)
+    const pump = -Math.cos(walkPhase * Math.PI * 2); // +1 = forward drive, -1 = back pull
+    const elX = nearShX - 8 + pump * 66;
+    const elY = shY + 104 - pump * 16;
+    const wrX = elX + 78 + pump * 26;
+    const wrY = elY - 10 - pump * 58;
     drawArmNode(ctx, nearShX, shY + 4, elX, elY, wrX, wrY, cfg.topColor, cfg.skin, false, null);
   } else {
     drawArmNode(
@@ -3519,6 +4540,15 @@ export function drawModernChar(
     backT,
     hasContinuousYaw
   );
+
+  // ---- 6. FOREGROUND CONTACT LAYER (lifted near-arm mug/hand passing cleanly IN FRONT of chin/collar!) ----
+  if (armPose === "hold_mug" && mugState && mugState.handSide !== "far" && mugState.y < torsoTop + 55) {
+    drawCeramicMugContact(ctx, nearShX, shY + 6, mugState, cfg.topColor, cfg.skin, false, null);
+  }
+
+  if (useGroundedStandingIK) {
+    ctx.restore();
+  }
 
   ctx.restore();
 }

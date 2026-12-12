@@ -22,8 +22,8 @@ Audio tags can only amplify good spoken cadence — they cannot rescue stiff, wr
 ## Step-by-Step Rewrite Procedure
 
 ### 1. Lock the Duration & Word Budget
-- Target **190–255 spoken words** (yields **~70–92 seconds** at 2.6–2.9 words/sec, plus natural pauses).
-- Strictly keep spoken duration **>60 seconds** (required for TikTok Creator Rewards DE) and ideally under **95 seconds**.
+- Target **230–275 spoken words** (yields **~95–110 seconds** at 140–160 WPM / 2.35–2.65 words/sec, plus natural pauses and the `0.8–1.2 s` pre-twist silence drop — aligned with `ANALYTICS_BENCHMARKS.md` & `AGENTS.md`).
+- Strictly keep spoken duration **>60 seconds** (required for TikTok Creator Rewards DE) and avoid `< 75 seconds`.
 
 ### 2. Convert "Schriftsprache" into "Sprechsprache"
 Consult [references/german-tts-rhythm.md](references/german-tts-rhythm.md) and apply these edits:

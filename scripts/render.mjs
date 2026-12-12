@@ -26,6 +26,8 @@ const outIdx = args.indexOf("--out");
 const outName = outIdx !== -1 ? args[outIdx + 1] : "final.mp4";
 const propsIdx = args.indexOf("--props");
 const extraProps = propsIdx !== -1 ? JSON.parse(args[propsIdx + 1]) : {};
+const concIdx = args.indexOf("--concurrency");
+const concurrency = concIdx !== -1 ? Math.max(1, Number(args[concIdx + 1])) : 2;
 const scale = is2K ? 1.3333 : 1;
 
 const macChrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
@@ -61,7 +63,7 @@ try {
     codec: "h264",
     crf: 16,
     scale,
-    concurrency: 3,
+    concurrency,
     frameRange,
     outputLocation: rawVideo,
     inputProps,

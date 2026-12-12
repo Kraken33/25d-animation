@@ -2,6 +2,7 @@ node_modules/
 out/
 dist/
 .remotion/
+.cache/
 *.mp4
 *.mov
 *.mkv
