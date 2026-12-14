@@ -1,0 +1,48 @@
+{
+  "slug": "ep12-experiment-stille",
+  "heroVariant": "Lukas-Ochre-101",
+  "voice": "ElevenLabs DE (eleven_v4 + mandatory studio vocal signature -0.8st)",
+  "language": "de-DE",
+  "targetDurationSec": 91.5,
+  "musicClearedNoContentId": true,
+  "thumbnail": "out/Ep12ExperimentStille/cover.png",
+  "thumbnail3x4": "out/Ep12ExperimentStille/cover_3x4.png",
+  "titleOptions": [
+    "Er brachte ALLE zum Reden — ohne EIN Wort zu sagen! 😱🤫 #shorts",
+    "101 Menschen eingesperrt: Sag 1 Wort und du fliegst raus! 🤫💰 #shorts",
+    "WAS stand auf dem Blatt?! 12 Leute schrien gleichzeitig… 🤯📄 #shorts"
+  ],
+  "pinnedComment": "Was glaubst DU stand auf dem Blatt Papier?! 🤯📄 Schreib deine Theorie in die Kommentare — die genialste Antwort wird angepinnt! 👇",
+  "platforms": {
+    "youtubeShorts": {
+      "title": "Er brachte ALLE zum Reden — ohne EIN Wort zu sagen! 😱🤫 #shorts",
+      "description": "101 Teilnehmer werden für 24 Stunden eingesperrt. Preis: $500.000. Die einzige Regel: Wer auch nur ein einziges Wort ausspricht, fliegt sofort raus! 🤫💰\n\nWährend ein riesiger Kämpfer, eine weinende Frau und ein reicher Geschäftsmann scheitern, entdeckt der 23-jährige Lukas (#101) eine eiskalte Lücke in den Regeln…\n\nWas glaubst DU stand auf dem Blatt Papier? Schreib es in die Kommentare! 👇🤯\n\n🎬 Abonnieren für mehr animierte Psycho-Thriller & Denkspiele mit Plot-Twist!\n\n#animation #shorts #kurzgeschichte #rätsel #plottwist #psychologie #denkspiel #experiment #deutsch #storytime",
+      "tags": [
+        "animation",
+        "kurzgeschichte",
+        "rätsel",
+        "plottwist",
+        "psychologie",
+        "denkspiel",
+        "experiment",
+        "stille",
+        "thriller",
+        "shorts",
+        "deutsch"
+      ]
+    },
+    "tiktok": {
+      "caption": "101 Menschen eingesperrt für $500.000 – sag 1 Wort und du bist RAUS! 🤫😱 Doch was stand auf Lukas' Blatt?! Schreib es in die Kommentare! 👇",
+      "hashtags": [
+        "#animation",
+        "#storytime",
+        "#rätsel",
+        "#plottwist",
+        "#psychologie",
+        "#denkspiel",
+        "#kurzgeschichte",
+        "#deutsch"
+      ]
+    }
+  }
+}

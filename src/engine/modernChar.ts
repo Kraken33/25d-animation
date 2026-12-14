@@ -190,6 +190,12 @@ export type DrawCharOpts = {
   cameraPitch?: number;
   /** Fine horizontal camera angle around character (0 = dead front, PI/2 = profile, PI = dead back; quantized to 7.5° / 48 steps) */
   cameraYaw?: number;
+  /** Optional modular layer mask for hybrid 3D-body + 2D-parts rigs (default: `"all"`). */
+  partMask?: "all" | "legs" | "far_arm" | "near_arm" | "head_neck";
+  /** When true, skips 2D fake vertical pitch layout shifts (used when mounted on a real 3D torso that already foreshortens). */
+  skipPitchLayoutShift?: boolean;
+  /** Optional exact horizontal shoulder half-span in 600×1000 px so 2D arms lock 1:1 to 3D shoulder sockets across 360°. */
+  shoulderSpanOverride?: number;
   liveTime?: number;
   liveSeed?: number;
 };
@@ -288,7 +294,8 @@ function drawLegNode(
   isFar: boolean,
   cameraPitch = 0,
   footTargetX?: number,
-  heelLift = 0
+  heelLift = 0,
+  skipPitchLayoutShift = false
 ) {
   const hi = Math.max(0, cameraPitch);
   const lo = Math.max(0, -cameraPitch);
@@ -299,7 +306,8 @@ function drawLegNode(
 
   // True 2-bone analytical Knee IK: clean upright legs when standing (`L1+L2 ~ 1.006 * restLen`),
   // smoothly bending forward at the knee whenever the hips drop (`squash < 0` / `kneeBend`) or feet step!
-  const restLen = Math.max(92, (soleY - 22 - hi * 14) - (756 + hi * 82 - lo * 42));
+  const pitchRestShift = skipPitchLayoutShift ? 0 : hi * 82 - lo * 42;
+  const restLen = Math.max(92, (soleY - 22 - hi * 14) - (756 + pitchRestShift));
   const L1 = restLen * 0.503;
   const L2 = restLen * 0.503;
   const dx = footX - hipX;
@@ -3507,9 +3515,19 @@ export function drawModernChar(
     mugState,
     cameraPitch = 0,
     cameraYaw,
+    partMask = "all",
+    skipPitchLayoutShift = false,
+    shoulderSpanOverride,
     liveTime,
     liveSeed = 0,
   } = opts;
+
+  const drawAll = partMask === "all";
+  const drawLegs = drawAll || partMask === "legs";
+  const drawFarArm = drawAll || partMask === "far_arm";
+  const drawTorso = drawAll;
+  const drawNearArm = drawAll || partMask === "near_arm";
+  const drawHeadNeck = drawAll || partMask === "head_neck";
 
   const pitch = Math.max(-1, Math.min(1, cameraPitch));
   const pitchHi = Math.max(0, pitch);
@@ -3954,14 +3972,14 @@ export function drawModernChar(
   // ---- BIG–MEDIUM–SMALL VERTICAL PROPORTIONS (adapts to vertical cameraPitch!) ----
   const kneelDrop = isKneeling ? 132 : 0;
   // High top-down foreshortens legs & torso dramatically while head looms forward; low-angle elongates legs!
-  const pitchHipShift = posture === "standing" ? pitchHi * 82 - pitchLo * 42 : 0;
-  const pitchTorsoTopShift = posture === "standing" ? pitchHi * 176 - pitchLo * 34 : 0;
-  const pitchTorsoBotShift = posture === "standing" ? pitchHi * 76 - pitchLo * 38 : 0;
+  const pitchHipShift = !skipPitchLayoutShift && posture === "standing" ? pitchHi * 82 - pitchLo * 42 : 0;
+  const pitchTorsoTopShift = !skipPitchLayoutShift && posture === "standing" ? pitchHi * 176 - pitchLo * 34 : 0;
+  const pitchTorsoBotShift = !skipPitchLayoutShift && posture === "standing" ? pitchHi * 76 - pitchLo * 38 : 0;
   const hipY = (isSeated && isProfile ? 708 : 756 - bob + (isSeated ? 44 : 0) + kneelDrop * 0.62) + pitchHipShift;
   const torsoTop = (isSeated && isProfile ? 334 : 362 - bob + (isSeated ? 44 : 0)) + kneelDrop - breathLift + pitchTorsoTopShift;
   const torsoBot = (isSeated && isProfile ? 698 : 762 - bob + (isSeated ? 44 : 0)) + kneelDrop * 0.85 + pitchTorsoBotShift;
-  const neckX = cx + (isBack ? 0 : turn34 * 10);
-  const neckY = torsoTop - 4 + pitchHi * 22 - pitchLo * 8;
+  const neckX = cx + (isBack ? 0 : turn34 * (skipPitchLayoutShift ? 4 : 10));
+  const neckY = torsoTop - 4 + (skipPitchLayoutShift ? 0 : pitchHi * 22 - pitchLo * 8);
 
   // Pelvis displacement in floor space for grounded standing IK (restrained, anatomical ranges!)
   const hipShiftX = useGroundedStandingIK ? Math.sin(bodyLean) * 105 : 0;
@@ -3973,14 +3991,14 @@ export function drawModernChar(
 
   // ---- 1. LEGS NODE (Grounded 2-Bone IK Standing, Ladder climb, Kneeling, OR true 90°-bent seated legs!) ----
   const stride = walkPhase > 0 && posture === "standing" ? Math.sin(walkPhase * Math.PI * 2) * (isProfile ? 68 : 36) : 0;
-  if (posture === "standing") {
+  if (drawLegs && posture === "standing") {
     if (armPose === "climb_ladder") {
       // Opposite-limb rung stepping: alternating high knee/foot lifts matching hand-over-hand ladder climb!
       const cLeg = Math.sin(actionPhase * Math.PI * 2);
       const liftFar = Math.max(0, cLeg) * 82 + 12;
       const liftNear = Math.max(0, -cLeg) * 82 + 12;
-      drawLegNode(ctx, cx + 44, hipY, 10, liftFar, soleY, cfg.pantsColor, true, true, pitch);
-      drawLegNode(ctx, cx - 44, hipY, -10, liftNear, soleY, cfg.pantsColor, !isBack, false, pitch);
+      drawLegNode(ctx, cx + 44, hipY, 10, liftFar, soleY, cfg.pantsColor, true, true, pitch, undefined, 0, skipPitchLayoutShift);
+      drawLegNode(ctx, cx - 44, hipY, -10, liftNear, soleY, cfg.pantsColor, !isBack, false, pitch, undefined, 0, skipPitchLayoutShift);
     } else if (isProfile) {
       const stancePx = stanceWidth * 44;
       if (runAmt > 0.01) {
@@ -4016,15 +4034,15 @@ export function drawModernChar(
         const nearFootX = wNearX * (1 - runAmt) + (cx + nearRun.x + footOffsetR[0]) * runAmt;
         const farLift = wFarL * (1 - runAmt) + (farRun.lift + Math.max(0, footOffsetL[1])) * runAmt;
         const nearLift = wNearL * (1 - runAmt) + (nearRun.lift + Math.max(0, footOffsetR[1])) * runAmt;
-        drawLegNode(ctx, cx - 8 + hipShiftX, pelvisY, 0, farLift, soleY, cfg.pantsColor, true, true, pitch, farFootX, Math.max(heelLiftL, farRun.heel * runAmt));
-        drawLegNode(ctx, cx + 10 + hipShiftX, pelvisY, 0, nearLift, soleY, cfg.pantsColor, true, false, pitch, nearFootX, Math.max(heelLiftR, nearRun.heel * runAmt));
+        drawLegNode(ctx, cx - 8 + hipShiftX, pelvisY, 0, farLift, soleY, cfg.pantsColor, true, true, pitch, farFootX, Math.max(heelLiftL, farRun.heel * runAmt), skipPitchLayoutShift);
+        drawLegNode(ctx, cx + 10 + hipShiftX, pelvisY, 0, nearLift, soleY, cfg.pantsColor, true, false, pitch, nearFootX, Math.max(heelLiftR, nearRun.heel * runAmt), skipPitchLayoutShift);
       } else {
         const farFootX = cx - 22 - stancePx - stride + footOffsetL[0];
         const nearFootX = cx + 26 + stancePx + stride + footOffsetR[0];
         const farLift = Math.max(0, stride * 0.38) + Math.max(0, footOffsetL[1]);
         const nearLift = Math.max(0, -stride * 0.38) + Math.max(0, footOffsetR[1]);
-        drawLegNode(ctx, cx - 8 + hipShiftX, pelvisY, 0, farLift, soleY, cfg.pantsColor, true, true, pitch, farFootX, heelLiftL);
-        drawLegNode(ctx, cx + 10 + hipShiftX, pelvisY, 0, nearLift, soleY, cfg.pantsColor, true, false, pitch, nearFootX, heelLiftR);
+        drawLegNode(ctx, cx - 8 + hipShiftX, pelvisY, 0, farLift, soleY, cfg.pantsColor, true, true, pitch, farFootX, heelLiftL, skipPitchLayoutShift);
+        drawLegNode(ctx, cx + 10 + hipShiftX, pelvisY, 0, nearLift, soleY, cfg.pantsColor, true, false, pitch, nearFootX, heelLiftR, skipPitchLayoutShift);
       }
     } else {
       const baseHalf = Math.round(44 - profileBlend * 34);
@@ -4033,10 +4051,10 @@ export function drawModernChar(
       const nearFootX = cx - baseHalf - 4 - stancePx - stride + footOffsetR[0];
       const farLift = Math.max(0, -stride * 0.35) + Math.max(0, footOffsetL[1]);
       const nearLift = Math.max(0, stride * 0.35) + Math.max(0, footOffsetR[1]);
-      drawLegNode(ctx, cx + baseHalf + hipShiftX * 0.85, pelvisY, 0, farLift, soleY, cfg.pantsColor, true, true, pitch, farFootX, heelLiftL);
-      drawLegNode(ctx, cx - baseHalf + hipShiftX * 0.85, pelvisY, 0, nearLift, soleY, cfg.pantsColor, !isBack && !isBack34, false, pitch, nearFootX, heelLiftR);
+      drawLegNode(ctx, cx + baseHalf + hipShiftX * 0.85, pelvisY, 0, farLift, soleY, cfg.pantsColor, true, true, pitch, farFootX, heelLiftL, skipPitchLayoutShift);
+      drawLegNode(ctx, cx - baseHalf + hipShiftX * 0.85, pelvisY, 0, nearLift, soleY, cfg.pantsColor, !isBack && !isBack34, false, pitch, nearFootX, heelLiftR, skipPitchLayoutShift);
     }
-  } else if (isKneeling) {
+  } else if (drawLegs && isKneeling) {
     drawKneelingLegNode(ctx, cx, hipY, soleY, cfg.pantsColor, isProfile, true);
     drawKneelingLegNode(ctx, cx, hipY, soleY, cfg.pantsColor, isProfile, false);
   }
@@ -4057,9 +4075,13 @@ export function drawModernChar(
   const runArm = walkPhase > 0 ? Math.sin(walkPhase * Math.PI * 2) * 64 : 0;
 
   // Far arm sits behind torso on leading (+X) side in 3/4 & profile — angled cleanly outside hem so it reads in silhouette!
-  const farShX = cx + Math.round(96 - profileBlend * 70);
+  const farShX =
+    shoulderSpanOverride !== undefined
+      ? cx + Math.round(shoulderSpanOverride)
+      : cx + Math.round(96 - profileBlend * 70);
   const dWave = Math.sin(dancePhase * Math.PI * 2);
   const useSprintArms = runAmt > 0.01 && isProfile && (armPose === "idle" || armPose === "hips");
+  if (drawFarArm) {
   if (useSprintArms) {
     // Contralateral bent pumping sprint arm (far arm swings opposite near leg — stays strictly inside 600px card!)
     const pump = Math.cos(walkPhase * Math.PI * 2); // +1 = forward drive, -1 = back pull
@@ -4171,16 +4193,19 @@ export function drawModernChar(
       cfg.wristband
     );
   }
+  } // end drawFarArm
 
   // ---- 3. TORSO NODE (BIG: ~52% height, sculpted asymmetric Bézier trapezoidal hoodie!) ----
   // ---- 3. TORSO BACK/BODY -> NECK -> FRONT GARMENT COLLAR SANDWICH (ALL OUTFITS!) ----
   // Layer 3A: Back hood/garment + main torso mass (collar omitted so neck ALWAYS tucks INSIDE garment!)
   const hasHoodieSandwich = true;
-  drawTorsoNode(ctx, cfg, cx, torsoTop, torsoBot, isProfile, isBack, turn34, effBreath, pitch, isBack34, hasHoodieSandwich, profileBlend, backT);
+  if (drawTorso) {
+    drawTorsoNode(ctx, cfg, cx, torsoTop, torsoBot, isProfile, isBack, turn34, effBreath, pitch, isBack34, hasHoodieSandwich, profileBlend, backT);
+  }
 
   // Layer 3B: Neck tucked cleanly BETWEEN back hood/torso and front folded collar!
-  if (hasHoodieSandwich) {
-    const neckSc = (cfg.headScale ?? 1.0) * (1 + pitchHi * 0.16 - pitchLo * 0.05);
+  if (hasHoodieSandwich && drawHeadNeck) {
+    const neckSc = (cfg.headScale ?? 1.0) * (skipPitchLayoutShift ? 1 : 1 + pitchHi * 0.16 - pitchLo * 0.05);
     ctx.save();
     ctx.translate(neckX + headShiftX * 14, neckY);
     ctx.rotate(effHeadTilt);
@@ -4191,21 +4216,23 @@ export function drawModernChar(
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.moveTo(-24, 22);
+    ctx.moveTo(-24, skipPitchLayoutShift ? 34 : 22);
     ctx.lineTo(-22, -32);
     ctx.lineTo(24, -32);
-    ctx.bezierCurveTo(26, -8, 28, 10, 26, 22);
+    ctx.bezierCurveTo(26, -8, 28, 10, 26, skipPitchLayoutShift ? 34 : 22);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
     ctx.restore();
+  }
 
+  if (hasHoodieSandwich && drawTorso) {
     // Layer 3C: Front folded hoodie collar (or back hood drape) cleanly OVER the neck base!
     drawHoodieCollarLayer(ctx, cfg, cx, torsoTop, isProfile, isBack, turn34, effBreath, pitch, isBack34, profileBlend, backT);
   }
 
   // When seated, draw bent thighs/knees cleanly overlapping lower hem so sitting posture reads 100% naturally!
-  if (isSeated) {
+  if (drawLegs && isSeated) {
     if (isProfile) {
       // Far seated leg slightly forward for crisp depth separation, near leg cleanly over hip!
       drawSeatedLegNode(ctx, cx + 18, hipY - 8, soleY, cfg.pantsColor, true, true, true);
@@ -4217,7 +4244,11 @@ export function drawModernChar(
   }
 
   // ---- 4. NEAR ARM NODE (pivoted at near shoulder, layered cleanly OVER torso!) ----
-  const nearShX = cx - Math.round(92 - profileBlend * 78);
+  const nearShX =
+    shoulderSpanOverride !== undefined
+      ? cx - Math.round(shoulderSpanOverride)
+      : cx - Math.round(92 - profileBlend * 78);
+  if (drawNearArm) {
   if (useSprintArms) {
     // Contralateral bent pumping sprint arm (near arm swings opposite far arm — crisp 90° elbow pump!)
     const pump = -Math.cos(walkPhase * Math.PI * 2); // +1 = forward drive, -1 = back pull
@@ -4511,8 +4542,10 @@ export function drawModernChar(
       null
     );
   }
+  } // end drawNearArm
 
   // ---- 5. HEAD NODE (MEDIUM: ~25% height, pivoted at NECK BASE `(neckX, neckY)`!) ----
+  if (drawHeadNeck) {
   drawHeadNode(
     ctx,
     cfg,
@@ -4540,9 +4573,10 @@ export function drawModernChar(
     backT,
     hasContinuousYaw
   );
+  } // end drawHeadNeck
 
   // ---- 6. FOREGROUND CONTACT LAYER (lifted near-arm mug/hand passing cleanly IN FRONT of chin/collar!) ----
-  if (armPose === "hold_mug" && mugState && mugState.handSide !== "far" && mugState.y < torsoTop + 55) {
+  if (drawNearArm && armPose === "hold_mug" && mugState && mugState.handSide !== "far" && mugState.y < torsoTop + 55) {
     drawCeramicMugContact(ctx, nearShX, shY + 6, mugState, cfg.topColor, cfg.skin, false, null);
   }
 
@@ -4725,5 +4759,252 @@ export function drawModernFaceDecal(
     ctx.restore();
   }
 
+  ctx.restore();
+}
+
+/**
+ * Draws a complete 360° flat-2D UV wrap texture for a stylized 3D head mesh (`w = 1200, h = 512`):
+ *   - `x = w * 0.5` (`u = 0.5`) is dead-center FRONT (`+Z`)
+ *   - `x = 0` & `x = w` (`u = 0, 1`) are dead-center BACK (`-Z`)
+ *   - `y = 0` is crown top, `y = h` is chin bottom
+ * Paints base skin, cohesive 360° hairline + zigzag forehead bangs + sideburns + back-nape hair,
+ * and live animated 2D Bézier facial features (eyes, brows, nose, mouth, sweat, tears, glasses, stubble)
+ * with ZERO floating decal gap and 1:1 fidelity to 2D `drawModernChar`!
+ */
+export function drawModernHeadWrapTexture(
+  ctx: CanvasRenderingContext2D,
+  cfg: ModernCharConfig,
+  opts: DrawCharOpts = {}
+) {
+  const w = ctx.canvas.width;
+  const h = ctx.canvas.height;
+  const cx = w * 0.5;
+
+  const {
+    expr = "neutral",
+    blink = false,
+    sweat = false,
+    tears = false,
+    mouthOpen = 0.55,
+    lookX = 0,
+    lookY = 0,
+    liveTime,
+    liveSeed = 0,
+  } = opts;
+
+  const hasLive = liveTime !== undefined;
+  const lt = hasLive ? liveTime + liveSeed * 1.73 : 0;
+
+  let effBlink = blink;
+  if (
+    hasLive &&
+    !blink &&
+    expr !== "shock" &&
+    expr !== "awe_gasp" &&
+    expr !== "relieved_squeeze" &&
+    expr !== "eyes_closed" &&
+    expr !== "happy_relief"
+  ) {
+    const period = 3.6 + (Math.abs(Math.sin(liveSeed * 12.9898)) % 1.4);
+    const phase = (lt + 1.4) % period;
+    if (phase > period - 0.13) effBlink = true;
+  }
+
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+
+  // 1. Base flat skin fill (or dark balaclava) — pure unmuddy flat skin right down to the chin!
+  ctx.fillStyle = cfg.balaclava ? "#1e202c" : cfg.skin;
+  ctx.fillRect(0, 0, w, h);
+
+  // 2. Cohesive 360° Hairline, Sideburns & Back-of-Head Hair Coverage
+  if (!cfg.balaclava && cfg.hairStyle !== "scientist_bald") {
+    const hairCol = cfg.hairStyle === "beanie" ? "#262c3d" : cfg.hairColor;
+    ctx.fillStyle = hairCol;
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 10;
+
+    // Back-of-head hair sweeping smoothly from u = 0..0.28 and u = 0.72..1.0 down to nape,
+    // curving neatly behind the ears (u = 0.25 & u = 0.75) and transitioning into front forehead bangs!
+    ctx.beginPath();
+    ctx.moveTo(-20, 0);
+    ctx.lineTo(w + 20, 0);
+    ctx.lineTo(w + 20, h * 0.76);
+    // Back-right nape -> sweeps up behind right ear (x = w*0.75 = 900) -> right temple sideburn
+    ctx.bezierCurveTo(w * 0.88, h * 0.77, w * 0.81, h * 0.72, w * 0.77, h * 0.56);
+    ctx.bezierCurveTo(w * 0.74, h * 0.44, w * 0.73, h * 0.34, w * 0.69, h * 0.30);
+
+    // Front forehead hairline (`x = w*0.69` -> `w*0.31`) tailored to character hairStyle!
+    if (cfg.hairStyle === "beanie") {
+      // Smooth curved knitted beanie rim across forehead
+      ctx.quadraticCurveTo(cx, h * 0.28, w * 0.31, h * 0.26);
+    } else if (cfg.hairStyle === "side_part" || cfg.hairStyle === "scientist_part") {
+      // Clean asymmetric side-part sweep
+      ctx.bezierCurveTo(w * 0.61, h * 0.29, w * 0.54, h * 0.21, w * 0.45, h * 0.25);
+      ctx.bezierCurveTo(w * 0.39, h * 0.28, w * 0.35, h * 0.27, w * 0.31, h * 0.26);
+    } else if (cfg.hairStyle === "bob" || cfg.hairStyle === "long_hair") {
+      // Soft parted framing bangs
+      ctx.quadraticCurveTo(w * 0.59, h * 0.30, cx, h * 0.22);
+      ctx.quadraticCurveTo(w * 0.41, h * 0.30, w * 0.31, h * 0.26);
+    } else {
+      // Signature Lukas crisp zigzag spiky bangs (matches 2D `spiky_sweep` / `spiky_crown` / `messy_crop` 1:1!)
+      ctx.lineTo(w * 0.655, h * 0.305);
+      ctx.lineTo(w * 0.615, h * 0.262);
+      ctx.lineTo(w * 0.570, h * 0.310);
+      ctx.lineTo(w * 0.525, h * 0.262);
+      ctx.lineTo(w * 0.480, h * 0.312);
+      ctx.lineTo(w * 0.435, h * 0.264);
+      ctx.lineTo(w * 0.390, h * 0.306);
+      ctx.lineTo(w * 0.350, h * 0.262);
+      ctx.lineTo(w * 0.31, h * 0.27);
+    }
+
+    // Left temple sideburn -> sweeps neatly behind left ear (x = w*0.25 = 300) -> back-left nape
+    ctx.bezierCurveTo(w * 0.27, h * 0.34, w * 0.26, h * 0.44, w * 0.23, h * 0.56);
+    ctx.bezierCurveTo(w * 0.19, h * 0.72, w * 0.12, h * 0.77, -20, h * 0.76);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Subtle crisp tapered sideburn ticks in front of each ear
+    if (cfg.hairStyle !== "beanie" && cfg.hairStyle !== "bun") {
+      for (const side of [-1, 1]) {
+        const sx = cx + side * w * 0.215;
+        ctx.fillStyle = hairCol;
+        ctx.beginPath();
+        ctx.moveTo(sx - side * 12, h * 0.30);
+        ctx.lineTo(sx + side * 14, h * 0.32);
+        ctx.lineTo(sx + side * 4, h * 0.45);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+  }
+
+  // 3. Optional subtle chin stubble / beard shadow
+  if (cfg.stubble && cfg.stubble !== "none" && !cfg.balaclava) {
+    ctx.save();
+    ctx.translate(cx, h * 0.54);
+    ctx.scale(2.05, 2.05);
+    ctx.fillStyle =
+      cfg.stubble === "light"
+        ? "rgba(45, 32, 30, 0.12)"
+        : cfg.stubble === "full"
+          ? "rgba(45, 32, 30, 0.24)"
+          : "rgba(38, 28, 28, 0.42)";
+    ctx.beginPath();
+    ctx.moveTo(-54, 34);
+    ctx.bezierCurveTo(-48, 76, -20, 88, 0, 88);
+    ctx.bezierCurveTo(20, 88, 48, 76, 54, 34);
+    ctx.bezierCurveTo(30, 48, -30, 48, -54, 34);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 4. Live Animated 2D Bézier Face (Eyes, Brows, Angular Nose, Mouth, Tears, Sweat, Glasses)
+  // Scale matched to 1200×512 circumference-to-height ratio (~1:1 square pixels on 3D head surface!)
+  ctx.save();
+  const faceScale = (w / 1200) * 1.98;
+  ctx.translate(cx, h * 0.53);
+  ctx.scale(faceScale, faceScale);
+
+  // Optional tired under-eye lines
+  if (cfg.underEyes && !cfg.balaclava) {
+    ctx.strokeStyle = shadeHex(cfg.skin, 0.68);
+    ctx.lineWidth = 3.8;
+    for (const ux of [-36, 36]) {
+      ctx.beginPath();
+      ctx.moveTo(ux - 14, 14);
+      ctx.quadraticCurveTo(ux, 20, ux + 14, 14);
+      ctx.stroke();
+    }
+  }
+
+  // Exact modular Eyes & Brows from `modernChar.ts`
+  drawEyesNode(ctx, expr, effBlink, mouthOpen, lookX, lookY, hasLive ? lt : null, false);
+
+  // Crisp signature angular Bézier cartoon nose (matches 2D Lukas 1:1!)
+  if (!cfg.balaclava) {
+    ctx.save();
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 5.2;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(2, 4);
+    ctx.lineTo(12, 18);
+    ctx.lineTo(1, 22);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Optional Tears
+  if (tears) {
+    ctx.save();
+    ctx.fillStyle = "rgba(130, 212, 255, 0.88)";
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 3.4;
+    for (const tx of [-38, 38]) {
+      ctx.beginPath();
+      ctx.moveTo(tx, 14);
+      ctx.bezierCurveTo(tx + 8, 28, tx + 6, 40, tx, 40);
+      ctx.bezierCurveTo(tx - 6, 40, tx - 8, 28, tx, 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Optional Sweat Drop (temple)
+  if (sweat) {
+    ctx.save();
+    const sx = 64;
+    const sy = -36 + (hasLive ? Math.sin(lt * 5) * 2.5 : 0);
+    ctx.fillStyle = "#8ce4ff";
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 4.4;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - 15);
+    ctx.bezierCurveTo(sx + 13, sy + 2, sx + 11, sy + 16, sx, sy + 16);
+    ctx.bezierCurveTo(sx - 11, sy + 16, sx - 13, sy + 2, sx, sy - 15);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Exact modular Mouth from `modernChar.ts`
+  if (!cfg.balaclava) {
+    drawMouthNode(ctx, expr, mouthOpen, hasLive ? lt : null);
+  }
+
+  // Optional Glasses / Sunglasses
+  if (cfg.glasses || cfg.sunglasses) {
+    ctx.save();
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 5.8;
+    ctx.fillStyle = cfg.sunglasses ? "rgba(18, 22, 34, 0.88)" : "rgba(210, 240, 255, 0.16)";
+    for (const gx of [-35, 35]) {
+      ctx.beginPath();
+      ctx.moveTo(gx - 22, -14);
+      ctx.lineTo(gx + 22, -14);
+      ctx.bezierCurveTo(gx + 24, 14, gx + 14, 18, gx, 18);
+      ctx.bezierCurveTo(gx - 14, 18, gx - 24, 14, gx - 22, -14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(-13, -6);
+    ctx.quadraticCurveTo(0, -10, 13, -6);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.restore();
   ctx.restore();
 }

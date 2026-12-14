@@ -14,16 +14,37 @@ import { Ep08DreiSekunden, EP08_FRAMES } from "./episodes/ep08-drei-sekunden/Ep0
 import { Ep08LongDreiSekunden, EP08_LONG_FRAMES } from "./episodes/ep08-long-drei-sekunden/Ep08LongDreiSekunden";
 import { Ep08LongCh2, EP08_LONG_CH2_FRAMES } from "./episodes/ep08-long-drei-sekunden/Ep08LongCh2";
 import { Ep09BunkerRemake, EP09_FRAMES } from "./episodes/ep09-bunker-remake/Ep09BunkerRemake";
+import { Ep10TeilenOderStehlen, EP10_FRAMES } from "./episodes/ep10-teilen-oder-stehlen/Ep10TeilenOderStehlen";
+import { Ep11ToedlicheAuktion, EP11_FRAMES } from "./episodes/ep11-toedliche-auktion/Ep11ToedlicheAuktion";
+import { Ep12ExperimentStille, EP12_FRAMES } from "./episodes/ep12-experiment-stille/Ep12ExperimentStille";
 import { UpgradeTest, UPGRADE_TEST_FRAMES } from "./episodes/upgrade-test/UpgradeTest";
 import { Char3DTest, CHAR3D_TEST_FRAMES } from "./episodes/char3d-test/Char3DTest";
 import { PrinciplesDemo, PRINCIPLES_DEMO_FRAMES } from "./episodes/principles-demo/PrinciplesDemo";
 import { CamCraftDemo, CAMCRAFT_DEMO_FRAMES } from "./episodes/camcraft-demo/CamCraftDemo";
 import { MugContactDemo, MUG_DEMO_FRAMES } from "./episodes/mug-demo/MugContactDemo";
+import { HybridCharDemo, HYBRID_CHAR_DEMO_FRAMES } from "./episodes/hybrid-char-demo/HybridCharDemo";
+import { FullChar3DDemo, FULL_CHAR3D_DEMO_FRAMES } from "./episodes/hybrid-char-demo/FullChar3DDemo";
 import type { EpisodeRenderProps } from "./engine/types";
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id="FullChar3DDemo"
+        component={FullChar3DDemo}
+        durationInFrames={FULL_CHAR3D_DEMO_FRAMES}
+        fps={VIDEO_SPEC.fps}
+        width={VIDEO_SPEC.width}
+        height={VIDEO_SPEC.height}
+      />
+      <Composition
+        id="HybridCharDemo"
+        component={HybridCharDemo}
+        durationInFrames={HYBRID_CHAR_DEMO_FRAMES}
+        fps={VIDEO_SPEC.fps}
+        width={VIDEO_SPEC.width}
+        height={VIDEO_SPEC.height}
+      />
       <Composition
         id="MugContactDemo"
         component={MugContactDemo}
@@ -214,6 +235,48 @@ export const RemotionRoot: React.FC = () => {
         id="Ep09BunkerRemake"
         component={Ep09BunkerRemake}
         durationInFrames={EP09_FRAMES}
+        fps={VIDEO_SPEC.fps}
+        width={VIDEO_SPEC.width}
+        height={VIDEO_SPEC.height}
+        defaultProps={
+          {
+            safeZone: "off",
+            subtitles: true,
+          } satisfies EpisodeRenderProps
+        }
+      />
+      <Composition
+        id="Ep10TeilenOderStehlen"
+        component={Ep10TeilenOderStehlen}
+        durationInFrames={EP10_FRAMES}
+        fps={VIDEO_SPEC.fps}
+        width={VIDEO_SPEC.width}
+        height={VIDEO_SPEC.height}
+        defaultProps={
+          {
+            safeZone: "off",
+            subtitles: true,
+          } satisfies EpisodeRenderProps
+        }
+      />
+      <Composition
+        id="Ep11ToedlicheAuktion"
+        component={Ep11ToedlicheAuktion}
+        durationInFrames={EP11_FRAMES}
+        fps={VIDEO_SPEC.fps}
+        width={VIDEO_SPEC.width}
+        height={VIDEO_SPEC.height}
+        defaultProps={
+          {
+            safeZone: "off",
+            subtitles: true,
+          } satisfies EpisodeRenderProps
+        }
+      />
+      <Composition
+        id="Ep12ExperimentStille"
+        component={Ep12ExperimentStille}
+        durationInFrames={EP12_FRAMES}
         fps={VIDEO_SPEC.fps}
         width={VIDEO_SPEC.width}
         height={VIDEO_SPEC.height}

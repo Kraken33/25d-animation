@@ -1,0 +1,64 @@
+{
+  "slug": "ep11-toedliche-auktion",
+  "heroVariant": "Lukas-Host-Amber",
+  "voice": "ElevenLabs DE (eleven_v4 + mandatory studio vocal signature -0.8st)",
+  "language": "de-DE",
+  "actualDurationSec": 103.72,
+  "musicClearedNoContentId": true,
+  "thumbnail": "out/Ep11ToedlicheAuktion/cover.png",
+  "thumbnail3x4": "out/Ep11ToedlicheAuktion/cover_3x4.png",
+  "titleOptions": [
+    "1 Milliarde für 1 Dollar – doch du verlierst fast sicher ALLES! 😱💰 #shorts",
+    "Er sperrt 50 Milliardäre ein… mit EINER tödlichen Regel 🤯💰 #shorts",
+    "Warum bietet er 1 MILLIARDE und 1 DOLLAR?! 😨💰 #shorts"
+  ],
+  "pinnedComment": "Hättest DU mitgeboten – oder sofort aufgehört? 🤯 Und was würdest du als ERSTES mit dem Gewinn machen? Schreib es in die Kommentare! 👇💰",
+  "platforms": {
+    "youtubeShorts": {
+      "title": "1 Milliarde für 1 Dollar – doch du verlierst fast sicher ALLES! 😱💰 #shorts",
+      "description": "Vor dir liegt 1 Milliarde Dollar – und du kannst sie für 1 Dollar holen, verlierst aber fast sicher ALLES! 😱\n\n50 der gierigsten Milliardäre der Welt sind eingesperrt. Die einzige Regel: Auch der ZWEITE muss sein Gebot bezahlen – und geht leer aus.\n\nAls sich zwei Erzfeinde in eine tödliche Mathe-Falle hochtreiben, merken sie zu spät, wie der 20-jährige Veranstalter sie komplett ausspielt… 🤯💰\n\nWas würdest DU als ERSTES mit dem Gewinn machen? Schreib es in die Kommentare! 👇\n\n🎬 Abonnieren für mehr animierte Psycho-Thriller & Denkspiele mit Plot-Twist!\n\n#animation #shorts #kurzgeschichte #plottwist #rätsel #psychologie #denkspiel #spieltheorie #deutsch #storytime",
+      "tags": [
+        "animation",
+        "kurzgeschichte",
+        "plottwist",
+        "rätsel",
+        "psychologie",
+        "denkspiel",
+        "spieltheorie",
+        "thriller",
+        "storytime",
+        "shorts",
+        "deutsch",
+        "milliarde",
+        "auktion"
+      ]
+    },
+    "tiktok": {
+      "caption": "1 Milliarde für 1 Dollar – doch du verlierst fast sicher ALLES… 😱 50 gierige Milliardäre eingesperrt. Was würdest DU als ERSTES mit dem Geld machen? 👇",
+      "hashtags": [
+        "#animation",
+        "#storytime",
+        "#plottwist",
+        "#rätsel",
+        "#psychologie",
+        "#denkspiel",
+        "#kurzgeschichte",
+        "#deutsch",
+        "#fyp"
+      ],
+      "minDurationCheckSec": 61
+    },
+    "instagramReels": {
+      "caption": "1 Milliarde für 1 Dollar – doch wer Zweiter wird, zahlt auch… 😨💰 Wie der 20-jährige Veranstalter 50 Milliardäre ausspielt! Was würdest DU als ERSTES kaufen? 👇",
+      "hashtags": [
+        "#animation",
+        "#kurzgeschichte",
+        "#plottwist",
+        "#rätsel",
+        "#psychologie",
+        "#denkspiel",
+        "#reelsdeutsch"
+      ]
+    }
+  }
+}
