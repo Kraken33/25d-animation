@@ -46,7 +46,7 @@ Save `<artifact_dir>/<ep>_original_shotlist.md` with one markdown table per Act 
 - **Shot `#`** (`#01..#N`)
 - **Ref Timecode (`@Frames`)** & **Target Audio Timecode** (`words.json` / `timeline.json`; align cuts to exact 30 fps frame numbers where possible)
 - **Spoken Line / Caption**
-- **Camera & Framing** (elevation, angle, FOV feel, head-to-frame scale %, camera motion from the `START→MID→END` strip, foreground over-shoulder elements, top-down `60°` / reverse-angle / Dutch-tilt / hard-cut-to-black notes)
+- **Camera & Framing (Anti-Flat-Camera Spec):** Explicitly record the **perspective class** (`left-oblique 3/4`, `right-oblique 3/4`, `high-corner`, `diagonal corridor wall`, `over-the-shoulder foreground`, `1-point deep`, `tight macro`, or `straight frontal`) AND the **camera motion delta** from the `START→MID→END` strip (exact dolly/push-in growth %, pan direction, tracking target, and continuity traps such as keeping unrevealed doors/landmarks behind the camera until their reveal shot). Never collapse oblique reference angles into generic flat "medium shot" notes.
 - **Character & Action** (exact view `front`/`back`/`profile` + facing direction, expression progression `START→END`, and **1–2 purposeful subtle movements** for that shot — plus mark any genuinely frozen characters)
 - **Environment, Palette, Lighting & SFX** (key-light side & mood preset from `rhythm_and_sound.md`, key palette hexes, shadow pools, animated environmental props, locked SFX cues, and whether `subTop` is needed for macro prop visibility)
 

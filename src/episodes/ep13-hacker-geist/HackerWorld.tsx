@@ -250,16 +250,59 @@ export const HackerWorld: React.FC<HackerWorldProps> = ({
   const mats = useMemo(() => {
     const navyWall = applyKlausWorldShader(
       new THREE.MeshStandardMaterial({
-        color: "#0f203d",
-        emissive: new THREE.Color("#071226"),
-        emissiveIntensity: 0.25,
+        color: "#26447d",
+        emissive: new THREE.Color("#142852"),
+        emissiveIntensity: 0.44,
         roughness: 0.86,
         metalness: 0.04,
       })
     );
+    const interWall = applyKlausWorldShader(
+      new THREE.MeshStandardMaterial({
+        color: "#364b6b",
+        emissive: new THREE.Color("#1b2a42"),
+        emissiveIntensity: 0.40,
+        roughness: 0.88,
+        metalness: 0.04,
+      })
+    );
+    const interWainscot = applyKlausWorldShader(
+      new THREE.MeshStandardMaterial({
+        color: "#263650",
+        emissive: new THREE.Color("#131d30"),
+        emissiveIntensity: 0.36,
+        roughness: 0.84,
+      })
+    );
+    const wallTrim = applyKlausWorldShader(
+      new THREE.MeshStandardMaterial({
+        color: "#3c60a3",
+        emissive: new THREE.Color("#1c3361"),
+        emissiveIntensity: 0.38,
+        roughness: 0.72,
+      })
+    );
+    const cabinetMat = applyKlausWorldShader(
+      new THREE.MeshStandardMaterial({
+        color: "#4d5e7a",
+        emissive: new THREE.Color("#1e2a3d"),
+        emissiveIntensity: 0.28,
+        roughness: 0.56,
+        metalness: 0.25,
+      })
+    );
+    const mirrorGlass = new THREE.MeshStandardMaterial({
+      color: "#152642",
+      emissive: new THREE.Color("#1f3b66"),
+      emissiveIntensity: 0.35,
+      roughness: 0.18,
+      metalness: 0.55,
+    });
     const darkNavyFloor = applyKlausWorldShader(
       new THREE.MeshStandardMaterial({
-        color: "#0b1428",
+        color: "#1c2842",
+        emissive: new THREE.Color("#0d1528"),
+        emissiveIntensity: 0.25,
         roughness: 0.84,
         metalness: 0.08,
       })
@@ -301,15 +344,17 @@ export const HackerWorld: React.FC<HackerWorldProps> = ({
     );
     const aptWall = applyKlausWorldShader(
       new THREE.MeshStandardMaterial({
-        color: "#101b3d",
-        emissive: new THREE.Color("#070d24"),
-        emissiveIntensity: 0.28,
+        color: "#23345e",
+        emissive: new THREE.Color("#111c3a"),
+        emissiveIntensity: 0.42,
         roughness: 0.86,
       })
     );
     const hallWall = applyKlausWorldShader(
       new THREE.MeshStandardMaterial({
-        color: "#192138",
+        color: "#2b3959",
+        emissive: new THREE.Color("#141d33"),
+        emissiveIntensity: 0.34,
         roughness: 0.82,
       })
     );
@@ -359,6 +404,11 @@ export const HackerWorld: React.FC<HackerWorldProps> = ({
     );
     return {
       navyWall,
+      interWall,
+      interWainscot,
+      wallTrim,
+      cabinetMat,
+      mirrorGlass,
       darkNavyFloor,
       interTable,
       darkMetal,
@@ -393,18 +443,63 @@ export const HackerWorld: React.FC<HackerWorldProps> = ({
       {/* ZONE A (x = 0): FBI INTERROGATION ROOM (Shots #01, #03)             */}
       {/* =================================================================== */}
       <group position={[0, 0, 0]}>
-        {/* Floor & Walls */}
+        {/* Floor & Institutional Slate-Blue Walls with Lower Concrete Wainscoting */}
         <mesh position={[0, 0, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={mats.darkNavyFloor}>
           <planeGeometry args={[12, 12]} />
         </mesh>
-        <mesh position={[0, 3.0, -3.2]} receiveShadow material={mats.navyWall}>
+        <mesh position={[0, 3.0, -3.2]} receiveShadow material={mats.interWall}>
           <planeGeometry args={[12, 6.2]} />
         </mesh>
-        <mesh position={[-3.6, 3.0, 0]} rotation={[0, Math.PI / 2, 0]} material={mats.navyWall}>
+        <mesh position={[-3.6, 3.0, 0]} rotation={[0, Math.PI / 2, 0]} material={mats.interWall}>
           <planeGeometry args={[12, 6.2]} />
         </mesh>
-        <mesh position={[3.6, 3.0, 0]} rotation={[0, -Math.PI / 2, 0]} material={mats.navyWall}>
+        <mesh position={[3.6, 3.0, 0]} rotation={[0, -Math.PI / 2, 0]} material={mats.interWall}>
           <planeGeometry args={[12, 6.2]} />
+        </mesh>
+        {/* Lower Concrete Wainscoting + Horizontal Chair Rail + Baseboard */}
+        <mesh position={[0, 0.56, -3.17]} material={mats.interWainscot}>
+          <boxGeometry args={[7.4, 1.12, 0.04]} />
+        </mesh>
+        <mesh position={[0, 1.14, -3.14]} material={mats.darkMetal}>
+          <boxGeometry args={[7.4, 0.06, 0.06]} />
+        </mesh>
+        <mesh position={[0, 0.07, -3.14]} material={mats.darkMetal}>
+          <boxGeometry args={[7.4, 0.14, 0.06]} />
+        </mesh>
+        {/* Vertical Architectural Wall Pilasters */}
+        {[-2.2, -1.1, 1.1, 2.2].map((px, i) => (
+          <mesh key={i} position={[px, 2.0, -3.16]} material={mats.interWainscot}>
+            <boxGeometry args={[0.10, 4.0, 0.05]} />
+          </mesh>
+        ))}
+        {/* Classic One-Way Interrogation Mirror Window on Back Wall */}
+        <group position={[0.15, 1.78, -3.13]}>
+          <mesh material={mats.darkMetal}>
+            <boxGeometry args={[2.35, 1.02, 0.06]} />
+          </mesh>
+          <mesh position={[0, 0, 0.032]} material={mats.mirrorGlass} layers={NOINK}>
+            <planeGeometry args={[2.18, 0.86]} />
+          </mesh>
+          {/* Subtle diagonal glass reflection streaks */}
+          <mesh position={[-0.45, 0.04, 0.036]} rotation={[0, 0, 0.55]} layers={NOINK}>
+            <planeGeometry args={[0.14, 0.92]} />
+            <meshBasicMaterial color="#7da8e0" transparent opacity={0.14} />
+          </mesh>
+          <mesh position={[-0.22, -0.02, 0.036]} rotation={[0, 0, 0.55]} layers={NOINK}>
+            <planeGeometry args={[0.06, 0.90]} />
+            <meshBasicMaterial color="#9fc2f0" transparent opacity={0.10} />
+          </mesh>
+          {/* Center vertical mullion */}
+          <mesh position={[0, 0, 0.035]} material={mats.darkMetal}>
+            <boxGeometry args={[0.05, 0.92, 0.04]} />
+          </mesh>
+        </group>
+        {/* Left Wall Filing Cabinet & Side Door Silhouette */}
+        <mesh position={[-2.85, 0.72, -2.55]} material={mats.cabinetMat}>
+          <boxGeometry args={[0.62, 1.44, 0.56]} />
+        </mesh>
+        <mesh position={[3.52, 1.18, -1.2]} rotation={[0, -Math.PI / 2, 0]} material={mats.cabinetMat}>
+          <boxGeometry args={[1.05, 2.36, 0.08]} />
         </mesh>
 
         {/* Interrogation Table */}
@@ -428,9 +523,9 @@ export const HackerWorld: React.FC<HackerWorldProps> = ({
           <meshBasicMaterial map={tableFileBundle.tex} toneMapped={false} />
         </mesh>
 
-        {/* Chair backs behind Lukas & Agent */}
-        <mesh position={[0.08, 0.56, -1.06]} material={mats.darkMetal}>
-          <boxGeometry args={[0.56, 0.56, 0.07]} />
+        {/* Chair back cleanly behind Lukas (z = -1.08) */}
+        <mesh position={[0.08, 0.58, -1.08]} material={mats.darkMetal}>
+          <boxGeometry args={[0.52, 0.54, 0.07]} />
         </mesh>
 
         {/* Overhead Hanging Cone Lamp (visible at top-left in Shot #01!) */}
@@ -513,6 +608,36 @@ export const HackerWorld: React.FC<HackerWorldProps> = ({
             <boxGeometry args={[0.10, 2.22, 0.08]} />
           </mesh>
         </group>
+
+        {/* Apartment Baseboard, Side Wall & Floating Bookshelf beside Window */}
+        <mesh position={[0.6, 0.07, -2.16]} material={mats.warmWood}>
+          <boxGeometry args={[8.5, 0.14, 0.06]} />
+        </mesh>
+        <mesh position={[3.0, 2.9, 0.2]} rotation={[0, -Math.PI / 2, 0]} material={mats.aptWall}>
+          <planeGeometry args={[8, 6]} />
+        </mesh>
+        {/* Wall Shelf + Colorful Book Spines on back-right wall */}
+        <group position={[2.45, 1.88, -2.06]}>
+          <mesh material={mats.warmWood}>
+            <boxGeometry args={[0.88, 0.05, 0.22]} />
+          </mesh>
+          {[
+            [-0.30, 0.14, "#3b82f6"],
+            [-0.22, 0.12, "#eab308"],
+            [-0.14, 0.15, "#ef4444"],
+            [-0.05, 0.13, "#22c55e"],
+            [0.04, 0.14, "#a855f7"],
+          ].map(([bx, bh, col], i) => (
+            <mesh key={i} position={[bx as number, (bh as number) + 0.02, 0]}>
+              <boxGeometry args={[0.065, (bh as number) * 2, 0.16]} />
+              <meshStandardMaterial color={col as string} roughness={0.75} />
+            </mesh>
+          ))}
+        </group>
+        {/* Lukas's Desk Chair Back cleanly behind seated Lukas (z = -1.48) */}
+        <mesh position={[0.62, 0.62, -1.48]} material={mats.darkMetal}>
+          <boxGeometry args={[0.52, 0.62, 0.07]} />
+        </mesh>
 
         {/* Left divider wall with Doorway opening to Hallway (x = -1.65) */}
         <mesh position={[-1.65, 2.8, -1.6]} rotation={[0, Math.PI / 2, 0]} material={mats.aptWall}>
@@ -646,24 +771,122 @@ export const HackerWorld: React.FC<HackerWorldProps> = ({
         <mesh position={[0, 0, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={mats.officeFloor}>
           <planeGeometry args={[14, 14]} />
         </mesh>
-        {/* Main dark navy FBI back wall (Shots #18, #23, #28, #30, #31) */}
+        {/* Main rich royal-navy FBI back wall (Shots #18, #23, #28, #30, #31) */}
         <mesh position={[0, 2.8, -2.5]} receiveShadow material={mats.navyWall}>
           <planeGeometry args={[14, 6.0]} />
         </mesh>
-        {/* Crisp pale office ceiling band visible at top of wide office shots (#18, #28) */}
+        {/* Left side wall enclosing bullpen */}
+        <mesh position={[-3.8, 2.8, 0]} rotation={[0, Math.PI / 2, 0]} material={mats.navyWall}>
+          <planeGeometry args={[12, 6.0]} />
+        </mesh>
+        {/* Architectural Wainscoting Rail, Baseboard, Pilasters & Upper Pale Office Fascia */}
+        <mesh position={[0, 1.04, -2.46]} material={mats.wallTrim}>
+          <boxGeometry args={[10.5, 0.08, 0.06]} />
+        </mesh>
+        <mesh position={[0, 0.08, -2.46]} material={mats.darkMetal}>
+          <boxGeometry args={[10.5, 0.16, 0.06]} />
+        </mesh>
+        <mesh position={[0, 2.95, -2.45]} material={mats.paleOfficeWall}>
+          <boxGeometry args={[10.5, 0.62, 0.05]} />
+        </mesh>
+        {[-2.4, -0.95, 0.25, 1.55].map((px, i) => (
+          <mesh key={i} position={[px, 1.82, -2.47]} material={mats.wallTrim}>
+            <boxGeometry args={[0.10, 3.6, 0.05]} />
+          </mesh>
+        ))}
+
+        {/* Crisp pale office ceiling band + Glowing Recessed Ceiling LED Panels */}
         <mesh position={[0, 3.25, -0.5]} rotation={[Math.PI / 2, 0, 0]} material={mats.paleOfficeWall}>
           <planeGeometry args={[14, 8]} />
         </mesh>
+        {[-1.4, 0.5, 2.2].map((lx, i) => (
+          <mesh key={i} position={[lx, 3.22, -1.1]} rotation={[Math.PI / 2, 0, 0]} layers={NOINK}>
+            <planeGeometry args={[1.15, 0.42]} />
+            <meshBasicMaterial color="#eef5ff" />
+          </mesh>
+        ))}
 
         {/* Glowing FBI Crest Wall Sign on back-right wall (visible in #18, #23!) */}
-        <mesh position={[0.68, 2.02, -2.44]} layers={NOINK}>
+        <mesh position={[0.68, 2.02, -2.42]} layers={NOINK}>
           <planeGeometry args={[0.68, 0.44]} />
           <meshBasicMaterial map={fbiSignBundle.tex} toneMapped={false} />
         </mesh>
 
-        {/* Bright pale office wall on RIGHT side (x = +3.2, clean bright backdrop for Nora #19, #34, #38, #43, #52, #61!) */}
+        {/* Framed Blue Cyber-Ops Status Board on back-left wall */}
+        <group position={[-1.65, 1.94, -2.43]}>
+          <mesh material={mats.shelfMetal}>
+            <boxGeometry args={[1.05, 0.68, 0.04]} />
+          </mesh>
+          <mesh position={[0, 0, 0.025]} layers={NOINK}>
+            <planeGeometry args={[0.96, 0.59]} />
+            <meshBasicMaterial color="#183873" />
+          </mesh>
+          {[-0.16, 0.0, 0.16].map((by, i) => (
+            <mesh key={i} position={[-0.08, by, 0.028]} layers={NOINK}>
+              <planeGeometry args={[0.68 - i * 0.12, 0.06]} />
+              <meshBasicMaterial color={i === 0 ? "#5cc8ff" : "#8fb3e8"} />
+            </mesh>
+          ))}
+        </group>
+
+        {/* Background Metal 4-Drawer Filing Cabinets along back wall */}
+        {[1.18, -2.18].map((cx, ci) => (
+          <group key={ci} position={[cx, 0.68, -2.14]}>
+            <mesh material={mats.cabinetMat}>
+              <boxGeometry args={[0.56, 1.36, 0.54]} />
+            </mesh>
+            {[-0.45, -0.15, 0.15, 0.45].map((dy, di) => (
+              <mesh key={di} position={[0, dy, 0.28]} material={mats.shelfMetal}>
+                <boxGeometry args={[0.16, 0.03, 0.03]} />
+              </mesh>
+            ))}
+          </group>
+        ))}
+
+        {/* Background Coworker Workstation Desk & Glowing Monitor (behind-left depth!) */}
+        <group position={[-1.55, 0, -1.68]}>
+          <mesh position={[0, 0.74, 0]} material={mats.interTable}>
+            <boxGeometry args={[1.35, 0.07, 0.72]} />
+          </mesh>
+          <mesh position={[-0.22, 0.98, 0.10]} rotation={[0, 0.18, 0]} material={mats.darkMetal}>
+            <boxGeometry args={[0.46, 0.30, 0.04]} />
+          </mesh>
+          <mesh position={[-0.22, 0.98, 0.126]} rotation={[0, 0.18, 0]} layers={NOINK}>
+            <planeGeometry args={[0.41, 0.25]} />
+            <meshBasicMaterial color="#3c9bff" />
+          </mesh>
+        </group>
+
+        {/* Bright pale office wall on RIGHT side (x = +3.2, architectural backdrop for Nora #19, #34, #38, #43, #52, #61!) */}
         <mesh position={[3.2, 2.6, 0]} rotation={[0, -Math.PI / 2, 0]} receiveShadow material={mats.paleOfficeWall}>
           <planeGeometry args={[12, 5.6]} />
+        </mesh>
+        {/* Architectural Details on Nora's Right Office Wall: Wainscoting, Window Frame & Wooden Credenza */}
+        <mesh position={[3.16, 0.96, 0]} rotation={[0, -Math.PI / 2, 0]} material={mats.shelfMetal}>
+          <boxGeometry args={[6.4, 0.05, 0.04]} />
+        </mesh>
+        <mesh position={[3.16, 0.08, 0]} rotation={[0, -Math.PI / 2, 0]} material={mats.darkMetal}>
+          <boxGeometry args={[6.4, 0.16, 0.04]} />
+        </mesh>
+        {/* Subtle vertical aluminum wall mullions & frosted office window behind Nora (visible in tight CUs!) */}
+        {[-0.95, -0.32, 0.32, 0.95].map((mz, i) => (
+          <mesh key={i} position={[3.15, 1.95, mz]} rotation={[0, -Math.PI / 2, 0]} material={mats.shelfMetal}>
+            <boxGeometry args={[0.045, 2.5, 0.04]} />
+          </mesh>
+        ))}
+        <mesh position={[3.17, 1.85, 0]} rotation={[0, -Math.PI / 2, 0]} layers={NOINK}>
+          <planeGeometry args={[1.22, 1.45]} />
+          <meshBasicMaterial color="#d4dfee" />
+        </mesh>
+        <mesh position={[3.14, 1.56, 0]} rotation={[0, -Math.PI / 2, 0]} material={mats.shelfMetal}>
+          <boxGeometry args={[1.95, 0.04, 0.04]} />
+        </mesh>
+        <mesh position={[3.14, 2.15, 0]} rotation={[0, -Math.PI / 2, 0]} material={mats.shelfMetal}>
+          <boxGeometry args={[1.95, 0.04, 0.04]} />
+        </mesh>
+        {/* Low wooden credenza cabinet along Nora's office wall */}
+        <mesh position={[2.95, 0.42, 0.85]} material={mats.warmWood}>
+          <boxGeometry args={[0.42, 0.84, 1.15]} />
         </mesh>
 
         {/* Glass Partition Wall framing right midground (Shots #28, #40, #48) */}
@@ -681,30 +904,30 @@ export const HackerWorld: React.FC<HackerWorldProps> = ({
           </mesh>
         </group>
 
-        {/* Lukas's FBI Office Desk (center-left of bullpen) */}
-        <group position={[0.0, 0, -0.10]}>
+        {/* Lukas's FBI Office Desk (shifted cleanly left: x ∈ [-47.00, -45.46] so Nora/Director stand cleanly beside it in 2-shots!) */}
+        <group position={[-0.23, 0, -0.10]}>
           <mesh position={[0, 0.74, 0]} castShadow receiveShadow material={mats.interTable}>
-            <boxGeometry args={[1.95, 0.08, 0.96]} />
+            <boxGeometry args={[1.54, 0.08, 0.96]} />
           </mesh>
           {[
-            [-0.86, -0.38],
-            [0.86, -0.38],
-            [-0.86, 0.38],
-            [0.86, 0.38],
+            [-0.68, -0.38],
+            [0.68, -0.38],
+            [-0.68, 0.38],
+            [0.68, 0.38],
           ].map(([lx, lz], i) => (
             <mesh key={i} position={[lx, 0.36, lz]} material={mats.darkMetal}>
               <boxGeometry args={[0.07, 0.72, 0.07]} />
             </mesh>
           ))}
           {/* Dark monitor on left corner of desk */}
-          <mesh position={[-0.58, 0.96, 0.14]} rotation={[0, 0.28, 0]} material={mats.darkMetal}>
+          <mesh position={[-0.46, 0.96, 0.14]} rotation={[0, 0.28, 0]} material={mats.darkMetal}>
             <boxGeometry args={[0.52, 0.34, 0.04]} />
           </mesh>
-          <mesh position={[-0.58, 0.80, 0.14]} material={mats.darkMetal}>
+          <mesh position={[-0.46, 0.80, 0.14]} material={mats.darkMetal}>
             <boxGeometry args={[0.12, 0.10, 0.12]} />
           </mesh>
           {/* Crisp white ceramic coffee mug on desk right */}
-          <mesh position={[0.42, 0.85, 0.18]} material={mats.whiteCeramic}>
+          <mesh position={[0.48, 0.85, 0.18]} material={mats.whiteCeramic}>
             <cylinderGeometry args={[0.06, 0.055, 0.14, 16]} />
           </mesh>
         </group>

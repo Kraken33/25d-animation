@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { NOINK } from "./ink";
 import { applyKlausCharShader, KLAUS_UNIFORMS } from "./klausShade";
 import { autoViewFromCamera } from "./liveChar";
 import {
@@ -27,9 +28,10 @@ import { createContactShadowTexture } from "./pbrTextures";
 
 const PX = 0.00192;
 const SOLE_Y_PX = 960;
-const TORSO_TOP_Y = (SOLE_Y_PX - 362) * PX; // 1.14816 m
-const NECK_PIVOT_Y = (SOLE_Y_PX - 358) * PX; // 1.15584 m
-const PELVIS_Y = (SOLE_Y_PX - 756) * PX; // 0.39168 m
+const ORIG_NECK_Y_2D = (SOLE_Y_PX - 358) * PX; // 1.15584 m (reference neck Y in 2D modernChar canvas)
+const TORSO_TOP_Y = 1.080; // Compact Ricks-Clips proportions (~0.53 m torso : ~0.53 m legs : ~0.39 m head!)
+const NECK_PIVOT_Y = 1.076; // Exact ~1.6 cm visible neck cleanly above closed collar top across ALL camera angles!
+const PELVIS_Y = 0.560;
 const HEAD_CARD_SUPERSAMPLE = 3; // 3× razor-sharp vector anti-aliasing on tight close-ups!
 
 function shadeHex(hex: string, factor: number): string {
@@ -103,24 +105,53 @@ function buildSmoothOutlineGeometry(src: THREE.BufferGeometry): THREE.BufferGeom
 
 /**
  * Shrinks a mesh's fill geometry strictly INWARD along welded smooth normals by `insetWidth`,
- * so when paired with the exact un-extruded `BackSide` ink shell (`width = 0`), the outline lies
- * 100% INSIDE the original shape boundary with ZERO outward bloat and ZERO `dFdx/dFdy` jaggies!
+ * preserving original surface normals for smooth shading while letting a paired `BackSide` ink shell
+ * create a centered cartoon outline (`inset + outset = OUTER_INK * PX`) with ZERO outward bloat!
  */
 function buildInsetFillGeometry(src: THREE.BufferGeometry, insetWidth: number): THREE.BufferGeometry {
-  const geo = buildSmoothOutlineGeometry(src);
+  const geo = src.clone();
+  if (insetWidth <= 0) return geo;
+  const smooth = buildSmoothOutlineGeometry(src);
   const pos = geo.getAttribute("position") as THREE.BufferAttribute;
-  const norm = geo.getAttribute("normal") as THREE.BufferAttribute;
-  if (!pos || !norm || insetWidth <= 0) return geo;
+  const sNorm = smooth.getAttribute("normal") as THREE.BufferAttribute;
+  if (!pos || !sNorm) {
+    smooth.dispose();
+    return geo;
+  }
   for (let i = 0; i < pos.count; i++) {
     pos.setXYZ(
       i,
-      pos.getX(i) - norm.getX(i) * insetWidth,
-      pos.getY(i) - norm.getY(i) * insetWidth,
-      pos.getZ(i) - norm.getZ(i) * insetWidth
+      pos.getX(i) - sNorm.getX(i) * insetWidth,
+      pos.getY(i) - sNorm.getY(i) * insetWidth,
+      pos.getZ(i) - sNorm.getZ(i) * insetWidth
     );
   }
   pos.needsUpdate = true;
+  smooth.dispose();
   return geo;
+}
+
+function createSolidInkMat(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    side: THREE.FrontSide,
+    depthWrite: true,
+    uniforms: {
+      uColor: { value: new THREE.Color(CHAR_INK) },
+    },
+    vertexShader: /* glsl */ `
+      void main() {
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColor;
+      void main() {
+        gl_FragColor = vec4(uColor, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  });
 }
 
 function createCartoonOutlineMat(width = 0.0124): THREE.ShaderMaterial {
@@ -179,14 +210,14 @@ const FLAT2D_OPAQUE_INJECT = /* glsl */ `
 {
   float inkMask = smoothstep( 0.03, 0.14, dot( diffuseColor.rgb, vec3( 0.299, 0.587, 0.114 ) ) );
 
-  // 1. Subtle crisp 2D cel shade crescent on grazing shadow side (front-lit weighted for 360° brightness parity!)
+  // 1. Soft velvety directional shade crescent on shadow side (matching spherical face dome!)
   #if NUM_DIR_LIGHTS > 0
   {
     vec3 kDir = normalize( directionalLights[ 0 ].direction );
-    float frontLight = smoothstep( -0.05, 0.35, kDir.z );
+    float frontLight = smoothstep( -0.10, 0.35, kDir.z );
     float ndl = dot( trueViewN, kDir );
-    float celShadow = 1.0 - smoothstep( -0.24, -0.04, ndl );
-    outgoingLight *= mix( vec3( 1.0 ), vec3( 0.88, 0.88, 0.93 ), celShadow * uCelStepAmt * frontLight * inkMask );
+    float celShadow = 1.0 - smoothstep( -0.38, 0.18, ndl );
+    outgoingLight *= mix( vec3( 1.0 ), vec3( 0.87, 0.87, 0.925 ), celShadow * uCelStepAmt * frontLight * inkMask );
   }
   #endif
 
@@ -272,7 +303,7 @@ function createFlat2DMaterial(
       uCharRimAmt: KLAUS_UNIFORMS.uCharRimAmt,
       uCharShadowTint: KLAUS_UNIFORMS.uCharShadowTint,
       uCharShadowAmt: KLAUS_UNIFORMS.uCharShadowAmt,
-      uFlat2DStrength: { value: flat2D ? 0.98 : 0.94 },
+      uFlat2DStrength: { value: flat2D ? 0.90 : 0.82 },
       uCelStepAmt: { value: celStepAmt },
       uBounceScale: { value: bounceScale },
       uInnerInkThresh: { value: innerInkThresh },
@@ -286,6 +317,102 @@ function createFlat2DMaterial(
   };
   mat.customProgramCacheKey = () =>
     `full3d_flat2d_${flat2D ? "f" : "k"}_${Math.round(celStepAmt * 100)}_${Math.round(bounceScale * 100)}_${Math.round(innerInkThresh * 100)}_${Math.round(innerInkWorldPx * 10)}`;
+  mat.needsUpdate = true;
+  return mat;
+}
+
+// ============================================================================
+// 2B. SPHERICAL 3D DOME FACE SHADER FOR 2D HEAD CARD (KLAUS × RICKS CLIPS!)
+// ============================================================================
+
+const FACE_DOME_DECL = /* glsl */ `
+#include <common>
+uniform vec3 uCharBounceCol;
+uniform float uCharBounceAmt;
+uniform vec3 uCharRimCol;
+uniform float uCharRimAmt;
+uniform vec3 uCharShadowTint;
+uniform float uCharShadowAmt;
+uniform float uFaceDomeAmt;
+uniform float uFaceRimScale;
+`;
+
+const FACE_DOME_NORMAL_INJECT = /* glsl */ `
+#include <normal_fragment_maps>
+float faceDomeZ = 1.0;
+vec3 faceDomeN = normal;
+#ifdef USE_MAP
+{
+  // Head center in 600x480 head card UV space is (0.50, 0.517), radii ~(0.185, 0.235)
+  vec2 hd = ( vMapUv - vec2( 0.50, 0.517 ) ) / vec2( 0.185, 0.235 );
+  float r2 = dot( hd, hd );
+  vec2 cl = r2 > 1.0 ? normalize( hd ) * 0.94 : hd;
+  faceDomeZ = sqrt( max( 0.18, 1.0 - dot( cl, cl ) ) );
+  faceDomeN = normalize( vec3( cl.x * 0.65, cl.y * 0.57, faceDomeZ ) );
+  normal = normalize( mix( normal, faceDomeN, uFaceDomeAmt ) );
+}
+#endif
+`;
+
+const FACE_DOME_OPAQUE_INJECT = /* glsl */ `
+#ifdef USE_MAP
+{
+  // Protect crisp dark cartoon outlines, eyes, brows & mouth from washing out!
+  float inkMask = smoothstep( 0.03, 0.15, dot( diffuseColor.rgb, vec3( 0.299, 0.587, 0.114 ) ) );
+
+  // 1. Soft warm subsurface terminator + directional rim along the curved 3D cheek dome
+  float rimAlign = 0.55;
+  #if NUM_DIR_LIGHTS > 0
+  {
+    vec3 kDir = normalize( directionalLights[ 0 ].direction );
+    float ndl = dot( faceDomeN, kDir );
+    // Warm peachy subsurface boost across the lit-to-shadow terminator roll
+    float term = smoothstep( -0.15, 0.35, ndl ) * ( 1.0 - smoothstep( 0.35, 0.85, ndl ) );
+    outgoingLight += diffuseColor.rgb * vec3( 0.18, 0.075, 0.032 ) * term * uFaceDomeAmt * inkMask;
+    rimAlign = clamp( dot( normalize( faceDomeN.xy + vec2( 1e-4 ) ), normalize( kDir.xy + vec2( 1e-4 ) ) ) * 0.5 + 0.55, 0.20, 1.0 );
+  }
+  #endif
+
+  // 2. Subtle bottom chin bounce light (catches floor / desk / screen glow softly!)
+  float chinBounce = pow( clamp( ( 0.56 - vMapUv.y ) / 0.34, 0.0, 1.0 ), 1.8 );
+  outgoingLight += diffuseColor.rgb * uCharBounceCol * chinBounce * uCharBounceAmt * 0.28 * inkMask;
+
+  // 3. Soft spherical Fresnel Rim Light kissing the lit cheek & temple contour
+  float rimFactor = smoothstep( 0.39, 0.87, 1.0 - faceDomeZ );
+  outgoingLight += uCharRimCol * rimFactor * rimAlign * uCharRimAmt * uFaceRimScale * inkMask;
+
+  // 4. Deep Indigo-Violet Colored Shadows on shaded cheek/jaw (zero muddy grey!)
+  float directLuma = dot( reflectedLight.directDiffuse, vec3( 0.2126, 0.7152, 0.0722 ) );
+  float shadowZone = 1.0 - smoothstep( 0.06, 0.48, directLuma );
+  vec3 screenedShadow = 1.0 - ( 1.0 - outgoingLight ) * ( 1.0 - uCharShadowTint * 0.21 );
+  outgoingLight = mix( outgoingLight, screenedShadow, shadowZone * uCharShadowAmt * 0.70 * inkMask );
+}
+#endif
+#include <opaque_fragment>
+`;
+
+function applyKlausFaceDomeShader(
+  mat: THREE.MeshStandardMaterial,
+  flat2D: boolean
+): THREE.MeshStandardMaterial {
+  mat.alphaTest = 0.45;
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, {
+      uCharBounceCol: KLAUS_UNIFORMS.uCharBounceCol,
+      uCharBounceAmt: KLAUS_UNIFORMS.uCharBounceAmt,
+      uCharRimCol: KLAUS_UNIFORMS.uCharRimCol,
+      uCharRimAmt: KLAUS_UNIFORMS.uCharRimAmt,
+      uCharShadowTint: KLAUS_UNIFORMS.uCharShadowTint,
+      uCharShadowAmt: KLAUS_UNIFORMS.uCharShadowAmt,
+      uFaceDomeAmt: { value: flat2D ? 0.43 : 0.62 },
+      uFaceRimScale: { value: flat2D ? 0.14 : 0.24 },
+    });
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", FACE_DOME_DECL)
+      .replace("#include <normal_fragment_maps>", FACE_DOME_NORMAL_INJECT)
+      .replace("#include <opaque_fragment>", FACE_DOME_OPAQUE_INJECT);
+  };
+  mat.customProgramCacheKey = () => `klaus_face_dome_v1_${flat2D ? "f" : "k"}`;
   mat.needsUpdate = true;
   return mat;
 }
@@ -419,13 +546,12 @@ function buildTorsoLoftGeo(outfitStyle: ModernCharConfig["outfitStyle"]): THREE.
   if (outfitStyle === "dress") {
     return createLoftGeometry(
       subdivideLoftRings([
-        { y: 0.285, rx: 0.255, rzFront: 0.185, rzBack: 0.175, zOff: 0.0, sq: 2.35 },
-        { y: 0.330, rx: 0.282, rzFront: 0.205, rzBack: 0.195, zOff: 0.0, sq: 2.35 },
-        { y: 0.540, rx: 0.248, rzFront: 0.178, rzBack: 0.165, zOff: 0.004, sq: 2.35 },
-        { y: 0.780, rx: 0.205, rzFront: 0.148, rzBack: 0.132, zOff: 0.006, sq: 2.35 },
-        { y: 0.990, rx: 0.184, rzFront: 0.128, rzBack: 0.114, zOff: 0.004, sq: 2.30 },
-        { y: 1.095, rx: 0.148, rzFront: 0.104, rzBack: 0.096, zOff: 0.0, sq: 2.25 },
-        { y: 1.124, rx: 0.088, rzFront: 0.074, rzBack: 0.074, zOff: 0.0, sq: 2.15 },
+        { y: 0.485, rx: 0.200, rzFront: 0.144, rzBack: 0.136, zOff: 0.0, sq: 2.30 },
+        { y: 0.530, rx: 0.218, rzFront: 0.156, rzBack: 0.146, zOff: 0.0, sq: 2.30 },
+        { y: 0.710, rx: 0.188, rzFront: 0.136, rzBack: 0.124, zOff: 0.004, sq: 2.30 },
+        { y: 0.900, rx: 0.162, rzFront: 0.116, rzBack: 0.104, zOff: 0.004, sq: 2.28 },
+        { y: 1.015, rx: 0.138, rzFront: 0.098, rzBack: 0.090, zOff: 0.0, sq: 2.22 },
+        { y: 1.058, rx: 0.086, rzFront: 0.072, rzBack: 0.072, zOff: 0.0, sq: 2.15 },
       ], 3),
       48
     );
@@ -434,13 +560,12 @@ function buildTorsoLoftGeo(outfitStyle: ModernCharConfig["outfitStyle"]): THREE.
   if (outfitStyle === "lab_coat" || outfitStyle === "commander" || outfitStyle === "guard") {
     return createLoftGeometry(
       subdivideLoftRings([
-        { y: 0.315, rx: 0.215, rzFront: 0.142, rzBack: 0.135, zOff: 0.0, sq: 2.55 },
-        { y: 0.360, rx: 0.244, rzFront: 0.162, rzBack: 0.148, zOff: 0.004, sq: 2.55 },
-        { y: 0.560, rx: 0.236, rzFront: 0.160, rzBack: 0.142, zOff: 0.008, sq: 2.50 },
-        { y: 0.800, rx: 0.214, rzFront: 0.148, rzBack: 0.126, zOff: 0.010, sq: 2.45 },
-        { y: 1.010, rx: 0.192, rzFront: 0.132, rzBack: 0.114, zOff: 0.005, sq: 2.35 },
-        { y: 1.096, rx: 0.150, rzFront: 0.106, rzBack: 0.096, zOff: 0.0, sq: 2.25 },
-        { y: 1.124, rx: 0.090, rzFront: 0.076, rzBack: 0.076, zOff: 0.0, sq: 2.15 },
+        { y: 0.505, rx: 0.168, rzFront: 0.114, rzBack: 0.108, zOff: 0.0, sq: 2.45 },
+        { y: 0.545, rx: 0.194, rzFront: 0.132, rzBack: 0.120, zOff: 0.003, sq: 2.45 },
+        { y: 0.710, rx: 0.190, rzFront: 0.132, rzBack: 0.116, zOff: 0.007, sq: 2.42 },
+        { y: 0.895, rx: 0.174, rzFront: 0.122, rzBack: 0.104, zOff: 0.006, sq: 2.35 },
+        { y: 1.015, rx: 0.142, rzFront: 0.100, rzBack: 0.090, zOff: 0.002, sq: 2.25 },
+        { y: 1.058, rx: 0.088, rzFront: 0.074, rzBack: 0.074, zOff: 0.0, sq: 2.15 },
       ], 3),
       48
     );
@@ -448,28 +573,60 @@ function buildTorsoLoftGeo(outfitStyle: ModernCharConfig["outfitStyle"]): THREE.
 
   return createLoftGeometry(
     subdivideLoftRings([
-      { y: 0.354, rx: 0.194, rzFront: 0.126, rzBack: 0.118, zOff: 0.002, sq: 2.48 },
-      { y: 0.386, rx: 0.236, rzFront: 0.156, rzBack: 0.140, zOff: 0.004, sq: 2.50 },
-      { y: 0.455, rx: 0.252, rzFront: 0.172, rzBack: 0.150, zOff: 0.008, sq: 2.48 },
-      { y: 0.625, rx: 0.242, rzFront: 0.174, rzBack: 0.144, zOff: 0.012, sq: 2.44 },
-      { y: 0.825, rx: 0.220, rzFront: 0.160, rzBack: 0.130, zOff: 0.012, sq: 2.38 },
-      { y: 1.015, rx: 0.190, rzFront: 0.136, rzBack: 0.116, zOff: 0.006, sq: 2.30 },
-      { y: 1.096, rx: 0.146, rzFront: 0.106, rzBack: 0.098, zOff: 0.002, sq: 2.22 },
-      { y: 1.124, rx: 0.090, rzFront: 0.078, rzBack: 0.078, zOff: 0.0, sq: 2.15 },
+      { y: 0.530, rx: 0.148, rzFront: 0.104, rzBack: 0.096, zOff: 0.002, sq: 2.35 },
+      { y: 0.564, rx: 0.186, rzFront: 0.132, rzBack: 0.118, zOff: 0.004, sq: 2.40 },
+      { y: 0.635, rx: 0.198, rzFront: 0.142, rzBack: 0.124, zOff: 0.007, sq: 2.40 },
+      { y: 0.775, rx: 0.192, rzFront: 0.140, rzBack: 0.120, zOff: 0.009, sq: 2.38 },
+      { y: 0.925, rx: 0.174, rzFront: 0.126, rzBack: 0.108, zOff: 0.006, sq: 2.32 },
+      { y: 1.015, rx: 0.142, rzFront: 0.102, rzBack: 0.092, zOff: 0.002, sq: 2.24 },
+      { y: 1.058, rx: 0.088, rzFront: 0.074, rzBack: 0.074, zOff: 0.0, sq: 2.15 },
     ], 3),
     48
+  );
+}
+
+function buildSnugCollarGeo(isHoodie: boolean): THREE.BufferGeometry {
+  // Watertight closed rounded-rectangle collar band hugging tightly around the neck!
+  // Zero hollow donut hole -> high-angle cameras NEVER look down into a pit or expose extra neck length!
+  if (isHoodie) {
+    return createLoftGeometry(
+      subdivideLoftRings(
+        [
+          { y: 1.040, rx: 0.106, rzFront: 0.080, rzBack: 0.078, zOff: 0.002, sq: 2.9 },
+          { y: 1.056, rx: 0.120, rzFront: 0.090, rzBack: 0.088, zOff: 0.002, sq: 3.1 },
+          { y: 1.084, rx: 0.120, rzFront: 0.090, rzBack: 0.088, zOff: 0.002, sq: 3.1 },
+          { y: 1.102, rx: 0.108, rzFront: 0.080, rzBack: 0.078, zOff: 0.001, sq: 3.0 },
+          { y: 1.108, rx: 0.062, rzFront: 0.048, rzBack: 0.048, zOff: 0.000, sq: 2.6 },
+        ],
+        2
+      ),
+      36
+    );
+  }
+  return createLoftGeometry(
+    subdivideLoftRings(
+      [
+        { y: 1.044, rx: 0.092, rzFront: 0.072, rzBack: 0.070, zOff: 0.001, sq: 2.9 },
+        { y: 1.058, rx: 0.100, rzFront: 0.078, rzBack: 0.076, zOff: 0.001, sq: 3.1 },
+        { y: 1.084, rx: 0.100, rzFront: 0.078, rzBack: 0.076, zOff: 0.001, sq: 3.1 },
+        { y: 1.100, rx: 0.090, rzFront: 0.070, rzBack: 0.068, zOff: 0.000, sq: 3.0 },
+        { y: 1.105, rx: 0.056, rzFront: 0.044, rzBack: 0.044, zOff: 0.000, sq: 2.6 },
+      ],
+      2
+    ),
+    36
   );
 }
 
 function buildBackHoodGeo(): THREE.BufferGeometry {
   return createLoftGeometry(
     subdivideLoftRings([
-      { y: 0.945, rx: 0.072, rzFront: 0.016, rzBack: 0.044, zOff: -0.112, sq: 2.15 },
-      { y: 0.995, rx: 0.134, rzFront: 0.028, rzBack: 0.084, zOff: -0.128, sq: 2.20 },
-      { y: 1.075, rx: 0.160, rzFront: 0.038, rzBack: 0.108, zOff: -0.136, sq: 2.18 },
-      { y: 1.150, rx: 0.150, rzFront: 0.038, rzBack: 0.102, zOff: -0.126, sq: 2.12 },
-      { y: 1.202, rx: 0.112, rzFront: 0.028, rzBack: 0.074, zOff: -0.106, sq: 2.08 },
-      { y: 1.224, rx: 0.056, rzFront: 0.018, rzBack: 0.034, zOff: -0.088, sq: 2.02 },
+      { y: 0.895, rx: 0.064, rzFront: 0.014, rzBack: 0.038, zOff: -0.094, sq: 2.15 },
+      { y: 0.940, rx: 0.118, rzFront: 0.024, rzBack: 0.074, zOff: -0.108, sq: 2.20 },
+      { y: 1.010, rx: 0.142, rzFront: 0.034, rzBack: 0.094, zOff: -0.114, sq: 2.18 },
+      { y: 1.080, rx: 0.134, rzFront: 0.034, rzBack: 0.090, zOff: -0.106, sq: 2.12 },
+      { y: 1.128, rx: 0.100, rzFront: 0.024, rzBack: 0.066, zOff: -0.090, sq: 2.08 },
+      { y: 1.150, rx: 0.050, rzFront: 0.016, rzBack: 0.030, zOff: -0.074, sq: 2.02 },
     ], 3),
     36
   );
@@ -923,6 +1080,220 @@ function buildCartoonHandGeo(side: -1 | 1): THREE.BufferGeometry {
 }
 
 /**
+ * Builds a twist-free smooth quadratic Bézier thin stick-line 3D tube along `p0 -> p1 -> p2`
+ * (Ricks Clips signature noodle/stick-line limbs) with exact hemispherical rounded endcaps
+ * so silhouettes and BackSide ink outlines stay silky-smooth from every 360° camera angle.
+ */
+function buildCurvedStickLimbGeo(
+  p0: THREE.Vector3,
+  p1: THREE.Vector3,
+  p2: THREE.Vector3,
+  radius: number,
+  radialSegs = 16,
+  curveSteps = 16,
+  bendWeight = 0.78
+): THREE.BufferGeometry {
+  // Compute quadratic Bézier control point so B(0.5) lands `bendWeight` of the way toward elbow/knee `p1`
+  const midLinear = new THREE.Vector3().addVectors(p0, p2).multiplyScalar(0.5);
+  const midTarget = midLinear.clone().lerp(p1, bendWeight);
+  const ctrl = midTarget.clone().multiplyScalar(2).sub(midLinear);
+
+  const pts: THREE.Vector3[] = [];
+  const tangents: THREE.Vector3[] = [];
+  const vs: number[] = [];
+
+  for (let i = 0; i <= curveSteps; i++) {
+    const t = i / curveSteps;
+    const omt = 1 - t;
+    const pt = new THREE.Vector3(
+      omt * omt * p0.x + 2 * omt * t * ctrl.x + t * t * p2.x,
+      omt * omt * p0.y + 2 * omt * t * ctrl.y + t * t * p2.y,
+      omt * omt * p0.z + 2 * omt * t * ctrl.z + t * t * p2.z
+    );
+    const tan = new THREE.Vector3(
+      2 * omt * (ctrl.x - p0.x) + 2 * t * (p2.x - ctrl.x),
+      2 * omt * (ctrl.y - p0.y) + 2 * t * (p2.y - ctrl.y),
+      2 * omt * (ctrl.z - p0.z) + 2 * t * (p2.z - ctrl.z)
+    );
+    if (tan.lengthSq() < 1e-8) {
+      tan.subVectors(p2, p0);
+    }
+    if (tan.lengthSq() < 1e-8) tan.set(0, -1, 0);
+    else tan.normalize();
+    pts.push(pt);
+    tangents.push(tan);
+    vs.push(t);
+  }
+
+  // Parallel-transport (Bishop) frame along the curve for 100% twist-free rings
+  const normals: THREE.Vector3[] = [];
+  const binormals: THREE.Vector3[] = [];
+  const n0 = new THREE.Vector3();
+  if (Math.abs(tangents[0].z) < 0.9) n0.set(0, 0, 1).cross(tangents[0]).normalize();
+  else n0.set(1, 0, 0).cross(tangents[0]).normalize();
+  normals.push(n0);
+  binormals.push(new THREE.Vector3().crossVectors(tangents[0], n0).normalize());
+
+  const qStep = new THREE.Quaternion();
+  for (let i = 1; i <= curveSteps; i++) {
+    qStep.setFromUnitVectors(tangents[i - 1], tangents[i]);
+    const ni = normals[i - 1].clone().applyQuaternion(qStep);
+    ni.addScaledVector(tangents[i], -ni.dot(tangents[i]));
+    if (ni.lengthSq() < 1e-6) ni.copy(normals[i - 1]);
+    else ni.normalize();
+    normals.push(ni);
+    binormals.push(new THREE.Vector3().crossVectors(tangents[i], ni).normalize());
+  }
+
+  type TubeRing = {
+    center: THREE.Vector3;
+    axA: THREE.Vector3;
+    axB: THREE.Vector3;
+    rad: number;
+    v: number;
+    capCenter?: THREE.Vector3;
+  };
+  const rings: TubeRing[] = [];
+  const capSteps = 5;
+
+  // Start hemispherical dome cap around p0
+  const tStart = tangents[0];
+  for (let k = capSteps; k >= 1; k--) {
+    const phi = (k / (capSteps + 0.35)) * (Math.PI * 0.5);
+    rings.push({
+      center: p0.clone().addScaledVector(tStart, -radius * Math.sin(phi)),
+      axA: normals[0],
+      axB: binormals[0],
+      rad: radius * Math.cos(phi),
+      v: 0,
+      capCenter: p0,
+    });
+  }
+
+  // Main curved stick body rings
+  for (let i = 0; i <= curveSteps; i++) {
+    rings.push({
+      center: pts[i],
+      axA: normals[i],
+      axB: binormals[i],
+      rad: radius,
+      v: vs[i],
+    });
+  }
+
+  // End hemispherical dome cap around p2
+  const tEnd = tangents[curveSteps];
+  for (let k = 1; k <= capSteps; k++) {
+    const phi = (k / (capSteps + 0.35)) * (Math.PI * 0.5);
+    rings.push({
+      center: p2.clone().addScaledVector(tEnd, radius * Math.sin(phi)),
+      axA: normals[curveSteps],
+      axB: binormals[curveSteps],
+      rad: radius * Math.cos(phi),
+      v: 1,
+      capCenter: p2,
+    });
+  }
+
+  const nRings = rings.length;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  for (let i = 0; i < nRings; i++) {
+    const rg = rings[i];
+    for (let s = 0; s <= radialSegs; s++) {
+      const u = s / radialSegs;
+      const ang = u * Math.PI * 2;
+      const ca = Math.cos(ang);
+      const sa = Math.sin(ang);
+      _tmpP
+        .copy(rg.center)
+        .addScaledVector(rg.axA, ca * rg.rad)
+        .addScaledVector(rg.axB, sa * rg.rad);
+      positions.push(_tmpP.x, _tmpP.y, _tmpP.z);
+      uvs.push(u, rg.v);
+    }
+  }
+
+  const stride = radialSegs + 1;
+  for (let i = 0; i < nRings - 1; i++) {
+    for (let s = 0; s < radialSegs; s++) {
+      const a = i * stride + s;
+      const b = a + 1;
+      const c = (i + 1) * stride + s;
+      const d = c + 1;
+      // Since axB = cross(T, axA), winding (a, b, c) / (b, d, c) faces outward!
+      indices.push(a, b, c);
+      indices.push(b, d, c);
+    }
+  }
+
+  const startPole = positions.length / 3;
+  const sp = p0.clone().addScaledVector(tStart, -radius);
+  positions.push(sp.x, sp.y, sp.z);
+  uvs.push(0.5, 0);
+  for (let s = 0; s < radialSegs; s++) {
+    indices.push(startPole, s + 1, s);
+  }
+
+  const endPole = positions.length / 3;
+  const ep = p2.clone().addScaledVector(tEnd, radius);
+  positions.push(ep.x, ep.y, ep.z);
+  uvs.push(0.5, 1);
+  const lastStart = (nRings - 1) * stride;
+  for (let s = 0; s < radialSegs; s++) {
+    indices.push(endPole, lastStart + s, lastStart + s + 1);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+
+  // Assign exact smooth analytical normals (cylindrical along tube, spherical on endcaps) for flawless outline extrusion!
+  const pAttr = geo.getAttribute("position") as THREE.BufferAttribute;
+  const nAttr = geo.getAttribute("normal") as THREE.BufferAttribute;
+  for (let i = 0; i < nRings; i++) {
+    const rg = rings[i];
+    const refCenter = rg.capCenter ?? rg.center;
+    for (let s = 0; s <= radialSegs; s++) {
+      const idx = i * stride + s;
+      const dx = pAttr.getX(idx) - refCenter.x;
+      const dy = pAttr.getY(idx) - refCenter.y;
+      const dz = pAttr.getZ(idx) - refCenter.z;
+      const dl = Math.hypot(dx, dy, dz) || 1;
+      nAttr.setXYZ(idx, dx / dl, dy / dl, dz / dl);
+    }
+  }
+  nAttr.setXYZ(startPole, -tStart.x, -tStart.y, -tStart.z);
+  nAttr.setXYZ(endPole, tEnd.x, tEnd.y, tEnd.z);
+  nAttr.needsUpdate = true;
+  return geo;
+}
+
+/**
+ * Minimal Ricks-Clips rounded flat-sole pill/oval sneaker (`y = 0` flat sole, `+Z` forward toe).
+ * Clean compact silhouette balanced with thin stick-line legs!
+ */
+function buildPillShoeGeo(): THREE.BufferGeometry {
+  return createLoftGeometry(
+    subdivideLoftRings(
+      [
+        { y: 0.002, rx: 0.024, rzFront: 0.064, rzBack: 0.036, zOff: 0.008, sq: 2.15 },
+        { y: 0.008, rx: 0.027, rzFront: 0.070, rzBack: 0.040, zOff: 0.008, sq: 2.15 },
+        { y: 0.020, rx: 0.026, rzFront: 0.064, rzBack: 0.038, zOff: 0.007, sq: 2.10 },
+        { y: 0.030, rx: 0.018, rzFront: 0.042, rzBack: 0.028, zOff: 0.004, sq: 2.05 },
+        { y: 0.034, rx: 0.009, rzFront: 0.018, rzBack: 0.014, zOff: 0.002, sq: 2.00 },
+      ],
+      2
+    ),
+    24
+  );
+}
+
+/**
  * Stylized 3D angular wedge sneaker matching `drawLegNode` (`y = 0` flat sole, `+Z` forward toe!).
  */
 function buildCartoonSneakerGeo(): THREE.BufferGeometry {
@@ -984,17 +1355,14 @@ function createTorsoTexture(
   ctx.lineCap = "round";
 
   const cx = w * 0.5;
-  const innerW = 10;
+  const innerW = 12;
 
   ctx.fillStyle = cfg.topColor;
   ctx.fillRect(0, 0, w, h);
 
   if (cfg.outfitStyle !== "dress") {
-    ctx.fillStyle = shadeHex(cfg.topColor, 0.62);
-    ctx.fillRect(0, h - 38, w, 38);
-    // Crisp bold bottom-hem ink stroke wrapping the hoodie underside curve cleanly
-    ctx.fillStyle = CHAR_INK;
-    ctx.fillRect(0, h - 22, w, 22);
+    ctx.fillStyle = shadeHex(cfg.topColor, 0.72);
+    ctx.fillRect(0, h - 28, w, 28);
   }
 
   if (cfg.outfitStyle === "hoodie" || cfg.outfitStyle === "zip_hoodie" || cfg.outfitStyle === "sweater") {
@@ -1210,9 +1578,9 @@ function createTorsoTexture(
 
   if (chestBadge) {
     const drawBadgeAt = (bx: number, by: number) => {
-      const bw = chestBadge.length >= 3 ? 250 : 200;
-      const bh = 148;
-      const r = 20;
+      const bw = chestBadge.length >= 3 ? 242 : 196;
+      const bh = 178;
+      const r = 22;
       ctx.save();
       ctx.fillStyle = "rgba(12, 16, 32, 0.35)";
       roundRectPath(ctx, bx - bw / 2 + 6, by - bh / 2 + 10, bw, bh, r);
@@ -1249,7 +1617,7 @@ function createTorsoTexture(
   return tex;
 }
 
-function createCollarTexture(collarColor: string): THREE.CanvasTexture {
+function createCollarTexture(collarColor: string, drawSeam = true): THREE.CanvasTexture {
   const w = 512;
   const h = 256;
   const c = document.createElement("canvas");
@@ -1258,12 +1626,14 @@ function createCollarTexture(collarColor: string): THREE.CanvasTexture {
   const ctx = c.getContext("2d")!;
   ctx.fillStyle = collarColor;
   ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = CHAR_INK;
-  ctx.lineWidth = 6;
-  ctx.beginPath();
-  ctx.moveTo(0, h * 0.52);
-  ctx.lineTo(w, h * 0.52);
-  ctx.stroke();
+  if (drawSeam) {
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.52);
+    ctx.lineTo(w, h * 0.52);
+    ctx.stroke();
+  }
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -1407,9 +1777,8 @@ export type FullChar3DOptions = {
   headMode?: "2d_card" | "3d_mesh";
   /**
    * Legs & sneakers rendering mode:
-   * - `"2d_card"` (default): Exact 2D Bézier tapered legs & angled wedge sneakers (`modernChar.ts`)
-   *   tucked cleanly up inside the 3D hoodie/coat hem!
-   * - `"3d_mesh"`: 3D tapered trouser tubes + 3D extruded wedge sneakers.
+   * - `"3d_mesh"` (default): Ricks-Clips true 3D thin dark-ink stick legs + compact minimal outlined pill shoes!
+   * - `"2d_card"`: Legacy 2D Bézier trouser legs & angled wedge sneakers (`modernChar.ts`).
    * - `"none"`: Omit legs entirely (for characters seated in external 3D chairs with `SeatedLegs3D`).
    */
   legMode?: "2d_card" | "3d_mesh" | "none";
@@ -1419,15 +1788,14 @@ export type FullChar3DOptions = {
   torsoTexWidth?: number;
   /** Supersampling factor for 2D head/legs cards (`3` hero default, `2` for crowds) */
   cardSupersample?: number;
-  /** Optional Three.js layer index applied to all meshes (e.g. `NOINK` so world InkPass never double-inks!) */
+  /** Optional Three.js layer index applied to all meshes (defaults to `NOINK` when `outlineMode !== "screen_ink"`). */
   layer?: number;
   /**
    * 3D cartoon outline rendering mode:
-   * - `"screen_ink"` (default): Zero BackSide hulls & zero `dFdx/dFdy` — 3D body stays on layer 0 so
-   *   `PostStack`'s full-res `InkPass` draws razor-smooth, anti-aliased outlines strictly INSIDE
-   *   every silhouette & intersection (only 2D head/legs cards stay on `NOINK`).
-   * - `"outer_hull"`: Welded smooth-normal BackSide inverted-hull outside the shape.
-   * - `"inner_fwidth"`: Inset-fill mesh + exact un-extruded BackSide shell.
+   * - `"outer_hull"` (default): Centered inset-fill + welded smooth-normal BackSide ink shell matching
+   *   the 2D face card's `OUTER_INK` (`10.5 * PX = 0.020 m`) 1:1 at every camera distance!
+   * - `"screen_ink"`: World `InkPass` screen-space outline (keeps 3D meshes on layer 0).
+   * - `"inner_fwidth"`: Curvature-normalized screen-space `fwidth` inner ink shader.
    */
   outlineMode?: "screen_ink" | "outer_hull" | "inner_fwidth";
 };
@@ -1455,20 +1823,21 @@ export function createFullChar3D(
   const {
     emissiveIntensity = 0.08,
     flat2D = false,
-    outlineWidth = 0.0124,
+    outlineWidth = 0.0092,
     contactShadow = true,
     chestBadge,
     chestBadgeBack = false,
     headMode = "2d_card",
-    legMode = "2d_card",
+    legMode = "3d_mesh",
     hideSeatedLegs = false,
     torsoTexWidth = 2048,
     cardSupersample = HEAD_CARD_SUPERSAMPLE,
     layer,
-    outlineMode = "inner_fwidth",
+    outlineMode = "outer_hull",
   } = options;
   const useScreenInk = outlineMode === "screen_ink";
   const useInnerInk = outlineMode === "inner_fwidth";
+  const effLayer = layer !== undefined ? layer : useScreenInk ? undefined : NOINK;
   const noInkCards: THREE.Object3D[] = [];
   const use2DHead = headMode === "2d_card";
   const use2DLegs = legMode === "2d_card";
@@ -1505,20 +1874,20 @@ export function createFullChar3D(
     noInkCards.push(shadowMesh);
   }
 
-  // --- Shared Flat-2D Materials & Outlines ---
-  // In `"inner_fwidth"` (true inside-of-shape mode), the BackSide ink shell uses `width = 0` (exact original shape!)
-  // while the colored FrontSide fill mesh is inset inward by `insetWidth` — ZERO outward bloat, ZERO dFdx jaggies!
-  const outlineZero = track(createCartoonOutlineMat(0.0));
-  const outlineTorso = track(createCartoonOutlineMat(outlineWidth * 0.78));
-  const outlineHead = track(createCartoonOutlineMat(outlineWidth * 0.96));
-  const outlineCollar = track(createCartoonOutlineMat(outlineWidth * 0.80));
-  const outlineLimb = track(createCartoonOutlineMat(outlineWidth * 0.50));
-  const outlineSmall = track(createCartoonOutlineMat(outlineWidth * 0.42));
+  // --- Shared Flat-2D Materials & Arm-Matched Outlines ---
+  // Match torso/collar/hood/shoe outline width directly to the thin-line arm outline (`outlineArm = 0.0090 m`)!
+  const torsoInset = outlineWidth * 0.25; // 0.0023 m inward
+  const collarInset = outlineWidth * 0.20; // 0.0018 m inward
+  const hoodInset = outlineWidth * 0.22; // 0.0020 m inward
+  const shoeInset = 0.0015;
 
-  const torsoInset = outlineWidth * 0.80;
-  const collarInset = outlineWidth * 0.76;
-  const limbInset = outlineWidth * 0.56;
-  const handInset = outlineWidth * 0.36;
+  const outlineTorso = track(createCartoonOutlineMat(outlineWidth * 0.75)); // +0.0069 m outward -> 0.0092 m total (matches arm!)
+  const outlineHead = track(createCartoonOutlineMat(outlineWidth * 0.85));
+  const outlineCollar = track(createCartoonOutlineMat(outlineWidth * 0.80)); // +0.0074 m outward -> 0.0092 m total (matches arm!)
+  const outlineArm = track(createCartoonOutlineMat(0.0090)); // crisp dark ink border around thin stick-line arm!
+  const outlineShoe = track(createCartoonOutlineMat(0.0077)); // +0.0015 m inset -> 0.0092 m total (matches arm!)
+  const outlineSmall = track(createCartoonOutlineMat(outlineWidth * 0.75));
+  const solidInkMat = track(createSolidInkMat());
 
   const torsoTex = track(createTorsoTexture(cfg, chestBadge, torsoTexWidth, chestBadgeBack));
   const torsoMat = track(
@@ -1527,19 +1896,19 @@ export function createFullChar3D(
       flat2D,
       bounceScale: 0.72,
       innerInkThresh: 0.0,
-      innerInkWorldPx: useInnerInk ? 36.0 : 0.0,
+      innerInkWorldPx: useInnerInk ? 56.0 : 0.0,
     })
   );
 
   const isHoodie = cfg.outfitStyle === "hoodie" || cfg.outfitStyle === "zip_hoodie";
   const collarCol = cfg.outfitStyle === "dress" ? shadeHex(cfg.topColor, 0.90) : cfg.collarColor;
-  const collarTex = track(createCollarTexture(collarCol));
+  const collarTex = track(createCollarTexture(collarCol, isHoodie));
   const collarMat = track(
     createFlat2DMaterial(collarCol, collarTex, {
       emissiveIntensity,
       flat2D,
       bounceScale: 0.25,
-      innerInkWorldPx: useInnerInk ? 32.0 : 0.0,
+      innerInkWorldPx: useInnerInk ? 50.0 : 0.0,
     })
   );
   const hoodFlatMat = track(
@@ -1547,31 +1916,38 @@ export function createFullChar3D(
       emissiveIntensity,
       flat2D,
       bounceScale: 0.25,
-      innerInkWorldPx: useInnerInk ? 32.0 : 0.0,
+      innerInkWorldPx: useInnerInk ? 50.0 : 0.0,
     })
   );
 
-  const sleeveTexL = track(createSleeveTexture(cfg.topColor, null));
-  const sleeveTexR = track(createSleeveTexture(cfg.topColor, cfg.wristband));
-  // Bold curvature-normalized fwidth inner outline strictly inside sleeves (zero BackSide hull!)
+  // Thin Ricks-Clips stick-line arm material (slightly shaded outfit topColor so arms separate cleanly over torso!)
+  const armFillColor = shadeHex(cfg.topColor, 0.92);
   const sleeveMatL = track(
-    createFlat2DMaterial(cfg.topColor, sleeveTexL, {
+    createFlat2DMaterial(armFillColor, null, {
       emissiveIntensity,
       flat2D,
-      bounceScale: 0.45,
-      innerInkThresh: useInnerInk || useScreenInk ? 0.0 : 0.20,
-      innerInkWorldPx: useInnerInk ? 30.0 : 0.0,
+      celStepAmt: 0.10,
+      bounceScale: 0.30,
+      innerInkThresh: 0.0,
+      innerInkWorldPx: 0.0,
     })
   );
-  const sleeveMatR = track(
-    createFlat2DMaterial(cfg.topColor, sleeveTexR, {
-      emissiveIntensity,
-      flat2D,
-      bounceScale: 0.45,
-      innerInkThresh: useInnerInk || useScreenInk ? 0.0 : 0.20,
-      innerInkWorldPx: useInnerInk ? 30.0 : 0.0,
-    })
-  );
+  const sleeveMatR = cfg.wristband
+    ? track(
+        createFlat2DMaterial(
+          armFillColor,
+          track(createSleeveTexture(armFillColor, cfg.wristband)),
+          {
+            emissiveIntensity,
+            flat2D,
+            celStepAmt: 0.10,
+            bounceScale: 0.30,
+            innerInkThresh: 0.0,
+            innerInkWorldPx: 0.0,
+          }
+        )
+      )
+    : sleeveMatL;
 
   const skinMat = track(
     createFlat2DMaterial(cfg.skin, null, {
@@ -1594,12 +1970,13 @@ export function createFullChar3D(
   const hairMat = track(
     createFlat2DMaterial(hairCol, null, { emissiveIntensity, flat2D, celStepAmt: 0.10, bounceScale: 0.08 })
   );
-  const pantsMat = track(
-    createFlat2DMaterial(cfg.pantsColor, null, { emissiveIntensity, flat2D, celStepAmt: 0.14, bounceScale: 0.40 })
-  );
-  const sneakerTex = track(createSneakerTexture());
-  const sneakerMat = track(
-    createFlat2DMaterial("#252b38", sneakerTex, { emissiveIntensity, flat2D, celStepAmt: 0.14, bounceScale: 0.25 })
+  const pillShoeMat = track(
+    createFlat2DMaterial("#e4e8f0", null, {
+      emissiveIntensity,
+      flat2D,
+      celStepAmt: 0.12,
+      bounceScale: 0.22,
+    })
   );
 
   const addOutlined3D = (
@@ -1607,14 +1984,17 @@ export function createFullChar3D(
     geo: THREE.BufferGeometry,
     mat: THREE.Material,
     outMat: THREE.Material,
-    forceOuterHull = false
+    forceOuterHull = false,
+    insetWidth = 0
   ) => {
-    const mesh = new THREE.Mesh(geo, mat);
+    const useHull = (!useInnerInk && !useScreenInk) || forceOuterHull;
+    const fillGeo = useHull && insetWidth > 0 ? track(buildInsetFillGeometry(geo, insetWidth)) : geo;
+    const mesh = new THREE.Mesh(fillGeo, mat);
     mesh.castShadow = false;
     mesh.receiveShadow = false;
     parent.add(mesh);
 
-    if ((!useInnerInk && !useScreenInk) || forceOuterHull) {
+    if (useHull) {
       const smoothGeo = track(buildSmoothOutlineGeometry(geo));
       const outMesh = new THREE.Mesh(smoothGeo, outMat);
       outMesh.castShadow = false;
@@ -1624,7 +2004,7 @@ export function createFullChar3D(
     return mesh;
   };
 
-  // --- 1. LEGS & SNEAKERS (DEFAULT: EXACT 2D BÉZIER LEGS TUCKED INSIDE 3D HEM; OPTIONAL 3D LEGS) ---
+  // --- 1. RICKS-CLIPS THIN STICK-LINE 3D LEGS & MINIMAL PILL SHOES (OPTIONAL 2D CARD OR NONE) ---
   const legsCardYMin = 600;
   const legsCardYMax = 1000;
   const legsCardCenterY = (SOLE_Y_PX - (legsCardYMin + legsCardYMax) * 0.5) * PX;
@@ -1633,47 +2013,48 @@ export function createFullChar3D(
   let legsCtx: CanvasRenderingContext2D | null = null;
   let legsTex: THREE.CanvasTexture | null = null;
 
+  const LEG_STICK_R = 0.0155; // Sleek Ricks-Clips dark thin-line stick leg (~31 mm diameter)
+  const ANKLE_FLOOR_Y = 0.024;
   const makeLeg3D = (side: -1 | 1) => {
     const legGroup = new THREE.Group();
     root.add(legGroup);
 
-    const p0 = new THREE.Vector3(side * 0.090, PELVIS_Y + 0.04, 0);
-    const p1 = new THREE.Vector3(side * 0.090, 0.23, 0.01);
-    const p2 = new THREE.Vector3(side * 0.090, 0.056, 0);
-    const initGeo = buildTaperedLimbGeo(p0, p1, p2, 0.042, 0.035, 0.027, 14);
-    const initOutGeo = buildSmoothOutlineGeometry(initGeo);
+    const p0 = new THREE.Vector3(side * 0.084, PELVIS_Y + 0.045, 0);
+    const p1 = new THREE.Vector3(side * 0.084, 0.23, 0.008);
+    const p2 = new THREE.Vector3(side * 0.084, ANKLE_FLOOR_Y, 0);
+    const initGeo = buildCurvedStickLimbGeo(p0, p1, p2, LEG_STICK_R, 14, 14, 0.85);
 
-    const mesh = new THREE.Mesh(initGeo, pantsMat);
+    const mesh = new THREE.Mesh(initGeo, solidInkMat);
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
     legGroup.add(mesh);
-    const outMesh = new THREE.Mesh(initOutGeo, outlineLimb);
-    mesh.add(outMesh);
 
     const footGroup = new THREE.Group();
-    footGroup.position.set(side * 0.090, 0, 0);
+    footGroup.position.set(side * 0.084, 0, 0);
     legGroup.add(footGroup);
 
-    const shoeGeo = track(buildCartoonSneakerGeo());
-    const shoe = addOutlined3D(footGroup, shoeGeo, sneakerMat, outlineSmall);
-    shoe.position.set(0, 0.0, 0.012);
+    const shoeGeo = track(buildPillShoeGeo());
+    const shoe = addOutlined3D(footGroup, shoeGeo, pillShoeMat, outlineShoe, true, shoeInset);
+    shoe.position.set(0, 0.0, 0.002);
 
     const setPose = (hip: THREE.Vector3, knee: THREE.Vector3, ankle: THREE.Vector3, footPitch = 0) => {
-      const nextGeo = buildTaperedLimbGeo(hip, knee, ankle, 0.042, 0.035, 0.027, 14);
-      const nextOut = buildSmoothOutlineGeometry(nextGeo);
+      const nextGeo = buildCurvedStickLimbGeo(hip, knee, ankle, LEG_STICK_R, 14, 14, 0.85);
       mesh.geometry.dispose();
-      outMesh.geometry.dispose();
       mesh.geometry = nextGeo;
-      outMesh.geometry = nextOut;
 
-      footGroup.position.set(ankle.x, Math.max(0, ankle.y - 0.056), ankle.z);
+      footGroup.position.set(ankle.x, Math.max(0, ankle.y - ANKLE_FLOOR_Y), ankle.z);
       footGroup.rotation.x = footPitch;
+    };
+
+    const setVisible = (v: boolean) => {
+      legGroup.visible = v;
     };
 
     const cleanup = () => {
       mesh.geometry.dispose();
-      outMesh.geometry.dispose();
     };
 
-    return { setPose, cleanup };
+    return { setPose, setVisible, cleanup };
   };
 
   let legL: ReturnType<typeof makeLeg3D> | null = null;
@@ -1747,19 +2128,14 @@ export function createFullChar3D(
   upperPivot.add(torsoGroup);
 
   const torsoGeo = track(buildTorsoLoftGeo(cfg.outfitStyle));
-  addOutlined3D(torsoGroup, torsoGeo, torsoMat, outlineTorso);
+  addOutlined3D(torsoGroup, torsoGeo, torsoMat, outlineTorso, false, torsoInset);
 
-  const collarGeo = track(
-    new THREE.TorusGeometry(isHoodie ? 0.112 : 0.096, isHoodie ? 0.036 : 0.022, 16, 36)
-  );
-  collarGeo.rotateX(Math.PI / 2 + (isHoodie ? 0.16 : 0.08));
-  const collarMesh = addOutlined3D(torsoGroup, collarGeo, collarMat, outlineCollar);
-  collarMesh.position.set(0, TORSO_TOP_Y - (isHoodie ? 0.010 : 0.004), isHoodie ? 0.004 : 0.0);
-  collarMesh.scale.set(isHoodie ? 1.18 : 1.08, isHoodie ? 0.92 : 0.78, isHoodie ? 1.14 : 1.02);
+  const collarGeo = track(buildSnugCollarGeo(isHoodie));
+  addOutlined3D(torsoGroup, collarGeo, collarMat, outlineCollar, false, collarInset);
 
   if (isHoodie) {
     const backHoodGeo = track(buildBackHoodGeo());
-    addOutlined3D(torsoGroup, backHoodGeo, hoodFlatMat, outlineCollar);
+    addOutlined3D(torsoGroup, backHoodGeo, hoodFlatMat, outlineCollar, false, hoodInset);
   }
 
   if (cfg.bag === "backpack") {
@@ -1769,67 +2145,62 @@ export function createFullChar3D(
     const packGeo = track(
       createLoftGeometry(
         subdivideLoftRings([
-          { y: 0.56, rx: 0.135, rzFront: 0.02, rzBack: 0.088, zOff: -0.155, sq: 2.8 },
-          { y: 0.68, rx: 0.152, rzFront: 0.02, rzBack: 0.105, zOff: -0.162, sq: 2.8 },
-          { y: 0.92, rx: 0.146, rzFront: 0.02, rzBack: 0.098, zOff: -0.155, sq: 2.7 },
-          { y: 1.02, rx: 0.112, rzFront: 0.02, rzBack: 0.068, zOff: -0.138, sq: 2.5 },
+          { y: 0.64, rx: 0.118, rzFront: 0.018, rzBack: 0.076, zOff: -0.126, sq: 2.8 },
+          { y: 0.73, rx: 0.132, rzFront: 0.018, rzBack: 0.090, zOff: -0.132, sq: 2.8 },
+          { y: 0.90, rx: 0.126, rzFront: 0.018, rzBack: 0.084, zOff: -0.126, sq: 2.7 },
+          { y: 0.98, rx: 0.098, rzFront: 0.018, rzBack: 0.058, zOff: -0.112, sq: 2.5 },
         ], 2),
         28
       )
     );
-    addOutlined3D(torsoGroup, packGeo, packMat, outlineCollar);
+    addOutlined3D(torsoGroup, packGeo, packMat, outlineCollar, false, hoodInset);
   }
 
-  // --- 3. 3D TAPERED SLEEVE ARMS & SCULPTED 3D HANDS (EXACT 1:1 `drawArmNode` RADII: 22/19/14 px!) ---
-  const armPad = useInnerInk ? 1.15 : 1.0;
-  const ARM_R0 = 21.5 * PX * armPad; // 0.0413 m (exact match to 2D `shW = 22 px`!)
-  const ARM_R1 = 18.5 * PX * armPad; // 0.0355 m (exact match to 2D `elW = 19 px`!)
-  const ARM_R2 = 13.8 * PX * armPad; // 0.0265 m (exact match to 2D `wrW = 14 px`!)
+  // --- 3. RICKS-CLIPS THIN-LINE CURVED 3D STICK ARMS & MINIMAL DARK BALL HANDS ---
+  const ARM_CORE_R = 0.0105; // Sleek thin outfit-colored noodle core (+ 0.0090 m ink border -> 0.039 m total width!)
+  const HAND_BALL_R = 0.0255; // Clean iconic round dark-ink ball hand matching Ricks Clips!
+  const sharedHandGeo = track(new THREE.SphereGeometry(HAND_BALL_R, 18, 14));
   const makeArm3D = (side: -1 | 1) => {
     const armGroup = new THREE.Group();
     torsoGroup.add(armGroup);
 
-    const p0Init = new THREE.Vector3(side * 0.180, 1.040, 0.004);
-    const p1Init = new THREE.Vector3(side * 0.255, 0.791, 0.015);
-    const p2Init = new THREE.Vector3(side * 0.246, 0.568, 0.045);
+    const p0Init = new THREE.Vector3(side * 0.156, 0.945, 0.006);
+    const p1Init = new THREE.Vector3(side * 0.235, 0.775, 0.025);
+    const p2Init = new THREE.Vector3(side * 0.198, 0.605, 0.050);
 
-    const initGeo = buildTaperedLimbGeo(p0Init, p1Init, p2Init, ARM_R0, ARM_R1, ARM_R2, 36);
+    const initGeo = buildCurvedStickLimbGeo(p0Init, p1Init, p2Init, ARM_CORE_R, 16, 18, 0.78);
     const sMat = side === 1 ? sleeveMatR : sleeveMatL;
 
     const mesh = new THREE.Mesh(initGeo, sMat);
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
     armGroup.add(mesh);
-    const outMesh = useInnerInk || useScreenInk ? null : new THREE.Mesh(buildSmoothOutlineGeometry(initGeo), outlineLimb);
-    if (outMesh) mesh.add(outMesh);
 
-    const handPivot = new THREE.Group();
-    handPivot.position.copy(p2Init);
-    armGroup.add(handPivot);
+    const outMesh = useScreenInk ? null : new THREE.Mesh(initGeo, outlineArm);
+    if (outMesh) {
+      outMesh.castShadow = false;
+      outMesh.receiveShadow = false;
+      mesh.add(outMesh);
+    }
 
-    const handGeo = track(buildCartoonHandGeo(side));
-    addOutlined3D(handPivot, handGeo, skinMat, outlineSmall, true);
-
-    const upAxis = new THREE.Vector3(0, 1, 0);
-    const foreDir = new THREE.Vector3();
+    const handMesh = new THREE.Mesh(sharedHandGeo, solidInkMat);
+    handMesh.castShadow = false;
+    handMesh.receiveShadow = false;
+    handMesh.position.copy(p2Init);
+    armGroup.add(handMesh);
 
     const setPose = (sh: THREE.Vector3, el: THREE.Vector3, wr: THREE.Vector3) => {
-      const nextGeo = buildTaperedLimbGeo(sh, el, wr, ARM_R0, ARM_R1, ARM_R2, 36);
+      const nextGeo = buildCurvedStickLimbGeo(sh, el, wr, ARM_CORE_R, 16, 18, 0.78);
       mesh.geometry.dispose();
       mesh.geometry = nextGeo;
       if (outMesh) {
-        outMesh.geometry.dispose();
-        outMesh.geometry = buildSmoothOutlineGeometry(nextGeo);
+        outMesh.geometry = nextGeo;
       }
-
-      handPivot.position.copy(wr);
-      foreDir.subVectors(wr, el).normalize();
-      if (foreDir.lengthSq() > 0.01) {
-        handPivot.quaternion.setFromUnitVectors(upAxis, foreDir);
-      }
+      handMesh.position.copy(wr);
     };
 
     const cleanup = () => {
       mesh.geometry.dispose();
-      if (outMesh) outMesh.geometry.dispose();
     };
 
     return { setPose, cleanup };
@@ -1869,39 +2240,28 @@ export function createFullChar3D(
     headTex.anisotropy = 8;
 
     const headCardMat = track(
-      flat2D
-        ? new THREE.MeshStandardMaterial({
-            map: headTex,
-            emissiveMap: headTex,
-            emissive: new THREE.Color("#ffffff"),
-            emissiveIntensity: effCardEmissive,
-            transparent: true,
-            alphaTest: 0.08,
-            side: THREE.DoubleSide,
-            roughness: 1.0,
-            metalness: 0.0,
-          })
-        : applyKlausCharShader(
-            new THREE.MeshStandardMaterial({
-              map: headTex,
-              emissiveMap: headTex,
-              emissive: new THREE.Color("#ffffff"),
-              emissiveIntensity,
-              transparent: true,
-              alphaTest: 0.08,
-              side: THREE.DoubleSide,
-              roughness: 0.90,
-              metalness: 0.0,
-            })
-          )
+      applyKlausFaceDomeShader(
+        new THREE.MeshStandardMaterial({
+          map: headTex,
+          emissiveMap: headTex,
+          emissive: new THREE.Color("#ffffff"),
+          emissiveIntensity: flat2D ? effCardEmissive : emissiveIntensity,
+          transparent: true,
+          alphaTest: 0.45,
+          side: THREE.DoubleSide,
+          roughness: flat2D ? 0.96 : 0.90,
+          metalness: 0.0,
+        }),
+        flat2D
+      )
     );
 
     const headPlaneGeo = track(new THREE.PlaneGeometry(600 * PX, (headCardYMax - headCardYMin) * PX));
     const headCardMesh = new THREE.Mesh(headPlaneGeo, headCardMat);
     headCardMesh.castShadow = false;
     headCardMesh.receiveShadow = false;
-    // Offset plane relative to NECK_PIVOT_Y so the 2D neck sits dead-center INSIDE the 3D collar ring!
-    headCardMesh.position.set(0, headCardCenterY - NECK_PIVOT_Y, 0);
+    // Offset plane relative to 2D reference neck Y so the 2D neck sits dead-center INSIDE the 3D collar ring!
+    headCardMesh.position.set(0, headCardCenterY - ORIG_NECK_Y_2D, 0);
     headGroup.add(headCardMesh);
   } else {
     const neckGeo = track(new THREE.CylinderGeometry(0.046, 0.054, 0.115, 20));
@@ -2052,12 +2412,12 @@ export function createFullChar3D(
     const crouchDrop =
       Math.max(0, -squash) * (65 * PX) +
       Math.max(0, kneeBend) * (26 * PX) +
-      (isSeated ? (hideSeatedLegs || legMode === "none" ? 0.012 : 44 * PX) : 0);
+      (isSeated ? (hideSeatedLegs || legMode === "none" ? 0.175 : 0.045) : 0);
     const stretchRise = Math.max(0, squash) * (10 * PX);
     const pelvisNowY = PELVIS_Y + walkBob - crouchDrop + stretchRise;
 
-    const legRestHalf = 0.1865; // Matches standing hip-to-ankle (0.371 m) so standing legs stay crisp & straight!
-    const stanceX = 0.088 + stanceWidth * 0.055;
+    const legRestHalf = 0.284; // Matches standing hip-to-ankle (0.566 m) so taller stick legs stay crisp & straight!
+    const stanceX = 0.068 + stanceWidth * 0.048;
 
     if (use2DLegs && legsPivot && legsCtx && legsCanvas && legsTex) {
       if (isSeated && hideSeatedLegs) {
@@ -2115,35 +2475,42 @@ export function createFullChar3D(
         legsTex.needsUpdate = true;
       }
     } else if (legL && legR) {
-      if (isSeated) {
-        for (const side of [-1, 1] as const) {
-          const leg = side < 0 ? legL : legR;
-          const hip = new THREE.Vector3(side * 0.092, pelvisNowY + 0.03, 0.0);
-          const knee = new THREE.Vector3(side * 0.098, pelvisNowY + 0.01, 0.25);
-          const ankle = new THREE.Vector3(side * 0.098, 0.056, 0.26);
-          leg.setPose(hip, knee, ankle, 0);
-        }
+      if (isSeated && hideSeatedLegs) {
+        legL.setVisible(false);
+        legR.setVisible(false);
       } else {
-        const strideLen = 0.22 + runAmt * 0.16;
-        const liftAmp = 0.075 + runAmt * 0.08;
+        legL.setVisible(true);
+        legR.setVisible(true);
+        if (isSeated) {
+          for (const side of [-1, 1] as const) {
+            const leg = side < 0 ? legL : legR;
+            const hip = new THREE.Vector3(side * 0.072, pelvisNowY + 0.025, 0.0);
+            const knee = new THREE.Vector3(side * 0.076, pelvisNowY + 0.005, 0.24);
+            const ankle = new THREE.Vector3(side * 0.076, ANKLE_FLOOR_Y, 0.25);
+            leg.setPose(hip, knee, ankle, 0);
+          }
+        } else {
+          const strideLen = 0.24 + runAmt * 0.16;
+          const liftAmp = 0.080 + runAmt * 0.08;
 
-        const hipL = new THREE.Vector3(-stanceX * 0.95, pelvisNowY + 0.035, 0);
-        const ankleL = new THREE.Vector3(
-          -stanceX,
-          0.056 + liftL * liftAmp,
-          walking ? stride * strideLen : 0
-        );
-        const kneeL = solveKneeIK3D(hipL, ankleL, legRestHalf, legRestHalf, forwardZ);
-        legL.setPose(hipL, kneeL, ankleL, walking ? -liftL * (0.28 + runAmt * 0.22) : 0);
+          const hipL = new THREE.Vector3(-stanceX * 0.96, pelvisNowY + 0.030, 0);
+          const ankleL = new THREE.Vector3(
+            -stanceX,
+            ANKLE_FLOOR_Y + liftL * liftAmp,
+            walking ? stride * strideLen : 0
+          );
+          const kneeL = solveKneeIK3D(hipL, ankleL, legRestHalf, legRestHalf, forwardZ);
+          legL.setPose(hipL, kneeL, ankleL, walking ? -liftL * (0.28 + runAmt * 0.22) : 0);
 
-        const hipR = new THREE.Vector3(stanceX * 0.95, pelvisNowY + 0.035, 0);
-        const ankleR = new THREE.Vector3(
-          stanceX,
-          0.056 + liftR * liftAmp,
-          walking ? -stride * strideLen : 0
-        );
-        const kneeR = solveKneeIK3D(hipR, ankleR, legRestHalf, legRestHalf, forwardZ);
-        legR.setPose(hipR, kneeR, ankleR, walking ? -liftR * (0.28 + runAmt * 0.22) : 0);
+          const hipR = new THREE.Vector3(stanceX * 0.96, pelvisNowY + 0.030, 0);
+          const ankleR = new THREE.Vector3(
+            stanceX,
+            ANKLE_FLOOR_Y + liftR * liftAmp,
+            walking ? -stride * strideLen : 0
+          );
+          const kneeR = solveKneeIK3D(hipR, ankleR, legRestHalf, legRestHalf, forwardZ);
+          legR.setPose(hipR, kneeR, ankleR, walking ? -liftR * (0.28 + runAmt * 0.22) : 0);
+        }
       }
     }
 
@@ -2190,8 +2557,8 @@ export function createFullChar3D(
       const elev = Math.atan2(tmpLocalCam.y - 1.10, localHoriz);
       const effPitch = opts.cameraPitch !== undefined ? opts.cameraPitch : auto.cameraPitch;
 
-      // Keep 2D head card centered inside the 3D collar ring, smoothly billboarded toward camera!
-      neckGroup.position.set(0, NECK_PIVOT_Y + Math.max(0, effPitch) * 0.022, 0);
+      // Keep 2D head card at exact consistent neck height inside the 3D collar ring across all camera pitches!
+      neckGroup.position.set(0, NECK_PIVOT_Y, 0);
       headGroup.position.set(0, 0, 0);
       headGroup.rotation.set(0, localBillboardYaw, 0, "YXZ");
       headGroup.rotation.x = -elev * 0.20 - upperPivot.rotation.x;
@@ -2230,7 +2597,7 @@ export function createFullChar3D(
       headGroup.rotation.set(effLookY * 0.14, effLookX * 0.22, -effHeadTilt);
     }
 
-    // 5. Expressive 3D Tapered Arms & Sculpted Hands
+    // 5. Expressive Ricks-Clips Thin-Line Curved 3D Stick Arms & Clean Ball Hands
     const [lxOff, lyOff] = armOffsetL;
     const [rxOff, ryOff] = armOffsetR;
     const oxL = lxOff * PX;
@@ -2239,142 +2606,110 @@ export function createFullChar3D(
     const oyR = -ryOff * PX;
 
     const armSwing = walking ? stride * (0.22 + runAmt * 0.14) : 0;
-    // Signature 2D Ricks-Clips asymmetric arm depth layering ("near arm OVER body, far arm UNDER body"):
-    //  - In front/3/4 view (`camDirZ > 0`), the near/leading arm (`overAmt = 1`, viewer-right by default matching 2D `modernChar`)
-    //    sits cleanly OVER the hoodie chest & hip with its full rounded shoulder dome + bold ink arc,
-    //    while the far arm (`overAmt = 0`, viewer-left by default) tucks cleanly UNDER/BEHIND the hoodie side edge!
-    //  - In 90° profile (`camDirZ -> 0`), both shoulders smoothly converge to centered torso side (`z = +0.004`).
-    //  - In 180° back view (`camDirZ -> -1`), the near-side arm wraps cleanly over the back while the far arm tucks forward.
-    const camDirX = Math.max(-1, Math.min(1, tmpLocalCam.x / localHoriz));
-    const facingBias = (opts.facing ?? 1) * 0.14;
-    const rawDom = camDirX + facingBias;
-    const smoothOverR = Math.max(0, Math.min(1, (rawDom + 0.18) / 0.36));
-    const overR = smoothOverR * smoothOverR * (3 - 2 * smoothOverR); // 1.0 at front & right-3/4, 0.0 at left-3/4
-    const overL = 1.0 - overR;
 
-    const frontBoost = Math.pow(Math.max(0, camDirZ), 1.8);
-    const backBoost = Math.pow(Math.max(0, -camDirZ), 1.8);
-    const lerpZ = (underZ: number, overZ: number, t: number) => underZ + (overZ - underZ) * t;
+    // Symmetrical side-attached shoulders tucked cleanly into the compact upper torso side silhouette!
+    // (Zero protruding shoulder lumps over the chest — matches Ricks Clips from every 360° angle!)
+    const shL = new THREE.Vector3(isSeated ? -0.160 : -0.156, 0.945, isSeated ? 0.014 : 0.006);
+    const shR = new THREE.Vector3(isSeated ? 0.160 : 0.156, 0.945, isSeated ? 0.014 : 0.006);
 
-    const shZStandFor = (overT: number) =>
-      0.004 + frontBoost * lerpZ(-0.094, 0.128, overT) - backBoost * lerpZ(-0.088, 0.104, overT);
-    const shZSeatFor = (overT: number) =>
-      0.012 + frontBoost * lerpZ(-0.084, 0.120, overT) - backBoost * lerpZ(-0.076, 0.092, overT);
-
-    const shL = new THREE.Vector3(
-      isSeated ? -0.194 : -0.182,
-      1.036,
-      isSeated ? shZSeatFor(overL) : shZStandFor(overL)
-    );
-    const shR = new THREE.Vector3(
-      isSeated ? 0.194 : 0.182,
-      1.036,
-      isSeated ? shZSeatFor(overR) : shZStandFor(overR)
-    );
-
-    const idleElZFor = (overT: number) =>
-      0.008 + frontBoost * lerpZ(-0.088, 0.105, overT) - backBoost * lerpZ(-0.072, 0.078, overT);
-    const idleWrZFor = (overT: number) =>
-      0.036 + frontBoost * lerpZ(-0.115, 0.120, overT) - backBoost * lerpZ(-0.068, 0.055, overT);
-    // Seated elbows & wrists clear the wide hoodie belly (`rx = 0.245, rzFront = 0.174`) cleanly on BOTH sides
-    // so the under-body arm NEVER pierces the torso wall while coming forward onto the lap!
-    const seatElXFor = (overT: number) => lerpZ(0.280, 0.268, overT);
-    const seatWrXFor = (overT: number) => lerpZ(0.236, 0.214, overT);
-    const seatElZFor = (overT: number) => 0.055 + frontBoost * lerpZ(-0.015, 0.125, overT);
-    const seatWrZFor = (overT: number) => lerpZ(0.195, 0.248, overT);
-
-    // Exact 1:1 `drawModernChar` idle/walking/seated elbow & wrist coordinates!
-    let elL = isSeated
-      ? new THREE.Vector3(-seatElXFor(overL) + oxL * 0.3, 0.790 + oyL * 0.3, seatElZFor(overL))
-      : new THREE.Vector3(-0.255 + oxL * 0.4, 0.791 + oyL * 0.4, -armSwing * 0.45 + idleElZFor(overL));
-    let wrL = isSeated
-      ? new THREE.Vector3(-seatWrXFor(overL) + oxL * 0.4, 0.578 + oyL * 0.4, seatWrZFor(overL))
-      : new THREE.Vector3(-0.246 + oxL, 0.568 + oyL, -armSwing + idleWrZFor(overL));
-    let elR = isSeated
-      ? new THREE.Vector3(seatElXFor(overR) + oxR * 0.3, 0.790 + oyR * 0.3, seatElZFor(overR))
-      : new THREE.Vector3(0.255 + oxR * 0.4, 0.791 + oyR * 0.4, armSwing * 0.45 + idleElZFor(overR));
-    let wrR = isSeated
-      ? new THREE.Vector3(seatWrXFor(overR) + oxR * 0.4, 0.578 + oyR * 0.4, seatWrZFor(overR))
-      : new THREE.Vector3(0.246 + oxR, 0.568 + oyR, armSwing + idleWrZFor(overR));
+    // Smooth curved Ricks-Clips idle / walking / seated arm arcs proportioned to the shorter torso!
+    // When seated at a desk (`!hideSeatedLegs`), arms curve gently forward onto tabletop height (`y ≈ 0.825 m`) so hands NEVER drop through desks!
+    const seatDeskArms = isSeated && !hideSeatedLegs;
+    let elL = seatDeskArms
+      ? new THREE.Vector3(-0.245 + oxL * 0.3, 0.835 + oyL * 0.3, 0.095)
+      : isSeated
+      ? new THREE.Vector3(-0.248 + oxL * 0.3, 0.785 + oyL * 0.3, 0.095)
+      : new THREE.Vector3(-0.235 + oxL * 0.4, 0.775 + oyL * 0.4, 0.025 - armSwing * 0.45);
+    let wrL = seatDeskArms
+      ? new THREE.Vector3(-0.145 + oxL * 0.4, 0.818 + oyL * 0.4, 0.215)
+      : isSeated
+      ? new THREE.Vector3(-0.135 + oxL * 0.4, 0.645 + oyL * 0.4, 0.205)
+      : new THREE.Vector3(-0.198 + oxL, 0.605 + oyL, 0.050 - armSwing);
+    let elR = seatDeskArms
+      ? new THREE.Vector3(0.245 + oxR * 0.3, 0.835 + oyR * 0.3, 0.095)
+      : isSeated
+      ? new THREE.Vector3(0.248 + oxR * 0.3, 0.785 + oyR * 0.3, 0.095)
+      : new THREE.Vector3(0.235 + oxR * 0.4, 0.775 + oyR * 0.4, 0.025 + armSwing * 0.45);
+    let wrR = seatDeskArms
+      ? new THREE.Vector3(0.145 + oxR * 0.4, 0.818 + oyR * 0.4, 0.215)
+      : isSeated
+      ? new THREE.Vector3(0.135 + oxR * 0.4, 0.645 + oyR * 0.4, 0.205)
+      : new THREE.Vector3(0.198 + oxR, 0.605 + oyR, 0.050 + armSwing);
 
     if (armPose === "hips") {
-      // Exact 1:1 `modernChar.ts` hands-on-hips geometry: near arm cleanly OVER hoodie, far arm tucked UNDER torso edge!
-      const hipElZFor = (overT: number) =>
-        0.012 + frontBoost * lerpZ(-0.092, 0.128, overT) - backBoost * lerpZ(-0.078, 0.092, overT);
-      const hipWrZFor = (overT: number) =>
-        0.030 + frontBoost * lerpZ(-0.128, 0.172, overT) - backBoost * lerpZ(-0.072, 0.055, overT);
-      elL = new THREE.Vector3(-0.330 + oxL * 0.4, 0.864 + oyL * 0.4, hipElZFor(overL));
-      wrL = new THREE.Vector3(-0.214 + oxL * 0.2, 0.668 + oyL * 0.2, hipWrZFor(overL));
-      elR = new THREE.Vector3(0.330 + oxR * 0.4, 0.864 + oyR * 0.4, hipElZFor(overR));
-      wrR = new THREE.Vector3(0.214 + oxR * 0.2, 0.668 + oyR * 0.2, hipWrZFor(overR));
+      // Iconic Ricks-Clips graceful curved side loop resting ball hands cleanly on the compact hips!
+      elL = new THREE.Vector3(-0.310 + oxL * 0.4, 0.800 + oyL * 0.4, 0.040);
+      wrL = new THREE.Vector3(-0.175 + oxL * 0.2, 0.660 + oyL * 0.2, 0.105);
+      elR = new THREE.Vector3(0.310 + oxR * 0.4, 0.800 + oyR * 0.4, 0.040);
+      wrR = new THREE.Vector3(0.175 + oxR * 0.2, 0.660 + oyR * 0.2, 0.105);
     } else if (armPose === "raise_right") {
-      elR = new THREE.Vector3(0.345, 0.960, 0.065);
-      wrR = new THREE.Vector3(0.425, 1.155, 0.135);
+      elR = new THREE.Vector3(0.285, 0.905, 0.055);
+      wrR = new THREE.Vector3(0.350, 1.080, 0.115);
     } else if (armPose === "wave") {
-      const wv = Math.sin(wavePhase * Math.PI * 2 + lt * 7.5) * 0.075;
-      elR = new THREE.Vector3(0.355, 0.995, 0.06);
-      wrR = new THREE.Vector3(0.415 + wv, 1.245, 0.11);
+      const wv = Math.sin(wavePhase * Math.PI * 2 + lt * 7.5) * 0.065;
+      elR = new THREE.Vector3(0.290, 0.935, 0.050);
+      wrR = new THREE.Vector3(0.340 + wv, 1.155, 0.100);
     } else if (armPose === "point") {
-      elR = new THREE.Vector3(0.265, 0.985, 0.195);
-      wrR = new THREE.Vector3(0.215, 1.025, 0.425);
+      elR = new THREE.Vector3(0.230, 0.925, 0.175);
+      wrR = new THREE.Vector3(0.185, 0.960, 0.375);
     } else if (armPose === "plead") {
-      elL = new THREE.Vector3(-0.325, 0.875, 0.105);
-      wrL = new THREE.Vector3(-0.355, 1.085, 0.235);
-      elR = new THREE.Vector3(0.325, 0.875, 0.105);
-      wrR = new THREE.Vector3(0.355, 1.085, 0.235);
+      elL = new THREE.Vector3(-0.275, 0.840, 0.095);
+      wrL = new THREE.Vector3(-0.300, 1.020, 0.205);
+      elR = new THREE.Vector3(0.275, 0.840, 0.095);
+      wrR = new THREE.Vector3(0.300, 1.020, 0.205);
     } else if (armPose === "hold_both") {
-      elL = new THREE.Vector3(-0.31, 0.86, 0.14);
-      wrL = new THREE.Vector3(-0.18, 0.96, 0.34);
-      elR = new THREE.Vector3(0.31, 0.86, 0.14);
-      wrR = new THREE.Vector3(0.18, 0.96, 0.34);
+      elL = new THREE.Vector3(-0.260, 0.825, 0.125);
+      wrL = new THREE.Vector3(-0.150, 0.905, 0.295);
+      elR = new THREE.Vector3(0.260, 0.825, 0.125);
+      wrR = new THREE.Vector3(0.150, 0.905, 0.295);
     } else if (armPose === "hold_phone") {
-      elR = new THREE.Vector3(0.275, 0.815, 0.155);
-      wrR = new THREE.Vector3(0.115, 0.975, 0.325);
+      elR = new THREE.Vector3(0.235, 0.805, 0.135);
+      wrR = new THREE.Vector3(0.095, 0.930, 0.285);
     } else if (armPose === "dance") {
       const dw = Math.sin(dancePhase * Math.PI * 2);
-      elL = new THREE.Vector3(-0.345 + dw * 0.04, 1.04 - dw * 0.10, 0.05);
-      wrL = new THREE.Vector3(-0.425 + dw * 0.07, 1.26 - dw * 0.14, 0.08);
-      elR = new THREE.Vector3(0.345 + dw * 0.04, 1.04 + dw * 0.10, 0.05);
-      wrR = new THREE.Vector3(0.425 + dw * 0.07, 1.26 + dw * 0.14, 0.08);
+      elL = new THREE.Vector3(-0.290 + dw * 0.035, 0.975 - dw * 0.08, 0.05);
+      wrL = new THREE.Vector3(-0.355 + dw * 0.06, 1.170 - dw * 0.12, 0.08);
+      elR = new THREE.Vector3(0.290 + dw * 0.035, 0.975 + dw * 0.08, 0.05);
+      wrR = new THREE.Vector3(0.355 + dw * 0.06, 1.170 + dw * 0.12, 0.08);
     } else if (armPose === "shove_both") {
       const th = Math.max(0, Math.min(1, actionPhase));
-      elL = new THREE.Vector3(-0.26, 0.96, 0.16 + th * 0.10);
-      wrL = new THREE.Vector3(-0.20, 1.00, 0.32 + th * 0.20);
-      elR = new THREE.Vector3(0.26, 0.96, 0.16 + th * 0.10);
-      wrR = new THREE.Vector3(0.20, 1.00, 0.32 + th * 0.20);
+      elL = new THREE.Vector3(-0.225, 0.905, 0.145 + th * 0.09);
+      wrL = new THREE.Vector3(-0.170, 0.940, 0.285 + th * 0.18);
+      elR = new THREE.Vector3(0.225, 0.905, 0.145 + th * 0.09);
+      wrR = new THREE.Vector3(0.170, 0.940, 0.285 + th * 0.18);
     } else if (armPose === "reach_down") {
-      elL = new THREE.Vector3(-0.26, 0.81, 0.12);
-      wrL = new THREE.Vector3(-0.21, 0.62, 0.24);
-      elR = new THREE.Vector3(0.26, 0.81, 0.12);
-      wrR = new THREE.Vector3(0.21, 0.62, 0.24);
+      elL = new THREE.Vector3(-0.225, 0.780, 0.110);
+      wrL = new THREE.Vector3(-0.175, 0.625, 0.215);
+      elR = new THREE.Vector3(0.225, 0.780, 0.110);
+      wrR = new THREE.Vector3(0.175, 0.625, 0.215);
     } else if (armPose === "tumble_back") {
-      elL = new THREE.Vector3(-0.35, 1.08, 0.06);
-      wrL = new THREE.Vector3(-0.44, 1.28, 0.12);
-      elR = new THREE.Vector3(0.35, 1.08, 0.06);
-      wrR = new THREE.Vector3(0.44, 1.28, 0.12);
+      elL = new THREE.Vector3(-0.295, 1.005, 0.055);
+      wrL = new THREE.Vector3(-0.365, 1.185, 0.110);
+      elR = new THREE.Vector3(0.295, 1.005, 0.055);
+      wrR = new THREE.Vector3(0.365, 1.185, 0.110);
     } else if (armPose === "hold_clipboard") {
-      elL = new THREE.Vector3(-0.28, 0.84, 0.12);
-      wrL = new THREE.Vector3(-0.18, 0.94, 0.30);
-      elR = new THREE.Vector3(0.28, 0.84, 0.12);
-      wrR = new THREE.Vector3(0.18, 0.94, 0.30);
+      elL = new THREE.Vector3(-0.240, 0.815, 0.110);
+      wrL = new THREE.Vector3(-0.150, 0.895, 0.265);
+      elR = new THREE.Vector3(0.240, 0.815, 0.110);
+      wrR = new THREE.Vector3(0.150, 0.895, 0.265);
     } else if (armPose === "pull_overhead") {
-      elL = new THREE.Vector3(-0.32, 1.24, 0.10);
-      wrL = new THREE.Vector3(-0.28, 1.56, 0.18);
-      elR = new THREE.Vector3(0.32, 1.24, 0.10);
-      wrR = new THREE.Vector3(0.28, 1.56, 0.18);
+      elL = new THREE.Vector3(-0.265, 1.140, 0.090);
+      wrL = new THREE.Vector3(-0.230, 1.430, 0.160);
+      elR = new THREE.Vector3(0.265, 1.140, 0.090);
+      wrR = new THREE.Vector3(0.230, 1.430, 0.160);
     }
 
     armL.setPose(shL, elL, wrL);
     armR.setPose(shR, elR, wrR);
   };
 
-  if (layer !== undefined) {
+  if (effLayer !== undefined) {
     if (useScreenInk) {
       // Only 2D billboard cards stay on NOINK; 3D body meshes stay on layer 0 for crisp screen-space InkPass!
-      headGroup.traverse((obj) => obj.layers.set(layer));
-      for (const card of noInkCards) card.layers.set(layer);
+      headGroup.traverse((obj) => obj.layers.set(effLayer));
+      for (const card of noInkCards) card.layers.set(effLayer);
     } else {
-      root.traverse((obj) => obj.layers.set(layer));
+      root.traverse((obj) => obj.layers.set(effLayer));
     }
   }
 

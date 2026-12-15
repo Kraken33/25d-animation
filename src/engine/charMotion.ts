@@ -682,3 +682,31 @@ export function composeCharMotion(
   if (footRX !== 0 || footRY !== 0) out.footOffsetR = [footRX, footRY];
   return out;
 }
+
+/**
+ * Exact foot-to-floor locked walking helper for `fullChar3d.ts` (`strideLen = 0.24 m` -> `0.96 m` per full 2-step cycle).
+ * Guarantees:
+ *   1. Character `yaw` always points straight along travel vector `atan2(dx, dz)` (zero sideways crab-drifting).
+ *   2. `walkPhase = distanceTraveled / 0.96` (feet plant cleanly on floor tiles with zero jerking or ice-skating).
+ *   3. `walkPhase = 0` whenever stationary (`c <= 0` or `c >= 1`, or `totalDist <= 0.05`).
+ */
+export const WALK_STRIDE_METERS = 0.96;
+
+export function walkAlong(
+  from: [number, number, number],
+  to: [number, number, number],
+  progress: number,
+  restYaw?: number
+): { pos: [number, number, number]; yaw: number; walkPhase: number; walking: boolean } {
+  const c = Math.max(0, Math.min(1, progress));
+  const dx = to[0] - from[0];
+  const dy = to[1] - from[1];
+  const dz = to[2] - from[2];
+  const totalDist = Math.hypot(dx, dz);
+  const pos: [number, number, number] = [from[0] + dx * c, from[1] + dy * c, from[2] + dz * c];
+  const walkYaw = totalDist > 1e-4 ? Math.atan2(dx, dz) : restYaw ?? 0;
+  const walking = c > 0.002 && c < 0.998 && totalDist > 0.05;
+  const yaw = walking ? walkYaw : restYaw !== undefined ? restYaw : walkYaw;
+  const walkPhase = walking ? (totalDist * c) / WALK_STRIDE_METERS : 0;
+  return { pos, yaw, walkPhase, walking };
+}

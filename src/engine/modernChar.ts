@@ -209,6 +209,40 @@ function shadeHex(hex: string, factor: number): string {
   return `#${c(16)}${c(8)}${c(0)}`;
 }
 
+/**
+ * Hue-shifted painterly skin shading (Klaus / Ricks Clips warmth):
+ * Shadows shift subtly warmer/rosier (keeping red slightly higher than green/blue) so shaded
+ * cheeks & jawlines look velvety terracotta-peach instead of muddy grey; highlights stay luminous cream!
+ */
+function shadeSkinHex(hex: string, factor: number): string {
+  const n = parseInt(hex.replace("#", ""), 16);
+  const r0 = (n >> 16) & 255;
+  const g0 = (n >> 8) & 255;
+  const b0 = n & 255;
+  const isDark = factor < 1;
+  const rF = isDark ? factor + (1 - factor) * 0.14 : factor;
+  const gF = isDark ? factor * 0.96 : factor * 0.995;
+  const bF = isDark ? factor * 0.93 : factor * 0.985;
+  const clamp = (v: number) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
+  return `#${clamp(r0 * rF)}${clamp(g0 * gF)}${clamp(b0 * bF)}`;
+}
+
+function createPainterlyFaceFill(
+  ctx: CanvasRenderingContext2D,
+  skinHex: string,
+  turn34: number,
+  isProfile: boolean
+): CanvasGradient {
+  const lx = isProfile ? 26 : -14 + turn34 * 18;
+  const ly = -22;
+  const grad = ctx.createRadialGradient(lx, ly, 18, 4, 7, 136);
+  grad.addColorStop(0.0, shadeSkinHex(skinHex, 1.04));
+  grad.addColorStop(0.54, skinHex);
+  grad.addColorStop(0.82, shadeSkinHex(skinHex, 0.91));
+  grad.addColorStop(1.0, shadeSkinHex(skinHex, 0.79));
+  return grad;
+}
+
 // --- Preset Protagonist Candidates ---
 export const HERO_VARIANTS: Record<"A" | "B" | "C", { name: string; label: string; cfg: ModernCharConfig }> = {
   A: {
@@ -2281,14 +2315,24 @@ function drawHeadNode(
     ctx.closePath();
   };
 
-  // Fill clean skin base (or charcoal ski-mask knit when wearing balaclava!)
+  // Fill lush painterly skin volume gradient (or charcoal ski-mask knit when wearing balaclava!)
   headPath();
-  ctx.fillStyle = cfg.balaclava ? "#1e202c" : cfg.skin;
+  ctx.fillStyle = cfg.balaclava ? "#1e202c" : createPainterlyFaceFill(ctx, cfg.skin, turn34, isProfile);
   ctx.fill();
 
-  // Clip interior head details (jaw stubble, beard, sculpted wavy bangs, or balaclava eye cutout)
+  // Clip interior head details (jaw shade, stubble, beard, sculpted wavy bangs, or balaclava eye cutout)
   ctx.save();
   ctx.clip();
+
+  if (!cfg.balaclava) {
+    // Balanced velvety lower-jaw & chin contour wash (sweet-spot Ricks-Clips softness!)
+    const chinWash = ctx.createLinearGradient(0, 32, 0, 102);
+    chinWash.addColorStop(0.0, "rgba(118, 52, 46, 0.0)");
+    chinWash.addColorStop(0.59, "rgba(118, 52, 46, 0.065)");
+    chinWash.addColorStop(1.0, "rgba(86, 36, 42, 0.17)");
+    ctx.fillStyle = chinWash;
+    ctx.fillRect(-130, 26, 260, 90);
+  }
 
   if (cfg.balaclava) {
     // Subtle dark fabric rib seam down the center + asymmetric Bézier eye-window cutout exposing skin
@@ -2405,7 +2449,7 @@ function drawHeadNode(
     ctx.fill();
   }
 
-  // Sculpted interior hair cap + asymmetric wavy bangs (expands downward over forehead on high top-down!)
+  // Sculpted interior hair cap + asymmetric wavy bangs with soft hairline cast shadow onto forehead!
   ctx.save();
   if (hi > 0.01) {
     ctx.translate(0, -108);
@@ -2416,7 +2460,27 @@ function drawHeadNode(
     ctx.scale(1.0, Math.max(0.68, 1.0 - lo * 0.28));
     ctx.translate(0, 108);
   }
+  if (!cfg.balaclava && cfg.hairStyle !== "scientist_bald") {
+    ctx.shadowColor = "rgba(62, 26, 32, 0.24)";
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetX = 1.2;
+    ctx.shadowOffsetY = 7;
+  }
   drawStylizedHairInterior(ctx, cfg, isProfile || halfFace45, turn34);
+  ctx.shadowColor = "transparent";
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 0;
+
+  // Subtle warm crown sheen across upper hair mass so hair shares soft 3D head volume
+  if (!cfg.balaclava && cfg.hairStyle !== "scientist_bald" && cfg.hairStyle !== "beanie") {
+    const crownGlow = ctx.createRadialGradient(-22, -88, 10, -10, -82, 86);
+    crownGlow.addColorStop(0.0, "rgba(255, 224, 196, 0.105)");
+    crownGlow.addColorStop(0.65, "rgba(255, 224, 196, 0.032)");
+    crownGlow.addColorStop(1.0, "rgba(255, 224, 196, 0.0)");
+    ctx.fillStyle = crownGlow;
+    ctx.fillRect(-120, -130, 240, 96);
+  }
   ctx.restore();
 
   // Subtle underside jaw shadow plane visible ONLY on dramatic low-angle shots!
@@ -2469,7 +2533,7 @@ function drawHeadNode(
   if (hasContinuousYaw && !isProfile && !halfFace45 && turn34 < 0.36) {
     const fVis = 1 - turn34 / 0.36;
     const fEarX = 94 - (1 - fVis) * 8;
-    ctx.fillStyle = cfg.balaclava ? "#1e202c" : cfg.skin;
+    ctx.fillStyle = cfg.balaclava ? "#1e202c" : shadeSkinHex(cfg.skin, 0.91);
     ctx.strokeStyle = CHAR_INK;
     ctx.lineWidth = OUTER_INK * 0.85;
     ctx.beginPath();
@@ -2479,7 +2543,7 @@ function drawHeadNode(
     ctx.fill();
     ctx.stroke();
   }
-  ctx.fillStyle = cfg.balaclava ? "#1e202c" : cfg.skin;
+  ctx.fillStyle = cfg.balaclava ? "#1e202c" : shadeSkinHex(cfg.skin, 0.925);
   ctx.strokeStyle = CHAR_INK;
   ctx.lineWidth = OUTER_INK * 0.85;
   ctx.beginPath();

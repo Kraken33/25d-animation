@@ -16,12 +16,19 @@ Never build all acts blind and launch a full-episode render upfront. Build, spot
 
 ### 1. Implement One Act at a Time
 Consult [references/animation-and-camera-patterns.md](./references/animation-and-camera-patterns.md) for `charMotion.ts`, `camCraft.ts`, and portrait camera recipes:
-- **Camera & Framing:** Frame emotional close-ups tight (**head ~55–65% of portrait width**). Mix elevations (ground macros, high top-down POVs, aerials, Dutch tilts, reverse angles, over-the-shoulder two-shots). Verify no beams, railings, props, or foreground heads block faces.
-- **Character Acting (`src/engine/charMotion.ts` & `src/engine/liveChar.ts`):**
+- **Camera & Framing (Anti-Flat-Camera Rule):** Frame emotional close-ups tight (**head ~55–65% of portrait width**). Match the reference's real 3D perspectives — never flatten oblique 3/4 room shots, receding diagonal corridor walls, high-corner vantage points, over-the-shoulder foreground layering, or active pans/dollies into static `pos.x ≈ look.x` straight-on cameras. Verify no beams, railings, props, or foreground heads block faces.
+- **Character Acting & Locomotion (`src/engine/charMotion.ts` & `src/engine/liveChar.ts`):**
+  - **Foot-Locked Walking:** Always use `walkAlong(from, to, progress, restYaw)` from `src/engine/charMotion.ts` (`walkPhase = dist / 0.96`, `yaw = atan2(dx, dz)`). NEVER pass raw `t * k` radians into `walkPhase`, NEVER drift `pos` while `walkPhase === 0`, and NEVER walk in place.
+  - **Rig-Native Macro Hands, Hair & Speaking:** In macro prop shots, NEVER draw realistic skin hands, fingers, or wrists — either omit the hand completely or use **only the rig's round black-ink circle paw (`#1d1126`, zero wrist)**. Always use standard rig hairstyles (`long_hair`, `bob`, `bun`, etc.) — NEVER improvise 3D sphere hair. Whenever a character speaks or whispers, use `expr: "talking"` with rhythmic `mouthOpen` (fixed smile presets like `warm_smirk` do not animate the mouth).
   - Drive hero/speaking characters via `composeCharMotion(idlePersonality(t, preset, seed), ...)` with **1–2 purposeful story beats per shot** (`beatSigh`, `beatStartle`, `beatDoubleBlink`, `beatNod`, `beatHeadShake`, `beatLeanIn`, `beatDoubleTake`, `beatHeadTurnArc`, `eyeSaccade`). Keep motion grounded and restrained.
   - Use `autoViewFromCamera(charPos, charFacingYaw, camPos)` (or explicit `cameraYaw` / `cameraPitch`) under steep high/low/orbiting cameras so 2D cards never look like tilted flat cardboard.
   - Omit `liveTime` / use `idlePersonality(t, "frozen")` on paralyzed/frozen characters.
-  - Use `view: "profile"` + `facing: 1 | -1` for sideways movement; set `walkPhase: 0` whenever stationary (**never walk in place**).
+  - Use `view: "profile"` + `facing: 1 | -1` for sideways movement; set `walkPhase: 0` whenever stationary.
+- **3D Geometry, Lighting & Texture Hygiene (Pre-Flight):**
+  - **Zero Z-Fighting Shimmer:** Trim abutting room floors cleanly at thresholds (never overlap two floors at `y = 0`); place glass panels & decals `≥ 0.03 m` proud of doorframes/walls.
+  - **Zero Clipping:** Seat characters `≥ 0.25 m` behind table back edges; keep moving belts/props `≥ 0.8 m` clear of characters; verify hat/toque attachment Y via still (`~1.38` on standard rigs).
+  - **No Pitch-Black Voids:** Even dark/moody rooms must keep clear fill/rim light so background walls, doors, and signs stay readable.
+  - **Synchronous Static Textures:** Draw static procedural Canvas textures synchronously inside `useMemo` (never rely on `useEffect`, which can render black in `remotion still`).
 - **Dynamic Props:** Animate story props naturally (stamping footprints, fluttering kites/ribbons, rain ripples, lifted mid-stride shoes) instead of static sprites.
 - **Visual Look & Characters:** Follow `klaus-hd2d-rendering` for shaders/lighting/GPU-safe shadows and `bezier-character-design` for any new character rigs or expressions.
 - **Macro Caption Protection:** Add every ground-level/prop macro time range to `subTop` so captions shift to `position="top"` inside `SAFE_ZONES.combined` and never cover key numbers or props.
@@ -44,7 +51,8 @@ npm run typecheck && npm run render -- <Composition> \
 
 ### 3. Self-Inspect Before Presenting to User
 - **For original episodes:** Inspect 3–6 representative stills (via `remotion still` or frames from `actN.mp4`) with `read_file` to confirm clean framing, unobstructed faces, readable captions/HUDs, and grounded contact shadows.
-- **Optional QA Sheets (`make_qa_sheets.py`)** — use `compare` when adapting a reference video, or `motion` only when debugging a tricky animation/prop beat:
+- **For reference adaptations (MANDATORY 3-Frame `S/M/E` Check):** Do NOT rely on a single midpoint comparison alone. Before full-episode render, spot-check moving and oblique shots with a **side-by-side `ORIG (START/MID/END)` vs `OURS (START/MID/END)`** sheet (bundling once with `npx remotion bundle` and rendering stills in parallel takes ~20–30 s) so flat cameras, missing pans/dollies, drifting walks, and edge-clipped subjects are caught immediately.
+- **Optional QA Sheets (`make_qa_sheets.py`)** — use `compare` for drift scoring or `motion` when debugging a tricky animation/prop beat:
   ```bash
   # Reference comparison (ORIG top / OURS bottom with visual-drift score)
   python3 .agents/skills/episode-act-production/scripts/make_qa_sheets.py compare \

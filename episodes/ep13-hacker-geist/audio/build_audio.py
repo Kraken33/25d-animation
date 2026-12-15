@@ -22,6 +22,7 @@ Masters to -14.8 LUFS, True Peak <= -1.2 dBTP, 48 kHz stereo.
 import json
 import os
 import shutil
+import subprocess
 import sys
 import numpy as np
 from scipy import ndimage, signal
@@ -287,6 +288,47 @@ def sfx_paper_slide(dur: float = 0.28):
     return fades(nz * env * 0.36, 0.01, 0.04)
 
 
+def load_suno_bed(mp3_path: str, n_samples: int, voice_lufs: float) -> np.ndarray:
+    """Decode Suno MP3 to 48 kHz stereo float64, apply gentle vocal-pocket EQ, and match loudness relative to voice."""
+    tmp_wav = os.path.join(HERE, "_suno_bed_48k.wav")
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-i",
+            mp3_path,
+            "-ar",
+            str(SR),
+            "-ac",
+            "2",
+            "-c:a",
+            "pcm_s24le",
+            "-af",
+            "highpass=f=38,equalizer=f=2100:t=q:w=1.1:g=-2.4",
+            tmp_wav,
+        ],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    bed, _ = read_wav(tmp_wav)
+    os.remove(tmp_wav)
+    if bed.shape[1] < n_samples:
+        bed = np.pad(bed, ((0, 0), (0, n_samples - bed.shape[1])))
+    else:
+        bed = bed[:, :n_samples]
+    # Calibrate un-ducked music bed to sit ~7.5 dB below voiceover (ducks to ~-11.5 dB during speech!)
+    bed_lufs = integrated(bed)
+    bed = bed * dbg((voice_lufs - 7.5) - bed_lufs)
+    # Brief dramatic -5.5 dB dip during the door-lock click vacuum (s57..s59) so CLICK pops!
+    t_axis = np.arange(n_samples) / SR
+    lock_dip = np.ones(n_samples, dtype=np.float64)
+    lock_dip[(t_axis >= B["s57"]) & (t_axis <= B["s59"])] = dbg(-5.5)
+    lock_dip = ndimage.uniform_filter1d(lock_dip, size=int(0.28 * SR))
+    bed = bed * lock_dip[None, :]
+    return fades(bed, 0.04, 1.80)
+
+
 def main():
     voice_path = os.path.join(EP_DIR, "voice", "voice.wav")
     voice, _ = read_wav(voice_path)
@@ -454,6 +496,12 @@ def main():
     add(music, 104.20, spy_brass_stab([40, 47, 55, 59], dur=0.85, vel=0.22), gain_db=-6.5)
     add(music, 104.95, marimba_hit(76, dur=1.0, vel=0.22), gain_db=-7.5, pan=0.15)
 
+    # Override procedural score with custom Suno AI spy-heist track when present
+    suno_mp3 = os.path.join(HERE, "suno_bed.mp3")
+    use_suno = os.path.exists(suno_mp3)
+    if use_suno:
+        music = load_suno_bed(suno_mp3, N, integrated(voice))
+
     # =========================================================================
     # 2. SUBTLE AMBIENCE BED (Room tone + Cyber hum)
     # =========================================================================
@@ -549,14 +597,14 @@ def main():
     # =========================================================================
     v_env = np.abs(voice[0]) + np.abs(voice[1])
     v_smooth = ndimage.uniform_filter1d(v_env, size=int(0.18 * SR))
-    duck_gain = np.where(v_smooth > 0.015, dbg(-3.6), 1.0)
-    duck_gain = ndimage.uniform_filter1d(duck_gain, size=int(0.14 * SR))
+    duck_gain = np.where(v_smooth > 0.015, dbg(-4.0 if use_suno else -3.6), 1.0)
+    duck_gain = ndimage.uniform_filter1d(duck_gain, size=int(0.16 * SR))
 
     mix = (
         voice * dbg(0.0)
-        + music * duck_gain[None, :] * dbg(-7.8)
+        + music * duck_gain[None, :] * dbg(0.0 if use_suno else -7.8)
         + sfx * dbg(-2.5)
-        + amb * dbg(-4.0)
+        + amb * dbg(-6.0 if use_suno else -4.0)
     )
 
     # Gentle master fade in/out

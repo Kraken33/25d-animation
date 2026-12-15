@@ -25,7 +25,8 @@ Single end-to-end workflow for standalone German POV Shorts (**65–110 s**, str
    - **Act 2 · First Plan Fails (`10–38 s`):** Logical attempt brings brief hope (`+`), then gets crushed (`−−`).
    - **Act 3 · Mid-Anomaly (`38–55 s`):** Unexpected glitch, loophole, or false relief (`?!`) breaks the pattern.
    - **Act 4 · Crisis (`55–75 s`):** Ticking clock hits zero; irreversible choice + brief `[pause]` / tension drop before the reveal.
-   - **Act 5 · Paradigm-Shift Twist (`75–108 s`):** Pay off Clue #1 and invert the premise. **Always 100% standalone** (never `"Teil 2 folgt"` cliffhangers). Rotate endings across episodes: *World-Flip/Loop Reveal*, *Binary Choice / Open Riddle (`?`)*, or *Emotional Payoff + Lore Detail*.
+   - **Act 5 · Paradigm-Shift Twist & Comment Hook (`75–108 s`):** Pay off Clue #1 and invert the premise. **Always 100% standalone** (never `"Teil 2 folgt"` cliffhangers). For maximum TikTok & YouTube Shorts engagement, strongly favor **interactive comment-trigger endings** (e.g. an unheard whisper in someone's ear → *"Schreib in die Kommentare, was du ihm zugeflüstert hast!"*, an impossible moral choice, or *"Wie hättest du dich entschieden?"*), rotating occasionally with *World-Flip/Loop Reveals* or *Open Riddles (`?`)*.
+6. **100% Authentic German Names & Localization:** Whenever adapting a foreign or Russian reference story, replace every single character name, on-screen smartphone contact, room sign, and chart label with natural modern German names (`Hannah`, `Sophie`, `Emma`, `Mia`, `Laura`, `Clara`, `Lukas`, `Jonas`, etc.) — never leave Slavic or untranslated names in the script or visual tags.
 
 ---
 

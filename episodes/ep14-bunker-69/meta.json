@@ -1,0 +1,17 @@
+{
+  "id": "ep14-bunker-69",
+  "composition": "Ep14Bunker69",
+  "title": "Bunker 69: 99 Frauen, 1 Mann – Paradies oder Hölle?",
+  "reference": "https://www.youtube.com/shorts/dScLKybLUtA",
+  "duration_sec": 81.92,
+  "fps": 30,
+  "frames": 2458,
+  "shots": 42,
+  "acts": [
+    { "act": 1, "name": "Einzug ins Paradies & Erste Risse", "shots": "s01-s10", "start_s": 0.0, "end_s": 19.17, "start_f": 0, "end_f": 575 },
+    { "act": 2, "name": "Flucht ins Lager, 200 Portionen & Date-Plan", "shots": "s11-s18", "start_s": 19.17, "end_s": 34.47, "start_f": 575, "end_f": 1034 },
+    { "act": 3, "name": "Skandal, Ein Tag Frei & Diagnose", "shots": "s19-s24", "start_s": 34.47, "end_s": 50.67, "start_f": 1034, "end_f": 1520 },
+    { "act": 4, "name": "Förderband, Technik-Korridor & Tür 68", "shots": "s25-s33", "start_s": 50.67, "end_s": 66.13, "start_f": 1520, "end_f": 1984 },
+    { "act": 5, "name": "Bunker 68, Schleuse & Pointe", "shots": "s34-s42", "start_s": 66.13, "end_s": 81.92, "start_f": 1984, "end_f": 2458 }
+  ]
+}

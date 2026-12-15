@@ -10,7 +10,7 @@ import { NOINK } from "../../engine/ink";
 import { createFullChar3D, type FullChar3DRig } from "../../engine/fullChar3d";
 import type { DrawCharOpts } from "../../engine/modernChar";
 import { setKlausMood, type KlausMood } from "../../engine/klausShade";
-import { applyCamPose, handheld, type CamPose } from "../../engine/camCraft";
+import { applyCamPose, type CamPose } from "../../engine/camCraft";
 import {
   beatDoubleBlink,
   beatLeanIn,
@@ -69,12 +69,9 @@ const smoothstep = (p: number) => {
   return c * c * (3 - 2 * c);
 };
 
-function withHandheld(pose: CamPose, t: number, amp = 0.014, freqScale = 1.3): CamPose {
-  const [dx, dy, dz] = handheld(t, amp, freqScale);
-  return {
-    ...pose,
-    pos: [pose.pos[0] + dx, pose.pos[1] + dy, pose.pos[2] + dz],
-  };
+// Locked tripod pass-through (zero constant idle handheld shake — only intentional pans/dollies move!)
+function withHandheld(pose: CamPose, _t: number, _amp = 0, _freqScale = 1.3): CamPose {
+  return pose;
 }
 
 /**
@@ -773,14 +770,14 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
   }, [shot]);
   setKlausMood(mood);
 
-  // === FULL 3D CHARACTER RIGS (Ep12 upgraded flat-2D-look 3D body + crisp 2D Bézier head) ===
+  // === FULL 3D CHARACTER RIGS (Ricks-Clips thin stick limbs + face-matched bold body outlines) ===
   const lukasRig: FullChar3DRig = useMemo(
     () =>
       createFullChar3D(LUKAS_CFG, {
         headMode: "2d_card",
-        legMode: "2d_card",
+        legMode: "3d_mesh",
         hideSeatedLegs: false,
-        outlineMode: "screen_ink",
+        outlineMode: "outer_hull",
         contactShadow: true,
         torsoTexWidth: 2048,
         cardSupersample: 3,
@@ -793,9 +790,9 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
     () =>
       createFullChar3D(LUKAS_CFG, {
         headMode: "2d_card",
-        legMode: "2d_card",
+        legMode: "3d_mesh",
         hideSeatedLegs: false,
-        outlineMode: "screen_ink",
+        outlineMode: "outer_hull",
         contactShadow: true,
         chestBadge: "FBI",
         torsoTexWidth: 2048,
@@ -808,8 +805,8 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
     () =>
       createFullChar3D(FBI_AGENT_LEAD_CFG, {
         headMode: "2d_card",
-        legMode: "2d_card",
-        outlineMode: "screen_ink",
+        legMode: "3d_mesh",
+        outlineMode: "outer_hull",
         contactShadow: true,
         torsoTexWidth: 1024,
         cardSupersample: 3,
@@ -821,8 +818,8 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
     () =>
       createFullChar3D(FBI_AGENT_PARTNER_CFG, {
         headMode: "2d_card",
-        legMode: "2d_card",
-        outlineMode: "screen_ink",
+        legMode: "3d_mesh",
+        outlineMode: "outer_hull",
         contactShadow: true,
         torsoTexWidth: 1024,
         cardSupersample: 2,
@@ -835,8 +832,8 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
     () =>
       createFullChar3D(NORA_CFG, {
         headMode: "2d_card",
-        legMode: "2d_card",
-        outlineMode: "screen_ink",
+        legMode: "3d_mesh",
+        outlineMode: "outer_hull",
         contactShadow: true,
         chestBadge: "FBI",
         torsoTexWidth: 2048,
@@ -849,8 +846,8 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
     () =>
       createFullChar3D(FBI_DIRECTOR_CFG, {
         headMode: "2d_card",
-        legMode: "2d_card",
-        outlineMode: "screen_ink",
+        legMode: "3d_mesh",
+        outlineMode: "outer_hull",
         contactShadow: true,
         torsoTexWidth: 1024,
         cardSupersample: 2,
@@ -1369,7 +1366,7 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
     };
   } else if (shot === "s08") {
     lukasVisible = true;
-    lukasPos = [22.62, 0.04, -0.92];
+    lukasPos = [22.62, 0.04, -1.24];
     lukasYaw = 0;
     const m = composeCharMotion(
       idlePersonality(t, "calm", 18),
@@ -1383,7 +1380,7 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
     };
   } else if (shot === "s09") {
     lukasVisible = true;
-    lukasPos = [22.62, 0.04, -0.92];
+    lukasPos = [22.62, 0.04, -1.24];
     lukasYaw = -0.10;
     const m = composeCharMotion(
       idlePersonality(t, "calm", 19),
@@ -1400,7 +1397,7 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
     };
   } else if (shot === "s11") {
     lukasVisible = true;
-    lukasPos = [22.62, 0.04, -0.92];
+    lukasPos = [22.62, 0.04, -1.24];
     lukasYaw = 0;
     const m = composeCharMotion(
       idlePersonality(t, "calm", 21),
@@ -1414,7 +1411,7 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
     };
   } else if (shot === "s14") {
     lukasVisible = true;
-    lukasPos = [22.58, 0.06, -0.92];
+    lukasPos = [22.58, 0.04, -1.26];
     lukasYaw = -0.28;
     const m = composeCharMotion(
       idlePersonality(t, "nervous", 24),
@@ -1429,7 +1426,7 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
   } else if (shot === "s18") {
     // Wide FBI Bullpen: Lukas seated smugly at his new FBI desk (wearing FBI badge!)
     lukasVisible = true;
-    lukasPos = [-45.95, 0.05, -0.68];
+    lukasPos = [-45.95, 0.05, -0.82];
     lukasYaw = -0.14;
     const m = composeCharMotion(
       idlePersonality(t, "confident", 41),
@@ -1442,9 +1439,9 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
       ...m,
     };
   } else if (shot === "s23") {
-    // Medium-close Lukas standing/leaning in FBI bullpen flashing his FBI badge smugly!
+    // Medium-close Lukas standing/leaning behind FBI desk flashing his FBI badge smugly!
     lukasVisible = true;
-    lukasPos = [-45.95, 0.02, -0.62];
+    lukasPos = [-45.95, 0.02, -0.82];
     lukasYaw = -0.10;
     const m = composeCharMotion(
       idlePersonality(t, "confident", 43),
@@ -1459,7 +1456,7 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
   } else if (shot === "s26") {
     // Night apartment close-up: Lukas laughing wickedly (> < eyes) over his glowing phone!
     lukasVisible = true;
-    lukasPos = [22.62, 0.04, -0.92];
+    lukasPos = [22.62, 0.04, -1.24];
     lukasYaw = 0;
     const laughBob = Math.sin(p * Math.PI * 6) * 0.04;
     const m = composeCharMotion(
@@ -1476,7 +1473,7 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
   } else if (shot === "s28") {
     // FBI office two-shot: Lukas seated left looking pleased while FBI Director praises him!
     lukasVisible = true;
-    lukasPos = [-46.08, 0.05, -0.66];
+    lukasPos = [-46.08, 0.05, -0.82];
     lukasYaw = 0.22;
     const m = composeCharMotion(
       idlePersonality(t, "confident", 48),
@@ -1491,7 +1488,7 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
   } else if (shot === "s30") {
     // Tight close-up Lukas smug grin after receiving +5.000 € bonus
     lukasVisible = true;
-    lukasPos = [-46.02, 0.05, -0.68];
+    lukasPos = [-46.02, 0.05, -0.82];
     lukasYaw = 0;
     const m = composeCharMotion(
       idlePersonality(t, "confident", 50),
@@ -1506,7 +1503,7 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
   } else if (shot === "s31") {
     // Two-shot at desk: Lukas seated left looking curiously up as Nora approaches with blue folder
     lukasVisible = true;
-    lukasPos = [-46.12, 0.05, -0.66];
+    lukasPos = [-46.12, 0.05, -0.82];
     lukasYaw = 0.25;
     lukasOpts = {
       expr: "neutral",
@@ -1517,7 +1514,7 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
   } else if (shot === "s33") {
     // 3-stage slip-up close-up: casual deadpan -> relaxed warm_smirk -> sudden panic nervous + sweat drop!
     lukasVisible = true;
-    lukasPos = [-46.02, 0.05, -0.68];
+    lukasPos = [-46.02, 0.05, -0.82];
     lukasYaw = 0;
     const m = composeCharMotion(
       idlePersonality(t, p > 0.72 ? "nervous" : "calm", 73),
@@ -1532,7 +1529,7 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
   } else if (shot === "s36") {
     // Completely frozen dead still in total shock!
     lukasVisible = true;
-    lukasPos = [-46.02, 0.05, -0.68];
+    lukasPos = [-46.02, 0.05, -0.82];
     lukasYaw = 0;
     lukasOpts = {
       expr: "shock",
@@ -1543,7 +1540,7 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
   } else if (shot === "s37") {
     // Sweating nervously, wavy mouth — "Intuition."
     lukasVisible = true;
-    lukasPos = [-46.02, 0.05, -0.68];
+    lukasPos = [-46.02, 0.05, -0.82];
     lukasYaw = 0;
     const m = composeCharMotion(
       idlePersonality(t, "nervous", 77),
@@ -1563,7 +1560,7 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
   } else if (shot === "s40") {
     // Wide glass-partition office: Lukas seated left exhaling with huge relief!
     lukasVisible = true;
-    lukasPos = [-46.12, 0.05, -0.66];
+    lukasPos = [-46.12, 0.05, -0.82];
     lukasYaw = 0.08;
     const m = composeCharMotion(
       idlePersonality(t, "calm", 80),
@@ -1578,7 +1575,7 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
   } else if (shot === "s41" || shot === "s44") {
     // Office two-shot: Lukas seated left receiving secret envelope / listening to Nora
     lukasVisible = true;
-    lukasPos = [-46.12, 0.05, -0.66];
+    lukasPos = [-46.12, 0.05, -0.82];
     lukasYaw = 0.28;
     const m = composeCharMotion(
       idlePersonality(t, "calm", 81),
@@ -1593,7 +1590,7 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
   } else if (shot === "s46") {
     // Night apartment: Lukas seated smugly at starry night desk deciding to mock the FBI again!
     lukasVisible = true;
-    lukasPos = [22.62, 0.04, -0.92];
+    lukasPos = [22.62, 0.04, -1.24];
     lukasYaw = -0.10;
     const m = composeCharMotion(
       idlePersonality(t, "confident", 86),
@@ -1609,7 +1606,7 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
   } else if (shot === "s49") {
     // Lukas entering Nora's office uneasily
     lukasVisible = true;
-    lukasPos = [-46.02, 0.05, -0.68];
+    lukasPos = [-46.02, 0.05, -0.82];
     lukasYaw = 0;
     lukasOpts = {
       expr: "nervous",
@@ -1620,7 +1617,7 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
   } else if (shot === "s56") {
     // Utter jaw-dropped shock -> panicked eye-dart sideways right toward the door!
     lukasVisible = true;
-    lukasPos = [-46.02, 0.05, -0.68];
+    lukasPos = [-46.02, 0.05, -0.82];
     lukasYaw = 0;
     const m = composeCharMotion(
       idlePersonality(t, p < 0.62 ? "frozen" : "nervous", 96),
@@ -1671,9 +1668,9 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
   };
 
   if (shot === "s01") {
-    // Large imposing foreground FBI agent on LEFT shoulder-to-head matching ORIG #01!
+    // Large imposing foreground FBI agent on LEFT shoulder-to-head matching ORIG #01 (cleanly clear of table front +0.475!)
     agentLeadVisible = true;
-    agentLeadPos = [-0.46, 0.06, 0.62];
+    agentLeadPos = [-0.46, 0.06, 0.74];
     agentLeadYaw = Math.PI * 0.68;
     agentLeadOpts = {
       expr: "angry_scowl",
@@ -1807,10 +1804,10 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
       walkPhase: p * 3.0,
     };
   } else if (shot === "s31") {
-    // Two-shot: Nora walks up to right side of Lukas's desk holding blue evidence folder!
+    // Two-shot: Nora walks up cleanly beside right edge of Lukas's desk (desk ends at x = -45.46) holding blue folder!
     noraVisible = true;
     noraHoldFolder = true;
-    noraPos = [lerp(-44.92, -45.22, smoothstep(p)), 0.0, -0.38];
+    noraPos = [lerp(-44.92, -45.20, smoothstep(p)), 0.0, -0.36];
     noraYaw = -0.92;
     noraOpts = {
       expr: "deadpan",
@@ -1870,10 +1867,10 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
       walkPhase: p * 3.2,
     };
   } else if (shot === "s41") {
-    // Nora hands sealed manila envelope across desk to Lukas!
+    // Nora stands cleanly beside right edge of desk (desk ends at x = -45.46) handing sealed manila envelope across to Lukas!
     noraVisible = true;
     noraHoldEnvelope = true;
-    noraPos = [lerp(-45.06, -45.22, smoothstep(p)), 0.0, -0.36];
+    noraPos = [lerp(-45.02, -45.20, smoothstep(p)), 0.0, -0.36];
     noraYaw = -0.98;
     noraOpts = {
       expr: "neutral",
@@ -1897,9 +1894,9 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
       ...m,
     };
   } else if (shot === "s44") {
-    // Two-shot: Nora instructing Lukas ("Die Adresse niemandem verraten.")
+    // Two-shot: Nora instructing Lukas cleanly beside right edge of desk ("Die Adresse niemandem verraten.")
     noraVisible = true;
-    noraPos = [-45.18, 0.0, -0.36];
+    noraPos = [-45.20, 0.0, -0.36];
     noraYaw = -0.95;
     noraOpts = {
       expr: "talking",
@@ -1987,9 +1984,9 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
   };
 
   if (shot === "s28") {
-    // Bald glasses-wearing FBI Director standing/walking right side praising Lukas!
+    // Bald glasses-wearing FBI Director standing cleanly beside right edge of desk praising Lukas!
     directorVisible = true;
-    directorPos = [lerp(-44.95, -45.16, smoothstep(p)), 0.0, -0.36];
+    directorPos = [lerp(-44.95, -45.18, smoothstep(p)), 0.0, -0.36];
     directorYaw = -0.82;
     const m = composeCharMotion(
       idlePersonality(t, "confident", 68),
@@ -2072,17 +2069,17 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
             ? macroPlane.backdropColor ?? "#06102b"
             : isBrightOffice
             ? "#b9c2cf"
-            : "#070f24",
+            : "#132242",
         ]}
       />
-      {!isMacro && !isBrightOffice && <fogExp2 attach="fog" args={["#071026", 0.020]} />}
+      {!isMacro && !isBrightOffice && <fogExp2 attach="fog" args={["#132242", 0.011]} />}
 
       {/* Sky/Ground Hemisphere Bounce */}
       <hemisphereLight
         args={[
-          isMacro || isBrightOffice ? "#ffffff" : "#6c8cff",
-          isInterrogation ? "#c89b62" : isBrightOffice ? "#d6cbb8" : "#24355c",
-          isMacro || isBrightOffice ? 1.18 : 0.80,
+          isMacro || isBrightOffice ? "#ffffff" : "#8fb0ff",
+          isInterrogation ? "#c89b62" : isBrightOffice ? "#d6cbb8" : "#304878",
+          isMacro || isBrightOffice ? 1.18 : 0.96,
         ]}
       />
 
@@ -2102,20 +2099,26 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
 
       {/* Non-shadow Fake-GI Local Bounce PointLights (decay = 2, castShadow OFF!) */}
       {isInterrogation && (
-        <pointLight
-          position={[-0.22, 1.92, -0.02]}
-          intensity={shot === "s03" ? 1.0 : 2.1}
-          distance={4.8}
-          decay={2}
-          color={shot === "s03" ? "#9ec4ff" : "#ffe0a8"}
-        />
+        <>
+          <pointLight
+            position={[-0.22, 1.92, -0.02]}
+            intensity={shot === "s03" ? 1.3 : 2.6}
+            distance={5.5}
+            decay={2}
+            color={shot === "s03" ? "#9ec4ff" : "#ffe2b0"}
+          />
+          {/* Subtle architectural fill so back interrogation wall & one-way mirror read cleanly! */}
+          <pointLight position={[0.0, 2.2, -2.0]} intensity={2.0} distance={6.5} decay={2} color="#b8d0f8" />
+        </>
       )}
       {isNightApt && (
         <>
           {/* Warm amber desk lamp glow (right side) */}
-          <pointLight position={[23.08, 1.24, -0.46]} intensity={3.4} distance={4.2} decay={2} color="#ffaa42" />
+          <pointLight position={[23.08, 1.24, -0.46]} intensity={3.2} distance={4.5} decay={2} color="#ffaa42" />
           {/* Cool cyan laptop glow (left/front of Lukas) */}
-          <pointLight position={[21.95, 1.15, -0.32]} intensity={1.7} distance={3.4} decay={2} color="#58b8ff" />
+          <pointLight position={[21.95, 1.15, -0.32]} intensity={1.7} distance={3.8} decay={2} color="#58b8ff" />
+          {/* Soft bedroom ambient fill so apartment walls & bookshelf read cleanly behind desk */}
+          <pointLight position={[22.8, 2.2, -1.6]} intensity={1.4} distance={6.0} decay={2} color="#8fb4ff" />
           {/* Moody hallway doorway spill lighting brown door cleanly in #13 */}
           <pointLight position={[20.15, 2.05, 0.85]} intensity={2.4} distance={5.2} decay={2} color="#dce6ff" />
         </>
@@ -2125,8 +2128,9 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
       )}
       {isFbiOffice && (
         <>
-          <pointLight position={[-46.0, 2.6, 0.6]} intensity={2.2} distance={6.5} decay={2} color="#e6efff" />
-          <pointLight position={[-44.8, 2.85, 1.6]} intensity={1.3} distance={6.0} decay={2} color="#eef4ff" />
+          <pointLight position={[-46.0, 2.6, 0.6]} intensity={2.4} distance={7.0} decay={2} color="#e8f1ff" />
+          <pointLight position={[-46.0, 2.35, -1.45]} intensity={2.6} distance={7.5} decay={2} color="#cfe0ff" />
+          <pointLight position={[-44.8, 2.85, 1.6]} intensity={1.5} distance={6.5} decay={2} color="#eef4ff" />
         </>
       )}
       {isArchiveOrBoard && (
@@ -2168,19 +2172,19 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
           {/* 3D Pepperoni Pizza Slice held in Lukas's right hand during Shots #11 & #14! */}
           {(shot === "s11" || shot === "s14") && (
             <PizzaSlice3D
-              position={[0.17, 1.07, 0.19]}
+              position={[0.17, 1.01, 0.19]}
               rotation={[0.08, -0.15, -0.18]}
               scale={shot === "s11" ? 0.80 : 0.85}
             />
           )}
           {/* 3D FBI ID Badge flashed proudly by Lukas in Shot #23! */}
           {shot === "s23" && (
-            <HeldFbiBadge3D position={[-0.22, 0.96, 0.24]} rotation={[0.05, 0.18, -0.06]} />
+            <HeldFbiBadge3D position={[-0.22, 0.91, 0.24]} rotation={[0.05, 0.18, -0.06]} />
           )}
           {/* Comic sweat drop tucked cleanly on Lukas's right temple (#33 END, #37, #56 END)! */}
           {((shot === "s33" && p > 0.72) || shot === "s37" || (shot === "s56" && p > 0.62)) && (
             <SweatDrop3D
-              position={[0.135, 1.49 - (shot === "s37" ? p * 0.020 : 0), 0.135]}
+              position={[0.135, 1.47 - (shot === "s37" ? p * 0.020 : 0), 0.135]}
               scale={0.38}
             />
           )}
@@ -2191,10 +2195,10 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
         <group position={noraPos} rotation={[0, noraYaw, 0]}>
           <primitive object={noraRig.root} />
           {noraHoldFolder && (
-            <BlueFolder3D position={[0.0, 0.86, 0.22]} rotation={[0.08, 0.0, 0.02]} />
+            <BlueFolder3D position={[0.0, 0.83, 0.22]} rotation={[0.08, 0.0, 0.02]} />
           )}
           {noraHoldEnvelope && (
-            <Envelope3D position={[-0.08, 0.96, 0.34]} rotation={[0.32, 0.15, -0.08]} />
+            <Envelope3D position={[-0.08, 0.91, 0.34]} rotation={[0.32, 0.15, -0.08]} />
           )}
         </group>
       )}
@@ -2219,7 +2223,7 @@ const Ep13Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
 
       {/* === SHOT #03 TRANSLUCENT WHITE GHOST HOLOGRAM FLASH OVER LUKAS'S FACE === */}
       {ghostFlashAlpha > 0.01 && (
-        <mesh position={[0.08, 1.44, -0.35]} layers={NOINK}>
+        <mesh position={[0.08, 1.42, -0.35]} layers={NOINK}>
           <planeGeometry args={[0.42, 0.42]} />
           <meshBasicMaterial
             map={ghostOverlayBundle.tex}
