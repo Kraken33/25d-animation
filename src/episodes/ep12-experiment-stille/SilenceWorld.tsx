@@ -313,6 +313,8 @@ export interface SilenceWorldProps {
   showCrowdMic?: boolean;
   /** Hide 3D box chairs near active 2D-chair character slots (or show empty seats only after 18h) */
   showEmptyBgChairs?: boolean;
+  /** Tight 3-tier amphitheater risers & upper TEILNEHMER: 101 banner for wide crane/overhead shots */
+  packedAmphitheater?: boolean;
 }
 
 export interface ArenaSeatSlot {
@@ -438,6 +440,7 @@ export const SilenceWorld: React.FC<SilenceWorldProps> = ({
   showMacroMic,
   showCrowdMic = false,
   showEmptyBgChairs = false,
+  packedAmphitheater = false,
 }) => {
   const floorTex = useMemo(() => makeArenaFloorTexture(), []);
 
@@ -683,15 +686,34 @@ export const SilenceWorld: React.FC<SilenceWorldProps> = ({
       </mesh>
 
       {/* Tiered circular floor risers for rows 2 & 3 */}
-      <mesh position={[0, 0.21, 0]} receiveShadow material={mats.riserMat}>
-        <cylinderGeometry args={[7.2, 7.2, 0.42, 48, 1, true]} />
-      </mesh>
-      <mesh position={[0, 0.42, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={mats.riserMat}>
-        <ringGeometry args={[5.35, 7.2, 48]} />
-      </mesh>
-      <mesh position={[0, 0.88, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={mats.riserMat}>
-        <ringGeometry args={[7.0, 9.6, 48]} />
-      </mesh>
+      {packedAmphitheater ? (
+        <>
+          <mesh position={[0, 0.29, 0]} receiveShadow material={mats.riserMat}>
+            <cylinderGeometry args={[3.82, 3.82, 0.58, 48, 1, true]} />
+          </mesh>
+          <mesh position={[0, 0.58, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={mats.riserMat}>
+            <ringGeometry args={[3.82, 5.05, 48]} />
+          </mesh>
+          <mesh position={[0, 0.90, 0]} receiveShadow material={mats.riserMat}>
+            <cylinderGeometry args={[5.05, 5.05, 0.64, 48, 1, true]} />
+          </mesh>
+          <mesh position={[0, 1.22, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={mats.riserMat}>
+            <ringGeometry args={[5.05, 7.4, 48]} />
+          </mesh>
+        </>
+      ) : (
+        <>
+          <mesh position={[0, 0.21, 0]} receiveShadow material={mats.riserMat}>
+            <cylinderGeometry args={[7.2, 7.2, 0.42, 48, 1, true]} />
+          </mesh>
+          <mesh position={[0, 0.42, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={mats.riserMat}>
+            <ringGeometry args={[5.35, 7.2, 48]} />
+          </mesh>
+          <mesh position={[0, 0.88, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={mats.riserMat}>
+            <ringGeometry args={[7.0, 9.6, 48]} />
+          </mesh>
+        </>
+      )}
 
       {/* === OCTAGONAL / CYLINDRICAL MIDNIGHT-NAVY ARENA WALLS === */}
       <mesh position={[0, 5.5, 0]} material={mats.wallMat}>
@@ -772,7 +794,8 @@ export const SilenceWorld: React.FC<SilenceWorldProps> = ({
       </group>
 
       {/* === GIANT FRONT MEGA LED DISPLAY WALL (z = -7.6) === */}
-      <group position={[0, 3.65, -7.6]}>
+      {/* Keep mounted & toggle `visible` so dynamic CanvasTextures (`megaTex`/`ribbonTex`) NEVER lose WebGL binding! */}
+      <group position={[0, 3.65, -7.6]} visible={!packedAmphitheater}>
         {/* Sleek dark housing frame */}
         <mesh position={[0, 0, -0.18]} material={mats.pillarMat}>
           <boxGeometry args={[6.9, 6.9, 0.28]} />
@@ -789,13 +812,29 @@ export const SilenceWorld: React.FC<SilenceWorldProps> = ({
         </mesh>
       </group>
 
+      {/* Sleek architectural upper balcony & floating gold TEILNEHMER: 101 matching ORIG 1.5s & 2.0s! */}
+      <group position={[0, 5.25, -7.2]} visible={packedAmphitheater}>
+        <mesh position={[0, 0.15, -0.14]}>
+          <boxGeometry args={[14.5, 2.2, 0.22]} />
+          <meshBasicMaterial color="#071026" />
+        </mesh>
+        {/* Single crisp horizontal blue balcony rail trim below banner (matches original!) */}
+        <mesh position={[0, -0.85, 0.04]} material={stripMat} layers={NOINK}>
+          <boxGeometry args={[14.5, 0.055, 0.04]} />
+        </mesh>
+        <mesh position={[0, 0.12, 0.06]} layers={NOINK}>
+          <planeGeometry args={[5.8, 1.05]} />
+          <meshBasicMaterial map={ribbonTex} toneMapped={false} />
+        </mesh>
+      </group>
+
       {/* === ILLUMINATED WHITE RULE BOARD WALL (Lukas's corner x = -8.6, z = 1.8) === */}
-      <group position={[-8.6, 2.55, 1.8]} rotation={[0, Math.PI / 2, 0]}>
-        <mesh position={[0, 0, -0.12]} material={mats.pillarMat}>
-          <boxGeometry args={[2.85, 3.55, 0.18]} />
+      <group position={[-8.6, 2.25, 1.8]} rotation={[0, Math.PI / 2, 0]}>
+        <mesh position={[0, 0, -0.10]} material={mats.pillarMat}>
+          <boxGeometry args={[2.12, 2.65, 0.16]} />
         </mesh>
         <mesh position={[0, 0, 0.01]} layers={NOINK}>
-          <planeGeometry args={[2.6, 3.25]} />
+          <planeGeometry args={[1.96, 2.45]} />
           <meshBasicMaterial map={ruleTex} toneMapped={false} />
         </mesh>
       </group>
@@ -820,11 +859,11 @@ export const SilenceWorld: React.FC<SilenceWorldProps> = ({
         ))}
 
       {/* === HANGING OVERHEAD STUDIO MICROPHONES (Green LED / Crimson Alarm!) === */}
-      {MIC_POSITIONS.map((pos, i) => (
+      {(packedAmphitheater ? MIC_POSITIONS.slice(0, 6) : MIC_POSITIONS).map((pos, i) => (
         <HangingMic
           key={i}
           position={pos}
-          scale={1.0}
+          scale={packedAmphitheater ? 0.72 : 1.0}
           bodyMat={mats.micBodyMat}
           meshMat={mats.micGrilleMat}
           ledMat={activeMicLed}

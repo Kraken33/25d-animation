@@ -1,0 +1,1886 @@
+[
+  {
+    "w": "Das",
+    "s": 0.05,
+    "e": 0.255,
+    "accent": false
+  },
+  {
+    "w": "FBI",
+    "s": 0.255,
+    "e": 0.555,
+    "accent": true
+  },
+  {
+    "w": "stellt",
+    "s": 0.555,
+    "e": 0.814,
+    "accent": false
+  },
+  {
+    "w": "dich",
+    "s": 0.814,
+    "e": 1.037,
+    "accent": false
+  },
+  {
+    "w": "vor",
+    "s": 1.037,
+    "e": 1.242,
+    "accent": false
+  },
+  {
+    "w": "eine",
+    "s": 1.242,
+    "e": 1.765,
+    "accent": false
+  },
+  {
+    "w": "Wahl:",
+    "s": 1.765,
+    "e": 1.988,
+    "accent": false
+  },
+  {
+    "w": "10",
+    "s": 2.35,
+    "e": 2.597,
+    "accent": true
+  },
+  {
+    "w": "Jahre",
+    "s": 2.597,
+    "e": 2.919,
+    "accent": false
+  },
+  {
+    "w": "Knast",
+    "s": 2.919,
+    "e": 3.117,
+    "accent": true
+  },
+  {
+    "w": "–",
+    "s": 3.117,
+    "e": 3.235,
+    "accent": false
+  },
+  {
+    "w": "oder",
+    "s": 3.235,
+    "e": 3.542,
+    "accent": false
+  },
+  {
+    "w": "den",
+    "s": 3.542,
+    "e": 3.71,
+    "accent": false
+  },
+  {
+    "w": "gefährlichsten",
+    "s": 3.71,
+    "e": 4.414,
+    "accent": false
+  },
+  {
+    "w": "Hacker",
+    "s": 4.414,
+    "e": 4.751,
+    "accent": true
+  },
+  {
+    "w": "der",
+    "s": 4.751,
+    "e": 4.92,
+    "accent": false
+  },
+  {
+    "w": "Welt",
+    "s": 4.92,
+    "e": 5.103,
+    "accent": false
+  },
+  {
+    "w": "schnappen.",
+    "s": 5.103,
+    "e": 5.485,
+    "accent": false
+  },
+  {
+    "w": "Das",
+    "s": 6.05,
+    "e": 6.192,
+    "accent": false
+  },
+  {
+    "w": "Problem",
+    "s": 6.192,
+    "e": 6.489,
+    "accent": false
+  },
+  {
+    "w": "ist",
+    "s": 6.489,
+    "e": 6.631,
+    "accent": false
+  },
+  {
+    "w": "nur:",
+    "s": 6.631,
+    "e": 6.774,
+    "accent": false
+  },
+  {
+    "w": "Dieser",
+    "s": 6.774,
+    "e": 7.162,
+    "accent": false
+  },
+  {
+    "w": "Hacker",
+    "s": 7.162,
+    "e": 7.447,
+    "accent": true
+  },
+  {
+    "w": "bist",
+    "s": 7.447,
+    "e": 7.601,
+    "accent": false
+  },
+  {
+    "w": "DU.",
+    "s": 7.601,
+    "e": 7.81,
+    "accent": true
+  },
+  {
+    "w": "Im",
+    "s": 8.5,
+    "e": 8.654,
+    "accent": false
+  },
+  {
+    "w": "Netz",
+    "s": 8.654,
+    "e": 8.838,
+    "accent": false
+  },
+  {
+    "w": "kennen",
+    "s": 8.838,
+    "e": 9.176,
+    "accent": false
+  },
+  {
+    "w": "sie",
+    "s": 9.176,
+    "e": 9.469,
+    "accent": false
+  },
+  {
+    "w": "dich",
+    "s": 9.469,
+    "e": 9.653,
+    "accent": false
+  },
+  {
+    "w": "als",
+    "s": 9.653,
+    "e": 9.822,
+    "accent": false
+  },
+  {
+    "w": "„Geist“.",
+    "s": 9.822,
+    "e": 10.145,
+    "accent": true
+  },
+  {
+    "w": "Du",
+    "s": 10.42,
+    "e": 10.584,
+    "accent": false
+  },
+  {
+    "w": "hast",
+    "s": 10.584,
+    "e": 10.781,
+    "accent": false
+  },
+  {
+    "w": "Banken",
+    "s": 10.781,
+    "e": 11.142,
+    "accent": true
+  },
+  {
+    "w": "gehackt,",
+    "s": 11.142,
+    "e": 11.519,
+    "accent": false
+  },
+  {
+    "w": "Börsen",
+    "s": 11.519,
+    "e": 11.88,
+    "accent": true
+  },
+  {
+    "w": "und",
+    "s": 11.88,
+    "e": 12.061,
+    "accent": false
+  },
+  {
+    "w": "Regierungsserver.",
+    "s": 12.061,
+    "e": 13.111,
+    "accent": true
+  },
+  {
+    "w": "Doch",
+    "s": 13.95,
+    "e": 14.067,
+    "accent": false
+  },
+  {
+    "w": "eines",
+    "s": 14.067,
+    "e": 14.352,
+    "accent": false
+  },
+  {
+    "w": "Tages",
+    "s": 14.352,
+    "e": 14.557,
+    "accent": false
+  },
+  {
+    "w": "hast",
+    "s": 14.557,
+    "e": 14.674,
+    "accent": false
+  },
+  {
+    "w": "du",
+    "s": 14.674,
+    "e": 14.772,
+    "accent": false
+  },
+  {
+    "w": "einen",
+    "s": 14.772,
+    "e": 15.057,
+    "accent": false
+  },
+  {
+    "w": "dummen",
+    "s": 15.057,
+    "e": 15.272,
+    "accent": false
+  },
+  {
+    "w": "Fehler",
+    "s": 15.272,
+    "e": 15.487,
+    "accent": false
+  },
+  {
+    "w": "gemacht",
+    "s": 15.487,
+    "e": 15.712,
+    "accent": false
+  },
+  {
+    "w": "–",
+    "s": 15.712,
+    "e": 15.788,
+    "accent": false
+  },
+  {
+    "w": "du",
+    "s": 15.95,
+    "e": 16.072,
+    "accent": false
+  },
+  {
+    "w": "hast",
+    "s": 16.072,
+    "e": 16.217,
+    "accent": false
+  },
+  {
+    "w": "eine",
+    "s": 16.217,
+    "e": 16.559,
+    "accent": false
+  },
+  {
+    "w": "Lieferseite",
+    "s": 16.559,
+    "e": 17.277,
+    "accent": false
+  },
+  {
+    "w": "gehackt,",
+    "s": 17.277,
+    "e": 17.556,
+    "accent": false
+  },
+  {
+    "w": "für",
+    "s": 17.556,
+    "e": 17.69,
+    "accent": false
+  },
+  {
+    "w": "kostenlose",
+    "s": 17.69,
+    "e": 18.201,
+    "accent": false
+  },
+  {
+    "w": "Pizza.",
+    "s": 18.201,
+    "e": 18.456,
+    "accent": true
+  },
+  {
+    "w": "Das",
+    "s": 18.8,
+    "e": 18.92,
+    "accent": false
+  },
+  {
+    "w": "FBI",
+    "s": 18.92,
+    "e": 19.095,
+    "accent": true
+  },
+  {
+    "w": "hat",
+    "s": 19.095,
+    "e": 19.215,
+    "accent": false
+  },
+  {
+    "w": "die",
+    "s": 19.215,
+    "e": 19.422,
+    "accent": false
+  },
+  {
+    "w": "Lieferadresse",
+    "s": 19.422,
+    "e": 20.086,
+    "accent": false
+  },
+  {
+    "w": "gefunden.",
+    "s": 20.086,
+    "e": 20.434,
+    "accent": false
+  },
+  {
+    "w": "Die",
+    "s": 20.6,
+    "e": 20.793,
+    "accent": false
+  },
+  {
+    "w": "Agenten",
+    "s": 20.793,
+    "e": 21.108,
+    "accent": false
+  },
+  {
+    "w": "dachten,",
+    "s": 21.108,
+    "e": 21.34,
+    "accent": false
+  },
+  {
+    "w": "sie",
+    "s": 21.34,
+    "e": 21.533,
+    "accent": false
+  },
+  {
+    "w": "hätten",
+    "s": 21.533,
+    "e": 21.756,
+    "accent": false
+  },
+  {
+    "w": "einen",
+    "s": 21.756,
+    "e": 22.051,
+    "accent": false
+  },
+  {
+    "w": "kleinen",
+    "s": 22.051,
+    "e": 22.365,
+    "accent": false
+  },
+  {
+    "w": "Betrüger",
+    "s": 22.365,
+    "e": 22.69,
+    "accent": false
+  },
+  {
+    "w": "erwischt",
+    "s": 22.69,
+    "e": 22.933,
+    "accent": false
+  },
+  {
+    "w": "–",
+    "s": 22.933,
+    "e": 23.011,
+    "accent": false
+  },
+  {
+    "w": "und",
+    "s": 23.2,
+    "e": 23.344,
+    "accent": false
+  },
+  {
+    "w": "machten",
+    "s": 23.344,
+    "e": 23.645,
+    "accent": false
+  },
+  {
+    "w": "dir",
+    "s": 23.645,
+    "e": 23.79,
+    "accent": false
+  },
+  {
+    "w": "einen",
+    "s": 23.79,
+    "e": 24.171,
+    "accent": false
+  },
+  {
+    "w": "Deal.",
+    "s": 24.171,
+    "e": 24.433,
+    "accent": true
+  },
+  {
+    "w": "Jetzt",
+    "s": 24.98,
+    "e": 25.108,
+    "accent": false
+  },
+  {
+    "w": "hast",
+    "s": 25.108,
+    "e": 25.226,
+    "accent": false
+  },
+  {
+    "w": "du",
+    "s": 25.226,
+    "e": 25.325,
+    "accent": false
+  },
+  {
+    "w": "einen",
+    "s": 25.325,
+    "e": 25.611,
+    "accent": false
+  },
+  {
+    "w": "Ausweis,",
+    "s": 25.611,
+    "e": 25.997,
+    "accent": true
+  },
+  {
+    "w": "Gehalt",
+    "s": 26.1,
+    "e": 26.394,
+    "accent": false
+  },
+  {
+    "w": "und",
+    "s": 26.394,
+    "e": 26.541,
+    "accent": false
+  },
+  {
+    "w": "eine",
+    "s": 26.541,
+    "e": 26.917,
+    "accent": false
+  },
+  {
+    "w": "Partnerin",
+    "s": 26.917,
+    "e": 27.358,
+    "accent": false
+  },
+  {
+    "w": "–",
+    "s": 27.358,
+    "e": 27.461,
+    "accent": false
+  },
+  {
+    "w": "Agentin",
+    "s": 27.7,
+    "e": 28.199,
+    "accent": false
+  },
+  {
+    "w": "Nora,",
+    "s": 28.199,
+    "e": 28.521,
+    "accent": true
+  },
+  {
+    "w": "die",
+    "s": 28.521,
+    "e": 28.828,
+    "accent": false
+  },
+  {
+    "w": "seit",
+    "s": 28.828,
+    "e": 29.15,
+    "accent": false
+  },
+  {
+    "w": "8",
+    "s": 29.15,
+    "e": 29.409,
+    "accent": true
+  },
+  {
+    "w": "Jahren",
+    "s": 29.409,
+    "e": 29.763,
+    "accent": false
+  },
+  {
+    "w": "den",
+    "s": 29.763,
+    "e": 29.94,
+    "accent": false
+  },
+  {
+    "w": "Geist",
+    "s": 29.94,
+    "e": 30.278,
+    "accent": true
+  },
+  {
+    "w": "jagt.",
+    "s": 30.278,
+    "e": 30.471,
+    "accent": false
+  },
+  {
+    "w": "An",
+    "s": 31.12,
+    "e": 31.255,
+    "accent": false
+  },
+  {
+    "w": "ihrer",
+    "s": 31.255,
+    "e": 31.538,
+    "accent": false
+  },
+  {
+    "w": "Bürowand",
+    "s": 31.538,
+    "e": 31.968,
+    "accent": false
+  },
+  {
+    "w": "hängen",
+    "s": 31.968,
+    "e": 32.264,
+    "accent": false
+  },
+  {
+    "w": "alle",
+    "s": 32.264,
+    "e": 32.534,
+    "accent": false
+  },
+  {
+    "w": "deine",
+    "s": 32.534,
+    "e": 32.925,
+    "accent": false
+  },
+  {
+    "w": "Hacks.",
+    "s": 32.925,
+    "e": 33.1,
+    "accent": false
+  },
+  {
+    "w": "Und",
+    "s": 33.32,
+    "e": 33.437,
+    "accent": false
+  },
+  {
+    "w": "in",
+    "s": 33.437,
+    "e": 33.544,
+    "accent": false
+  },
+  {
+    "w": "der",
+    "s": 33.544,
+    "e": 33.662,
+    "accent": false
+  },
+  {
+    "w": "Mitte",
+    "s": 33.662,
+    "e": 33.886,
+    "accent": false
+  },
+  {
+    "w": "–",
+    "s": 33.886,
+    "e": 33.969,
+    "accent": false
+  },
+  {
+    "w": "eine",
+    "s": 33.969,
+    "e": 34.269,
+    "accent": false
+  },
+  {
+    "w": "Silhouette",
+    "s": 34.269,
+    "e": 34.804,
+    "accent": false
+  },
+  {
+    "w": "mit",
+    "s": 34.804,
+    "e": 34.921,
+    "accent": false
+  },
+  {
+    "w": "Fragezeichen.",
+    "s": 34.921,
+    "e": 35.477,
+    "accent": true
+  },
+  {
+    "w": "Die",
+    "s": 36.32,
+    "e": 36.531,
+    "accent": false
+  },
+  {
+    "w": "erste",
+    "s": 36.531,
+    "e": 36.764,
+    "accent": false
+  },
+  {
+    "w": "Woche",
+    "s": 36.764,
+    "e": 36.997,
+    "accent": false
+  },
+  {
+    "w": "führst",
+    "s": 36.997,
+    "e": 37.151,
+    "accent": false
+  },
+  {
+    "w": "du",
+    "s": 37.151,
+    "e": 37.262,
+    "accent": false
+  },
+  {
+    "w": "das",
+    "s": 37.262,
+    "e": 37.384,
+    "accent": false
+  },
+  {
+    "w": "FBI",
+    "s": 37.384,
+    "e": 37.562,
+    "accent": true
+  },
+  {
+    "w": "an",
+    "s": 37.562,
+    "e": 37.673,
+    "accent": false
+  },
+  {
+    "w": "der",
+    "s": 37.673,
+    "e": 37.795,
+    "accent": false
+  },
+  {
+    "w": "Nase",
+    "s": 37.795,
+    "e": 38.017,
+    "accent": false
+  },
+  {
+    "w": "herum.",
+    "s": 38.017,
+    "e": 38.25,
+    "accent": false
+  },
+  {
+    "w": "Du",
+    "s": 38.48,
+    "e": 38.627,
+    "accent": false
+  },
+  {
+    "w": "legst",
+    "s": 38.627,
+    "e": 38.818,
+    "accent": false
+  },
+  {
+    "w": "falsche",
+    "s": 38.818,
+    "e": 39.157,
+    "accent": false
+  },
+  {
+    "w": "Spuren",
+    "s": 39.157,
+    "e": 39.48,
+    "accent": false
+  },
+  {
+    "w": "in",
+    "s": 39.48,
+    "e": 39.628,
+    "accent": false
+  },
+  {
+    "w": "Kanada",
+    "s": 39.628,
+    "e": 40.07,
+    "accent": true
+  },
+  {
+    "w": "und",
+    "s": 40.07,
+    "e": 40.232,
+    "accent": false
+  },
+  {
+    "w": "Korea",
+    "s": 40.232,
+    "e": 40.66,
+    "accent": true
+  },
+  {
+    "w": "–",
+    "s": 40.66,
+    "e": 40.774,
+    "accent": false
+  },
+  {
+    "w": "und",
+    "s": 41.05,
+    "e": 41.247,
+    "accent": false
+  },
+  {
+    "w": "nachts",
+    "s": 41.247,
+    "e": 41.497,
+    "accent": false
+  },
+  {
+    "w": "verspottest",
+    "s": 41.497,
+    "e": 42.124,
+    "accent": false
+  },
+  {
+    "w": "du",
+    "s": 42.124,
+    "e": 42.304,
+    "accent": false
+  },
+  {
+    "w": "die",
+    "s": 42.304,
+    "e": 42.645,
+    "accent": false
+  },
+  {
+    "w": "Agenten",
+    "s": 42.645,
+    "e": 43.202,
+    "accent": false
+  },
+  {
+    "w": "als",
+    "s": 43.202,
+    "e": 43.399,
+    "accent": false
+  },
+  {
+    "w": "Geist.",
+    "s": 43.399,
+    "e": 43.776,
+    "accent": false
+  },
+  {
+    "w": "Die",
+    "s": 44.15,
+    "e": 44.371,
+    "accent": false
+  },
+  {
+    "w": "Chefs",
+    "s": 44.371,
+    "e": 44.521,
+    "accent": false
+  },
+  {
+    "w": "sind",
+    "s": 44.521,
+    "e": 44.66,
+    "accent": false
+  },
+  {
+    "w": "begeistert.",
+    "s": 44.66,
+    "e": 45.147,
+    "accent": false
+  },
+  {
+    "w": "Sie",
+    "s": 45.28,
+    "e": 45.512,
+    "accent": false
+  },
+  {
+    "w": "zahlen",
+    "s": 45.512,
+    "e": 45.78,
+    "accent": false
+  },
+  {
+    "w": "dir",
+    "s": 45.78,
+    "e": 45.914,
+    "accent": false
+  },
+  {
+    "w": "sogar",
+    "s": 45.914,
+    "e": 46.17,
+    "accent": false
+  },
+  {
+    "w": "eine",
+    "s": 46.17,
+    "e": 46.512,
+    "accent": false
+  },
+  {
+    "w": "Prämie.",
+    "s": 46.512,
+    "e": 46.878,
+    "accent": true
+  },
+  {
+    "w": "Doch",
+    "s": 47.15,
+    "e": 47.296,
+    "accent": false
+  },
+  {
+    "w": "eines",
+    "s": 47.296,
+    "e": 47.65,
+    "accent": false
+  },
+  {
+    "w": "Tages",
+    "s": 47.65,
+    "e": 47.906,
+    "accent": false
+  },
+  {
+    "w": "zeigt",
+    "s": 47.906,
+    "e": 48.163,
+    "accent": false
+  },
+  {
+    "w": "Nora",
+    "s": 48.163,
+    "e": 48.407,
+    "accent": false
+  },
+  {
+    "w": "dir",
+    "s": 48.407,
+    "e": 48.541,
+    "accent": false
+  },
+  {
+    "w": "eine",
+    "s": 48.541,
+    "e": 48.883,
+    "accent": false
+  },
+  {
+    "w": "neue",
+    "s": 48.883,
+    "e": 49.226,
+    "accent": false
+  },
+  {
+    "w": "Spur",
+    "s": 49.226,
+    "e": 49.372,
+    "accent": false
+  },
+  {
+    "w": "aus",
+    "s": 49.372,
+    "e": 49.604,
+    "accent": false
+  },
+  {
+    "w": "Kanada.",
+    "s": 49.604,
+    "e": 49.97,
+    "accent": false
+  },
+  {
+    "w": "Du",
+    "s": 50.32,
+    "e": 50.452,
+    "accent": false
+  },
+  {
+    "w": "sagst",
+    "s": 50.452,
+    "e": 50.623,
+    "accent": false
+  },
+  {
+    "w": "automatisch:",
+    "s": 50.623,
+    "e": 51.295,
+    "accent": false
+  },
+  {
+    "w": "„Das",
+    "s": 51.295,
+    "e": 51.44,
+    "accent": false
+  },
+  {
+    "w": "ist",
+    "s": 51.44,
+    "e": 51.585,
+    "accent": false
+  },
+  {
+    "w": "eine",
+    "s": 51.585,
+    "e": 51.955,
+    "accent": false
+  },
+  {
+    "w": "Fälschung.“",
+    "s": 51.955,
+    "e": 52.284,
+    "accent": true
+  },
+  {
+    "w": "Sie",
+    "s": 52.82,
+    "e": 53.202,
+    "accent": false
+  },
+  {
+    "w": "hebt",
+    "s": 53.202,
+    "e": 53.443,
+    "accent": false
+  },
+  {
+    "w": "langsam",
+    "s": 53.443,
+    "e": 53.904,
+    "accent": false
+  },
+  {
+    "w": "den",
+    "s": 53.904,
+    "e": 54.125,
+    "accent": false
+  },
+  {
+    "w": "Blick.",
+    "s": 54.125,
+    "e": 54.385,
+    "accent": false
+  },
+  {
+    "w": "„Woher",
+    "s": 54.72,
+    "e": 55.073,
+    "accent": false
+  },
+  {
+    "w": "weißt",
+    "s": 55.073,
+    "e": 55.427,
+    "accent": true
+  },
+  {
+    "w": "du",
+    "s": 55.427,
+    "e": 55.595,
+    "accent": false
+  },
+  {
+    "w": "das?“",
+    "s": 55.595,
+    "e": 55.78,
+    "accent": false
+  },
+  {
+    "w": "Du",
+    "s": 56.25,
+    "e": 56.503,
+    "accent": false
+  },
+  {
+    "w": "erstarrst.",
+    "s": 56.503,
+    "e": 57.135,
+    "accent": true
+  },
+  {
+    "w": "„Intuition.“",
+    "s": 57.4,
+    "e": 58.36,
+    "accent": true
+  },
+  {
+    "w": "Nora",
+    "s": 58.78,
+    "e": 59.043,
+    "accent": false
+  },
+  {
+    "w": "starrt",
+    "s": 59.043,
+    "e": 59.226,
+    "accent": false
+  },
+  {
+    "w": "dich",
+    "s": 59.226,
+    "e": 59.383,
+    "accent": false
+  },
+  {
+    "w": "ein",
+    "s": 59.383,
+    "e": 59.633,
+    "accent": false
+  },
+  {
+    "w": "paar",
+    "s": 59.633,
+    "e": 59.896,
+    "accent": false
+  },
+  {
+    "w": "Sekunden",
+    "s": 59.896,
+    "e": 60.316,
+    "accent": false
+  },
+  {
+    "w": "an.",
+    "s": 60.316,
+    "e": 60.447,
+    "accent": false
+  },
+  {
+    "w": "Dann",
+    "s": 60.65,
+    "e": 60.79,
+    "accent": false
+  },
+  {
+    "w": "klappt",
+    "s": 60.79,
+    "e": 60.954,
+    "accent": false
+  },
+  {
+    "w": "sie",
+    "s": 60.954,
+    "e": 61.177,
+    "accent": false
+  },
+  {
+    "w": "wortlos",
+    "s": 61.177,
+    "e": 61.446,
+    "accent": false
+  },
+  {
+    "w": "die",
+    "s": 61.446,
+    "e": 61.669,
+    "accent": false
+  },
+  {
+    "w": "Akte",
+    "s": 61.669,
+    "e": 61.904,
+    "accent": false
+  },
+  {
+    "w": "zu.",
+    "s": 61.904,
+    "e": 62.021,
+    "accent": false
+  },
+  {
+    "w": "Du",
+    "s": 62.22,
+    "e": 62.328,
+    "accent": false
+  },
+  {
+    "w": "bist",
+    "s": 62.328,
+    "e": 62.457,
+    "accent": false
+  },
+  {
+    "w": "sicher,",
+    "s": 62.457,
+    "e": 62.695,
+    "accent": false
+  },
+  {
+    "w": "du",
+    "s": 62.695,
+    "e": 62.803,
+    "accent": false
+  },
+  {
+    "w": "hast",
+    "s": 62.803,
+    "e": 62.932,
+    "accent": false
+  },
+  {
+    "w": "dich",
+    "s": 62.932,
+    "e": 63.061,
+    "accent": false
+  },
+  {
+    "w": "rausgeredet.",
+    "s": 63.061,
+    "e": 63.613,
+    "accent": false
+  },
+  {
+    "w": "Am",
+    "s": 64.18,
+    "e": 64.306,
+    "accent": false
+  },
+  {
+    "w": "Freitag",
+    "s": 64.306,
+    "e": 64.698,
+    "accent": false
+  },
+  {
+    "w": "reicht",
+    "s": 64.698,
+    "e": 64.975,
+    "accent": false
+  },
+  {
+    "w": "Nora",
+    "s": 64.975,
+    "e": 65.228,
+    "accent": false
+  },
+  {
+    "w": "dir",
+    "s": 65.228,
+    "e": 65.367,
+    "accent": false
+  },
+  {
+    "w": "einen",
+    "s": 65.367,
+    "e": 65.733,
+    "accent": false
+  },
+  {
+    "w": "Umschlag.",
+    "s": 65.733,
+    "e": 66.036,
+    "accent": true
+  },
+  {
+    "w": "„Morgen",
+    "s": 66.25,
+    "e": 66.566,
+    "accent": false
+  },
+  {
+    "w": "geheimer",
+    "s": 66.566,
+    "e": 67.142,
+    "accent": false
+  },
+  {
+    "w": "Zugriff.",
+    "s": 67.142,
+    "e": 67.472,
+    "accent": false
+  },
+  {
+    "w": "Die",
+    "s": 67.68,
+    "e": 67.898,
+    "accent": false
+  },
+  {
+    "w": "Adresse",
+    "s": 67.898,
+    "e": 68.252,
+    "accent": false
+  },
+  {
+    "w": "niemandem",
+    "s": 68.252,
+    "e": 68.721,
+    "accent": false
+  },
+  {
+    "w": "verraten.“",
+    "s": 68.721,
+    "e": 69.087,
+    "accent": false
+  },
+  {
+    "w": "Drinnen",
+    "s": 69.4,
+    "e": 69.953,
+    "accent": false
+  },
+  {
+    "w": "steht:",
+    "s": 69.953,
+    "e": 70.264,
+    "accent": false
+  },
+  {
+    "w": "„Seoul“.",
+    "s": 70.264,
+    "e": 70.964,
+    "accent": true
+  },
+  {
+    "w": "Abends",
+    "s": 72.05,
+    "e": 72.35,
+    "accent": false
+  },
+  {
+    "w": "beschließt",
+    "s": 72.35,
+    "e": 72.812,
+    "accent": false
+  },
+  {
+    "w": "du,",
+    "s": 72.812,
+    "e": 72.949,
+    "accent": false
+  },
+  {
+    "w": "das",
+    "s": 72.949,
+    "e": 73.098,
+    "accent": false
+  },
+  {
+    "w": "FBI",
+    "s": 73.098,
+    "e": 73.318,
+    "accent": true
+  },
+  {
+    "w": "noch",
+    "s": 73.318,
+    "e": 73.481,
+    "accent": false
+  },
+  {
+    "w": "einmal",
+    "s": 73.481,
+    "e": 73.89,
+    "accent": false
+  },
+  {
+    "w": "auszulachen.",
+    "s": 73.89,
+    "e": 74.586,
+    "accent": false
+  },
+  {
+    "w": "Als",
+    "s": 75.25,
+    "e": 75.452,
+    "accent": false
+  },
+  {
+    "w": "Geist",
+    "s": 75.452,
+    "e": 75.839,
+    "accent": true
+  },
+  {
+    "w": "schickst",
+    "s": 75.839,
+    "e": 76.131,
+    "accent": false
+  },
+  {
+    "w": "du",
+    "s": 76.131,
+    "e": 76.315,
+    "accent": false
+  },
+  {
+    "w": "eine",
+    "s": 76.315,
+    "e": 76.832,
+    "accent": false
+  },
+  {
+    "w": "Nachricht:",
+    "s": 76.832,
+    "e": 77.291,
+    "accent": false
+  },
+  {
+    "w": "„Viel",
+    "s": 77.291,
+    "e": 77.659,
+    "accent": false
+  },
+  {
+    "w": "Glück",
+    "s": 77.659,
+    "e": 77.897,
+    "accent": false
+  },
+  {
+    "w": "in",
+    "s": 77.897,
+    "e": 78.082,
+    "accent": false
+  },
+  {
+    "w": "Seoul.",
+    "s": 78.082,
+    "e": 78.616,
+    "accent": true
+  },
+  {
+    "w": "Ich",
+    "s": 78.616,
+    "e": 78.818,
+    "accent": false
+  },
+  {
+    "w": "bin",
+    "s": 78.818,
+    "e": 79.021,
+    "accent": false
+  },
+  {
+    "w": "nicht",
+    "s": 79.021,
+    "e": 79.259,
+    "accent": false
+  },
+  {
+    "w": "dort.“",
+    "s": 79.259,
+    "e": 79.479,
+    "accent": false
+  },
+  {
+    "w": "Doch",
+    "s": 80.0,
+    "e": 80.155,
+    "accent": false
+  },
+  {
+    "w": "am",
+    "s": 80.155,
+    "e": 80.284,
+    "accent": false
+  },
+  {
+    "w": "Morgen",
+    "s": 80.284,
+    "e": 80.569,
+    "accent": false
+  },
+  {
+    "w": "ruft",
+    "s": 80.569,
+    "e": 80.723,
+    "accent": false
+  },
+  {
+    "w": "Nora",
+    "s": 80.723,
+    "e": 80.982,
+    "accent": false
+  },
+  {
+    "w": "dich",
+    "s": 80.982,
+    "e": 81.137,
+    "accent": false
+  },
+  {
+    "w": "in",
+    "s": 81.137,
+    "e": 81.267,
+    "accent": false
+  },
+  {
+    "w": "ihr",
+    "s": 81.267,
+    "e": 81.409,
+    "accent": false
+  },
+  {
+    "w": "Büro.",
+    "s": 81.409,
+    "e": 81.668,
+    "accent": false
+  },
+  {
+    "w": "Auf",
+    "s": 81.88,
+    "e": 82.151,
+    "accent": false
+  },
+  {
+    "w": "dem",
+    "s": 82.151,
+    "e": 82.308,
+    "accent": false
+  },
+  {
+    "w": "Tisch",
+    "s": 82.308,
+    "e": 82.492,
+    "accent": false
+  },
+  {
+    "w": "liegen",
+    "s": 82.492,
+    "e": 82.919,
+    "accent": false
+  },
+  {
+    "w": "40",
+    "s": 82.919,
+    "e": 83.149,
+    "accent": true
+  },
+  {
+    "w": "Umschläge.",
+    "s": 83.149,
+    "e": 83.618,
+    "accent": true
+  },
+  {
+    "w": "„Gestern",
+    "s": 84.42,
+    "e": 84.599,
+    "accent": false
+  },
+  {
+    "w": "habe",
+    "s": 84.599,
+    "e": 84.756,
+    "accent": false
+  },
+  {
+    "w": "ich",
+    "s": 84.756,
+    "e": 84.841,
+    "accent": false
+  },
+  {
+    "w": "jedem",
+    "s": 84.841,
+    "e": 85.005,
+    "accent": false
+  },
+  {
+    "w": "Mitarbeiter",
+    "s": 85.005,
+    "e": 85.404,
+    "accent": false
+  },
+  {
+    "w": "eine",
+    "s": 85.404,
+    "e": 85.623,
+    "accent": false
+  },
+  {
+    "w": "andere",
+    "s": 85.623,
+    "e": 85.857,
+    "accent": false
+  },
+  {
+    "w": "Adresse",
+    "s": 85.857,
+    "e": 86.1,
+    "accent": false
+  },
+  {
+    "w": "gegeben.",
+    "s": 86.1,
+    "e": 86.342,
+    "accent": false
+  },
+  {
+    "w": "Alle",
+    "s": 86.58,
+    "e": 86.988,
+    "accent": false
+  },
+  {
+    "w": "waren",
+    "s": 86.988,
+    "e": 87.415,
+    "accent": false
+  },
+  {
+    "w": "erfunden.“",
+    "s": 87.415,
+    "e": 88.067,
+    "accent": true
+  },
+  {
+    "w": "Sie",
+    "s": 88.36,
+    "e": 88.608,
+    "accent": false
+  },
+  {
+    "w": "öffnet",
+    "s": 88.608,
+    "e": 88.893,
+    "accent": false
+  },
+  {
+    "w": "die",
+    "s": 88.893,
+    "e": 89.141,
+    "accent": false
+  },
+  {
+    "w": "Nachricht",
+    "s": 89.141,
+    "e": 89.465,
+    "accent": false
+  },
+  {
+    "w": "des",
+    "s": 89.465,
+    "e": 89.608,
+    "accent": false
+  },
+  {
+    "w": "Geistes.",
+    "s": 89.608,
+    "e": 90.011,
+    "accent": false
+  },
+  {
+    "w": "„Seoul",
+    "s": 90.22,
+    "e": 90.713,
+    "accent": false
+  },
+  {
+    "w": "stand",
+    "s": 90.713,
+    "e": 90.933,
+    "accent": false
+  },
+  {
+    "w": "nur",
+    "s": 90.933,
+    "e": 91.119,
+    "accent": false
+  },
+  {
+    "w": "in",
+    "s": 91.119,
+    "e": 91.289,
+    "accent": false
+  },
+  {
+    "w": "DEINEM",
+    "s": 91.289,
+    "e": 91.798,
+    "accent": true
+  },
+  {
+    "w": "Umschlag.“",
+    "s": 91.798,
+    "e": 92.204,
+    "accent": false
+  },
+  {
+    "w": "Du",
+    "s": 93.1,
+    "e": 93.295,
+    "accent": false
+  },
+  {
+    "w": "blickst",
+    "s": 93.295,
+    "e": 93.586,
+    "accent": false
+  },
+  {
+    "w": "langsam",
+    "s": 93.586,
+    "e": 94.034,
+    "accent": false
+  },
+  {
+    "w": "zur",
+    "s": 94.034,
+    "e": 94.249,
+    "accent": false
+  },
+  {
+    "w": "Tür.",
+    "s": 94.249,
+    "e": 94.463,
+    "accent": false
+  },
+  {
+    "w": "Das",
+    "s": 94.68,
+    "e": 94.955,
+    "accent": false
+  },
+  {
+    "w": "Schloss",
+    "s": 94.955,
+    "e": 95.328,
+    "accent": true
+  },
+  {
+    "w": "klickt.",
+    "s": 95.328,
+    "e": 95.676,
+    "accent": true
+  },
+  {
+    "w": "Nora",
+    "s": 96.1,
+    "e": 96.398,
+    "accent": false
+  },
+  {
+    "w": "dreht",
+    "s": 96.398,
+    "e": 96.591,
+    "accent": false
+  },
+  {
+    "w": "die",
+    "s": 96.591,
+    "e": 96.875,
+    "accent": false
+  },
+  {
+    "w": "Ermittlungstafel",
+    "s": 96.875,
+    "e": 97.708,
+    "accent": false
+  },
+  {
+    "w": "zu",
+    "s": 97.708,
+    "e": 97.857,
+    "accent": false
+  },
+  {
+    "w": "dir",
+    "s": 97.857,
+    "e": 98.021,
+    "accent": false
+  },
+  {
+    "w": "um.",
+    "s": 98.021,
+    "e": 98.17,
+    "accent": false
+  },
+  {
+    "w": "Statt",
+    "s": 98.4,
+    "e": 98.642,
+    "accent": false
+  },
+  {
+    "w": "des",
+    "s": 98.642,
+    "e": 98.848,
+    "accent": false
+  },
+  {
+    "w": "Fragezeichens",
+    "s": 98.848,
+    "e": 99.84,
+    "accent": false
+  },
+  {
+    "w": "hängt",
+    "s": 99.84,
+    "e": 100.083,
+    "accent": false
+  },
+  {
+    "w": "dort",
+    "s": 100.083,
+    "e": 100.307,
+    "accent": false
+  },
+  {
+    "w": "jetzt",
+    "s": 100.307,
+    "e": 100.549,
+    "accent": false
+  },
+  {
+    "w": "dein",
+    "s": 100.549,
+    "e": 100.924,
+    "accent": false
+  },
+  {
+    "w": "Foto.",
+    "s": 100.924,
+    "e": 101.299,
+    "accent": true
+  },
+  {
+    "w": "Sie",
+    "s": 101.7,
+    "e": 102.161,
+    "accent": false
+  },
+  {
+    "w": "lächelt.",
+    "s": 102.161,
+    "e": 102.717,
+    "accent": false
+  },
+  {
+    "w": "„Glückwunsch.",
+    "s": 103.18,
+    "e": 103.642,
+    "accent": true
+  },
+  {
+    "w": "Du",
+    "s": 103.642,
+    "e": 103.813,
+    "accent": false
+  },
+  {
+    "w": "hast",
+    "s": 103.813,
+    "e": 104.019,
+    "accent": false
+  },
+  {
+    "w": "den",
+    "s": 104.019,
+    "e": 104.208,
+    "accent": false
+  },
+  {
+    "w": "Geist",
+    "s": 104.208,
+    "e": 104.568,
+    "accent": true
+  },
+  {
+    "w": "doch",
+    "s": 104.568,
+    "e": 104.774,
+    "accent": false
+  },
+  {
+    "w": "noch",
+    "s": 104.774,
+    "e": 104.979,
+    "accent": false
+  },
+  {
+    "w": "gefangen.“",
+    "s": 104.979,
+    "e": 105.529,
+    "accent": true
+  }
+]

@@ -152,7 +152,7 @@ export function makeArenaContestant(seed: number): ModernCharConfig {
         : s % 2 === 0
         ? "hoodie"
         : "zip_hoodie",
-    topColor: tops[(s * 5 + 2) % tops.length],
+    topColor: tops[(s * 3 + Math.floor(s / 7) + (isFemale ? 2 : 0)) % tops.length],
     collarColor: "#26324f",
     pantsColor: "#192136",
     bag: "none",

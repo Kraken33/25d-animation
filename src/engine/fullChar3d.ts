@@ -101,6 +101,28 @@ function buildSmoothOutlineGeometry(src: THREE.BufferGeometry): THREE.BufferGeom
   return geo;
 }
 
+/**
+ * Shrinks a mesh's fill geometry strictly INWARD along welded smooth normals by `insetWidth`,
+ * so when paired with the exact un-extruded `BackSide` ink shell (`width = 0`), the outline lies
+ * 100% INSIDE the original shape boundary with ZERO outward bloat and ZERO `dFdx/dFdy` jaggies!
+ */
+function buildInsetFillGeometry(src: THREE.BufferGeometry, insetWidth: number): THREE.BufferGeometry {
+  const geo = buildSmoothOutlineGeometry(src);
+  const pos = geo.getAttribute("position") as THREE.BufferAttribute;
+  const norm = geo.getAttribute("normal") as THREE.BufferAttribute;
+  if (!pos || !norm || insetWidth <= 0) return geo;
+  for (let i = 0; i < pos.count; i++) {
+    pos.setXYZ(
+      i,
+      pos.getX(i) - norm.getX(i) * insetWidth,
+      pos.getY(i) - norm.getY(i) * insetWidth,
+      pos.getZ(i) - norm.getZ(i) * insetWidth
+    );
+  }
+  pos.needsUpdate = true;
+  return geo;
+}
+
 function createCartoonOutlineMat(width = 0.0124): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide,
@@ -142,6 +164,9 @@ uniform float uCharShadowAmt;
 uniform float uFlat2DStrength;
 uniform float uCelStepAmt;
 uniform float uBounceScale;
+uniform float uInnerInkThresh;
+uniform float uInnerInkWorldPx;
+uniform vec3 uInkColor;
 `;
 
 const FLAT2D_NORMAL_OVERRIDE = /* glsl */ `
@@ -182,6 +207,23 @@ const FLAT2D_OPAQUE_INJECT = /* glsl */ `
   float shadowZone = 1.0 - smoothstep( 0.04, 0.44, directLuma );
   vec3 screenedShadow = 1.0 - ( 1.0 - outgoingLight ) * ( 1.0 - uCharShadowTint * 0.24 );
   outgoingLight = mix( outgoingLight, screenedShadow, shadowZone * uCharShadowAmt * inkMask );
+
+  // 5. Front-Face Cartoon Contour Ink:
+  //    Curvature-normalized screen-space fwidth(nz^2) inner outline (strictly inside shape, radius-independent!)
+  if ( uInnerInkWorldPx > 0.01 ) {
+    float nz = clamp( abs( trueViewN.z ), 0.0, 1.0 );
+    float u = nz * nz;
+    float gradU = clamp( length( vec2( dFdx( u ), dFdy( u ) ) ), 0.0008, 0.22 );
+    float distPx = u / gradU;
+    float viewDist = max( length( vViewPosition ), 0.75 );
+    float targetPx = clamp( uInnerInkWorldPx / viewDist, 5.5, 24.0 );
+    float edgeInk = 1.0 - smoothstep( targetPx - 1.25, targetPx + 0.95, distPx );
+    edgeInk = max( edgeInk, 1.0 - smoothstep( 0.06, 0.16, nz ) );
+    outgoingLight = mix( outgoingLight, uInkColor, edgeInk );
+  } else if ( uInnerInkThresh > 0.01 ) {
+    float edgeInk = smoothstep( uInnerInkThresh + 0.045, uInnerInkThresh - 0.045, abs( trueViewN.z ) );
+    outgoingLight = mix( outgoingLight, uInkColor, edgeInk );
+  }
 }
 #include <opaque_fragment>
 `;
@@ -194,6 +236,8 @@ function createFlat2DMaterial(
     flat2D?: boolean;
     celStepAmt?: number;
     bounceScale?: number;
+    innerInkThresh?: number;
+    innerInkWorldPx?: number;
   } = {}
 ): THREE.MeshStandardMaterial {
   const {
@@ -201,14 +245,21 @@ function createFlat2DMaterial(
     flat2D = false,
     celStepAmt = flat2D ? 0.14 : 0.22,
     bounceScale = 0.65,
+    innerInkThresh = 0.0,
+    innerInkWorldPx = 0.0,
   } = opts;
 
+  const effEmissive = flat2D
+    ? emissiveIntensity < 0.08
+      ? emissiveIntensity * 2.8
+      : Math.max(emissiveIntensity, 0.42)
+    : emissiveIntensity;
   const mat = new THREE.MeshStandardMaterial({
     color: map ? new THREE.Color("#ffffff") : new THREE.Color(color),
     map: map ?? null,
     emissiveMap: map ?? null,
     emissive: map ? new THREE.Color("#ffffff") : new THREE.Color(color),
-    emissiveIntensity: flat2D ? Math.max(emissiveIntensity, 0.42) : emissiveIntensity,
+    emissiveIntensity: effEmissive,
     roughness: 1.0,
     metalness: 0.0,
   });
@@ -224,6 +275,9 @@ function createFlat2DMaterial(
       uFlat2DStrength: { value: flat2D ? 0.98 : 0.94 },
       uCelStepAmt: { value: celStepAmt },
       uBounceScale: { value: bounceScale },
+      uInnerInkThresh: { value: innerInkThresh },
+      uInnerInkWorldPx: { value: innerInkWorldPx },
+      uInkColor: { value: new THREE.Color(CHAR_INK) },
     });
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", FLAT2D_FRAG_DECL)
@@ -231,7 +285,7 @@ function createFlat2DMaterial(
       .replace("#include <opaque_fragment>", FLAT2D_OPAQUE_INJECT);
   };
   mat.customProgramCacheKey = () =>
-    `full3d_flat2d_${flat2D ? "f" : "k"}_${Math.round(celStepAmt * 100)}_${Math.round(bounceScale * 100)}`;
+    `full3d_flat2d_${flat2D ? "f" : "k"}_${Math.round(celStepAmt * 100)}_${Math.round(bounceScale * 100)}_${Math.round(innerInkThresh * 100)}_${Math.round(innerInkWorldPx * 10)}`;
   mat.needsUpdate = true;
   return mat;
 }
@@ -345,6 +399,19 @@ function createLoftGeometry(rings: LoftRing[], radialSegs = 44): THREE.BufferGeo
   geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
   geo.computeVertexNormals();
+  // Weld UV seam (s = 0 & s = radialSegs) for continuous torso normals!
+  const nAttr = geo.getAttribute("normal") as THREE.BufferAttribute;
+  for (let i = 0; i < nRings; i++) {
+    const i0 = i * stride;
+    const i1 = i * stride + radialSegs;
+    const nx = nAttr.getX(i0) + nAttr.getX(i1);
+    const ny = nAttr.getY(i0) + nAttr.getY(i1);
+    const nz = nAttr.getZ(i0) + nAttr.getZ(i1);
+    const nl = Math.hypot(nx, ny, nz) || 1;
+    nAttr.setXYZ(i0, nx / nl, ny / nl, nz / nl);
+    nAttr.setXYZ(i1, nx / nl, ny / nl, nz / nl);
+  }
+  nAttr.needsUpdate = true;
   return geo;
 }
 
@@ -357,8 +424,8 @@ function buildTorsoLoftGeo(outfitStyle: ModernCharConfig["outfitStyle"]): THREE.
         { y: 0.540, rx: 0.248, rzFront: 0.178, rzBack: 0.165, zOff: 0.004, sq: 2.35 },
         { y: 0.780, rx: 0.205, rzFront: 0.148, rzBack: 0.132, zOff: 0.006, sq: 2.35 },
         { y: 0.990, rx: 0.184, rzFront: 0.128, rzBack: 0.114, zOff: 0.004, sq: 2.30 },
-        { y: 1.095, rx: 0.150, rzFront: 0.106, rzBack: 0.098, zOff: 0.0, sq: 2.25 },
-        { y: 1.148, rx: 0.088, rzFront: 0.074, rzBack: 0.074, zOff: 0.0, sq: 2.15 },
+        { y: 1.095, rx: 0.148, rzFront: 0.104, rzBack: 0.096, zOff: 0.0, sq: 2.25 },
+        { y: 1.124, rx: 0.088, rzFront: 0.074, rzBack: 0.074, zOff: 0.0, sq: 2.15 },
       ], 3),
       48
     );
@@ -372,8 +439,8 @@ function buildTorsoLoftGeo(outfitStyle: ModernCharConfig["outfitStyle"]): THREE.
         { y: 0.560, rx: 0.236, rzFront: 0.160, rzBack: 0.142, zOff: 0.008, sq: 2.50 },
         { y: 0.800, rx: 0.214, rzFront: 0.148, rzBack: 0.126, zOff: 0.010, sq: 2.45 },
         { y: 1.010, rx: 0.192, rzFront: 0.132, rzBack: 0.114, zOff: 0.005, sq: 2.35 },
-        { y: 1.100, rx: 0.152, rzFront: 0.108, rzBack: 0.098, zOff: 0.0, sq: 2.25 },
-        { y: 1.148, rx: 0.092, rzFront: 0.078, rzBack: 0.078, zOff: 0.0, sq: 2.15 },
+        { y: 1.096, rx: 0.150, rzFront: 0.106, rzBack: 0.096, zOff: 0.0, sq: 2.25 },
+        { y: 1.124, rx: 0.090, rzFront: 0.076, rzBack: 0.076, zOff: 0.0, sq: 2.15 },
       ], 3),
       48
     );
@@ -387,8 +454,8 @@ function buildTorsoLoftGeo(outfitStyle: ModernCharConfig["outfitStyle"]): THREE.
       { y: 0.625, rx: 0.242, rzFront: 0.174, rzBack: 0.144, zOff: 0.012, sq: 2.44 },
       { y: 0.825, rx: 0.220, rzFront: 0.160, rzBack: 0.130, zOff: 0.012, sq: 2.38 },
       { y: 1.015, rx: 0.190, rzFront: 0.136, rzBack: 0.116, zOff: 0.006, sq: 2.30 },
-      { y: 1.102, rx: 0.148, rzFront: 0.108, rzBack: 0.100, zOff: 0.002, sq: 2.22 },
-      { y: 1.148, rx: 0.092, rzFront: 0.080, rzBack: 0.080, zOff: 0.0, sq: 2.15 },
+      { y: 1.096, rx: 0.146, rzFront: 0.106, rzBack: 0.098, zOff: 0.002, sq: 2.22 },
+      { y: 1.124, rx: 0.090, rzFront: 0.078, rzBack: 0.078, zOff: 0.0, sq: 2.15 },
     ], 3),
     48
   );
@@ -574,19 +641,15 @@ function buildCartoonEarGeo(): THREE.BufferGeometry {
 // 4. TAPERED 2-SEGMENT ROUNDED-JOINT LIMB LOFT (CRISP ELBOWS & KNEES!)
 // ============================================================================
 
-const _tmpT = new THREE.Vector3();
-const _tmpN = new THREE.Vector3();
-const _tmpB = new THREE.Vector3();
-const _tmpPrevT = new THREE.Vector3();
-const _tmpQ = new THREE.Quaternion();
 const _tmpP = new THREE.Vector3();
-const _tmpA = new THREE.Vector3();
-const _tmpC = new THREE.Vector3();
 
 /**
- * Builds a twist-free, smoothly tapered 2-segment rounded-joint 3D limb loft along `p0 -> p1 -> p2`
- * with crisp cartoon elbow/knee bend (NOT rubbery noodle sag!), rounded hemispherical start/end caps,
- * and UV `v: 0 -> 1` from `p0` (shoulder/hip) to `p2` (wrist/ankle)!
+ * Builds a twist-free, sharp-mitered 2-segment 3D cartoon limb loft along `p0 -> p1 -> p2`
+ * matching `drawArmNode` 1:1:
+ *   - Smooth rounded shoulder/hip dome cap (`p0`)
+ *   - STRAIGHT decisive upper segment -> RAZOR-SHARP mitered elbow/knee corner right at `p1`
+ *     (exact geometric cylinder-intersection miter plane -> zero rounded rubber-hose sag, zero inner pinch!)
+ *   - STRAIGHT tapered lower segment -> crisp cuffed wrist/ankle (`p2`)
  */
 function buildTaperedLimbGeo(
   p0: THREE.Vector3,
@@ -595,109 +658,156 @@ function buildTaperedLimbGeo(
   r0: number,
   r1: number,
   r2: number,
-  radialSegs = 14
+  radialSegs = 16
 ): THREE.BufferGeometry {
-  // Sample crisp 2-segment path with smooth pinch-free quadratic corner at the joint `p1`
-  const cornerIn = _tmpA.lerpVectors(p0, p1, 0.62).clone();
-  const cornerOut = _tmpC.lerpVectors(p1, p2, 0.38).clone();
+  const u1 = new THREE.Vector3().subVectors(p1, p0);
+  const len1 = Math.max(1e-4, u1.length());
+  u1.divideScalar(len1);
 
-  const spinePts: THREE.Vector3[] = [];
-  const spineRadii: number[] = [];
-  const spineV: number[] = [];
+  const u2 = new THREE.Vector3().subVectors(p2, p1);
+  const len2 = Math.max(1e-4, u2.length());
+  u2.divideScalar(len2);
 
-  const pushSample = (pt: THREE.Vector3, r: number, v: number) => {
-    spinePts.push(pt);
-    spineRadii.push(r);
-    spineV.push(v);
+  // Bend plane basis: `bendAxis` perpendicular to (u1, u2), `bisectorT` along average limb flow
+  const bendAxis = new THREE.Vector3().crossVectors(u1, u2);
+  const hasBend = bendAxis.lengthSq() > 1e-5;
+  if (hasBend) {
+    bendAxis.normalize();
+  } else {
+    if (Math.abs(u1.y) < 0.92) bendAxis.set(0, 1, 0).cross(u1).normalize();
+    else bendAxis.set(0, 0, 1).cross(u1).normalize();
+  }
+
+  const bisectorT = new THREE.Vector3().addVectors(u1, u2);
+  if (bisectorT.lengthSq() < 1e-5) {
+    bisectorT.copy(u1);
+  } else {
+    bisectorT.normalize();
+  }
+
+  // Exact miter scale at the sharp elbow plane (`1 / cos(halfAngle)` along the bend plane only!)
+  const cosHalf = Math.max(0.58, Math.min(1.0, u1.dot(bisectorT)));
+  const miterScale = Math.min(1.42, 1.0 / cosHalf);
+
+  // Per-segment cross-section axes `(inPlane, outOfPlane)` aligned with `bendAxis` so every ring stays twist-free!
+  const n1 = new THREE.Vector3().crossVectors(u1, bendAxis).normalize();
+  const nMid = new THREE.Vector3().crossVectors(bisectorT, bendAxis).normalize();
+  const n2 = new THREE.Vector3().crossVectors(u2, bendAxis).normalize();
+
+  type RingSpec = {
+    center: THREE.Vector3;
+    axA: THREE.Vector3; // in bend plane
+    axB: THREE.Vector3; // out of bend plane (`bendAxis`)
+    radA: number;
+    radB: number;
+    v: number;
   };
 
-  // Upper segment (p0 -> cornerIn)
-  const upSteps = 4;
-  for (let i = 0; i < upSteps; i++) {
-    const u = i / upSteps;
-    const t = u * 0.32;
-    pushSample(new THREE.Vector3().lerpVectors(p0, cornerIn, u), r0 + (r1 - r0) * (t / 0.5), t);
+  const rings: RingSpec[] = [];
+  // True 10-ring exact mathematical hemisphere cap (zero kinks/facets under close-up fwidth outlines!)
+  const domeSteps = 10;
+  for (let k = domeSteps; k >= 1; k--) {
+    const phi = (k / (domeSteps + 0.35)) * (Math.PI * 0.5);
+    const dFrac = -Math.sin(phi);
+    const rFrac = Math.cos(phi);
+    rings.push({
+      center: p0.clone().addScaledVector(u1, r0 * dFrac),
+      axA: n1,
+      axB: bendAxis,
+      radA: r0 * rFrac,
+      radB: r0 * rFrac,
+      v: 0,
+    });
   }
-  // Smooth rounded elbow/knee corner (cornerIn -> p1 -> cornerOut)
-  const midSteps = 8;
-  for (let i = 0; i <= midSteps; i++) {
-    const u = i / midSteps;
-    const om = 1 - u;
-    const pt = new THREE.Vector3(
-      om * om * cornerIn.x + 2 * om * u * p1.x + u * u * cornerOut.x,
-      om * om * cornerIn.y + 2 * om * u * p1.y + u * u * cornerOut.y,
-      om * om * cornerIn.z + 2 * om * u * p1.z + u * u * cornerOut.z
-    );
-    const t = 0.32 + u * 0.36;
-    const r = t <= 0.5 ? r0 + (r1 - r0) * (t / 0.5) : r1 + (r2 - r1) * ((t - 0.5) / 0.5);
-    pushSample(pt, r, t);
-  }
-  // Lower segment (cornerOut -> p2)
-  const loSteps = 4;
-  for (let i = 1; i <= loSteps; i++) {
-    const u = i / loSteps;
-    const t = 0.68 + u * 0.32;
-    pushSample(new THREE.Vector3().lerpVectors(cornerOut, p2, u), r1 + (r2 - r1) * ((t - 0.5) / 0.5), t);
-  }
+  // Straight upper arm (`p0` -> intermediate rings -> crisp elbow right at `p1`!)
+  rings.push({ center: p0.clone(), axA: n1, axB: bendAxis, radA: r0, radB: r0, v: 0.0 });
+  rings.push({
+    center: new THREE.Vector3().lerpVectors(p0, p1, 0.45),
+    axA: n1,
+    axB: bendAxis,
+    radA: r0 + (r1 - r0) * 0.45,
+    radB: r0 + (r1 - r0) * 0.45,
+    v: 0.225,
+  });
+  rings.push({
+    center: new THREE.Vector3().lerpVectors(p0, p1, 0.86),
+    axA: n1,
+    axB: bendAxis,
+    radA: r0 + (r1 - r0) * 0.86,
+    radB: r0 + (r1 - r0) * 0.86,
+    v: 0.43,
+  });
+  rings.push({
+    center: new THREE.Vector3().lerpVectors(p0, p1, 0.94),
+    axA: n1.clone().lerp(nMid, 0.45).normalize(),
+    axB: bendAxis,
+    radA: r1 * (1 + (miterScale - 1) * 0.45),
+    radB: r1,
+    v: 0.47,
+  });
+  // CRISP ELBOW RING AT `p1`
+  rings.push({
+    center: p1.clone(),
+    axA: nMid,
+    axB: bendAxis,
+    radA: r1 * miterScale,
+    radB: r1,
+    v: 0.5,
+  });
+  // Straight tapered forearm (`p1` -> crisp wrist cuff `p2`!)
+  rings.push({
+    center: new THREE.Vector3().lerpVectors(p1, p2, 0.06),
+    axA: n2.clone().lerp(nMid, 0.45).normalize(),
+    axB: bendAxis,
+    radA: r1 * (1 + (miterScale - 1) * 0.45),
+    radB: r1,
+    v: 0.53,
+  });
+  rings.push({
+    center: new THREE.Vector3().lerpVectors(p1, p2, 0.16),
+    axA: n2,
+    axB: bendAxis,
+    radA: r1 + (r2 - r1) * 0.16,
+    radB: r1 + (r2 - r1) * 0.16,
+    v: 0.58,
+  });
+  rings.push({
+    center: new THREE.Vector3().lerpVectors(p1, p2, 0.55),
+    axA: n2,
+    axB: bendAxis,
+    radA: r1 + (r2 - r1) * 0.55,
+    radB: r1 + (r2 - r1) * 0.55,
+    v: 0.775,
+  });
+  rings.push({ center: p2.clone(), axA: n2, axB: bendAxis, radA: r2, radB: r2, v: 1.0 });
+  rings.push({
+    center: p2.clone().addScaledVector(u2, r2 * 0.16),
+    axA: n2,
+    axB: bendAxis,
+    radA: r2 * 0.76,
+    radB: r2 * 0.76,
+    v: 1.0,
+  });
 
-  // Add rounded hemispherical start cap (shoulder/hip) & crisp beveled end cap (wrist/ankle)
-  const startDir = new THREE.Vector3().subVectors(spinePts[1], spinePts[0]).normalize();
-  const endDir = new THREE.Vector3()
-    .subVectors(spinePts[spinePts.length - 1], spinePts[spinePts.length - 2])
-    .normalize();
-
-  const fullPts: THREE.Vector3[] = [
-    p0.clone().addScaledVector(startDir, -r0 * 0.85),
-    p0.clone().addScaledVector(startDir, -r0 * 0.45),
-    ...spinePts,
-    p2.clone().addScaledVector(endDir, r2 * 0.35),
-  ];
-  const fullRadii: number[] = [r0 * 0.28, r0 * 0.78, ...spineRadii, r2 * 0.55];
-  const fullV: number[] = [0, 0, ...spineV, 1];
-
-  const nRings = fullPts.length;
+  const nRings = rings.length;
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
 
-  // Parallel-transport frames along fullPts (twist-free!)
-  _tmpPrevT.copy(startDir);
-  if (Math.abs(_tmpPrevT.y) < 0.92) {
-    _tmpN.set(0, 1, 0).cross(_tmpPrevT).normalize();
-  } else {
-    _tmpN.set(0, 0, 1).cross(_tmpPrevT).normalize();
-  }
-
   for (let i = 0; i < nRings; i++) {
-    if (i === 0) {
-      _tmpT.copy(startDir);
-    } else if (i === nRings - 1) {
-      _tmpT.copy(endDir);
-    } else {
-      _tmpT.subVectors(fullPts[i + 1], fullPts[i - 1]).normalize();
-    }
-
-    if (i > 0) {
-      _tmpQ.setFromUnitVectors(_tmpPrevT, _tmpT);
-      _tmpN.applyQuaternion(_tmpQ).normalize();
-    }
-    _tmpPrevT.copy(_tmpT);
-    _tmpB.crossVectors(_tmpT, _tmpN).normalize();
-
-    const center = fullPts[i];
-    const rad = fullRadii[i];
-    const v = fullV[i];
+    const rg = rings[i];
     for (let s = 0; s <= radialSegs; s++) {
       const u = s / radialSegs;
       const ang = u * Math.PI * 2;
       const ca = Math.cos(ang);
       const sa = Math.sin(ang);
+      // Note: cross(u_axis, axA) = +bendAxis -> `(axA * cos + axB * sin)` matches our CCW outward winding!
       _tmpP
-        .copy(center)
-        .addScaledVector(_tmpN, ca * rad)
-        .addScaledVector(_tmpB, sa * rad);
+        .copy(rg.center)
+        .addScaledVector(rg.axA, ca * rg.radA)
+        .addScaledVector(rg.axB, sa * rg.radB);
       positions.push(_tmpP.x, _tmpP.y, _tmpP.z);
-      uvs.push(u, v);
+      uvs.push(u, rg.v);
     }
   }
 
@@ -708,28 +818,27 @@ function buildTaperedLimbGeo(
       const b = a + 1;
       const c = (i + 1) * stride + s;
       const d = c + 1;
-      // Outward-facing CCW winding (since B = cross(T, N) forms a right-handed frame with T along i -> i+1!)
-      indices.push(a, b, c);
-      indices.push(b, d, c);
+      indices.push(a, c, b);
+      indices.push(b, c, d);
     }
   }
 
-  // Close start & end poles with outward-facing winding
+  // Close start & end poles with matching outward-facing winding
   const startPole = positions.length / 3;
-  const sp = p0.clone().addScaledVector(startDir, -r0 * 0.95);
+  const sp = p0.clone().addScaledVector(u1, -r0 * 1.0);
   positions.push(sp.x, sp.y, sp.z);
   uvs.push(0.5, 0);
   for (let s = 0; s < radialSegs; s++) {
-    indices.push(startPole, s + 1, s);
+    indices.push(startPole, s, s + 1);
   }
 
   const endPole = positions.length / 3;
-  const ep = p2.clone().addScaledVector(endDir, r2 * 0.45);
+  const ep = p2.clone().addScaledVector(u2, r2 * 0.24);
   positions.push(ep.x, ep.y, ep.z);
   uvs.push(0.5, 1);
   const lastStart = (nRings - 1) * stride;
   for (let s = 0; s < radialSegs; s++) {
-    indices.push(endPole, lastStart + s, lastStart + s + 1);
+    indices.push(endPole, lastStart + s + 1, lastStart + s);
   }
 
   const geo = new THREE.BufferGeometry();
@@ -737,35 +846,79 @@ function buildTaperedLimbGeo(
   geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
   geo.computeVertexNormals();
+  // Weld UV seam (s = 0 & s = radialSegs) and assign exact analytical sphere normals on the shoulder dome!
+  const nAttr = geo.getAttribute("normal") as THREE.BufferAttribute;
+  const pAttr = geo.getAttribute("position") as THREE.BufferAttribute;
+  for (let i = 0; i < nRings; i++) {
+    const i0 = i * stride;
+    const i1 = i * stride + radialSegs;
+    const nx = nAttr.getX(i0) + nAttr.getX(i1);
+    const ny = nAttr.getY(i0) + nAttr.getY(i1);
+    const nz = nAttr.getZ(i0) + nAttr.getZ(i1);
+    const nl = Math.hypot(nx, ny, nz) || 1;
+    nAttr.setXYZ(i0, nx / nl, ny / nl, nz / nl);
+    nAttr.setXYZ(i1, nx / nl, ny / nl, nz / nl);
+    if (i <= domeSteps) {
+      for (let s = 0; s <= radialSegs; s++) {
+        const idx = i * stride + s;
+        const dx = pAttr.getX(idx) - p0.x;
+        const dy = pAttr.getY(idx) - p0.y;
+        const dz = pAttr.getZ(idx) - p0.z;
+        const dl = Math.hypot(dx, dy, dz) || 1;
+        nAttr.setXYZ(idx, dx / dl, dy / dl, dz / dl);
+      }
+    }
+  }
+  nAttr.setXYZ(startPole, -u1.x, -u1.y, -u1.z);
+  nAttr.needsUpdate = true;
   return geo;
 }
 
 /**
- * Stylized 3D cartoon hand matching `drawArmNode`'s iconic silhouette (rounded palm/fingers + sculpted thumb!).
- * Local +Y points away from wrist toward fingertips; thumb sits on `+X` (mirrored for left hand).
+ * Exact 1:1 3D extrusion of `drawArmNode`'s iconic 2D Bézier cartoon hand (`modernChar.ts` lines 1359–1365 * PX):
+ * Local +Y points away from wrist toward fingertips; compact cute tucked thumb sits on the inward side (`-side * X`)!
  */
 function buildCartoonHandGeo(side: -1 | 1): THREE.BufferGeometry {
-  const s = side;
+  // Exact 2D `drawArmNode` hand coordinates mapped cleanly:
+  //   2D +X (along forearm) -> 3D +Y, 2D +Y (thumb side) -> 3D (-side * X) so thumbs ALWAYS point inward toward torso!
+  const tDir = -side;
   const shape = new THREE.Shape();
-  shape.moveTo(-0.020 * s, -0.008);
-  shape.lineTo(-0.022 * s, 0.046);
-  shape.bezierCurveTo(-0.016 * s, 0.072, 0.018 * s, 0.072, 0.024 * s, 0.044);
-  shape.lineTo(0.024 * s, 0.024);
-  // Protruding stylized thumb!
-  shape.bezierCurveTo(0.042 * s, 0.026, 0.044 * s, 0.004, 0.026 * s, -0.004);
-  shape.lineTo(0.018 * s, -0.008);
+  shape.moveTo(-9 * PX * tDir, -4 * PX);
+  shape.lineTo(-8 * PX * tDir, 20 * PX);
+  shape.bezierCurveTo(-5 * PX * tDir, 30 * PX, 8 * PX * tDir, 30 * PX, 11 * PX * tDir, 20 * PX);
+  shape.lineTo(11 * PX * tDir, 9 * PX);
+  shape.bezierCurveTo(18 * PX * tDir, 8 * PX, 18 * PX * tDir, 0 * PX, 12 * PX * tDir, -3 * PX);
+  shape.lineTo(8 * PX * tDir, -4 * PX);
   shape.closePath();
 
   const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.018,
+    depth: 0.014,
     bevelEnabled: true,
-    bevelSegments: 3,
+    bevelSegments: 4,
     steps: 1,
-    bevelSize: 0.009,
-    bevelThickness: 0.009,
+    bevelSize: 0.0085,
+    bevelThickness: 0.0080,
   });
-  geo.translate(0, 0, -0.009);
+  geo.translate(0, 0, -0.007);
   geo.computeVertexNormals();
+  // Smoothly pillow hand normals toward radial dome so inside-of-shape fwidth ink wraps cleanly around palm & thumb!
+  const pos = geo.getAttribute("position");
+  const norm = geo.getAttribute("normal");
+  const tmp = new THREE.Vector3();
+  const rad = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    const px = pos.getX(i);
+    const py = pos.getY(i) - 0.022;
+    const pz = pos.getZ(i);
+    tmp.set(norm.getX(i), norm.getY(i), norm.getZ(i));
+    rad.set(px * 1.65, py * 1.25, pz * 1.35);
+    if (rad.lengthSq() > 1e-6) {
+      rad.normalize();
+      tmp.lerp(rad, 0.58).normalize();
+      norm.setXYZ(i, tmp.x, tmp.y, tmp.z);
+    }
+  }
+  norm.needsUpdate = true;
   return geo;
 }
 
@@ -815,14 +968,18 @@ function buildCartoonSneakerGeo(): THREE.BufferGeometry {
 
 function createTorsoTexture(
   cfg: ModernCharConfig,
-  chestBadge?: string
+  chestBadge?: string,
+  texWidth = 2048,
+  chestBadgeBack = false
 ): THREE.CanvasTexture {
   const w = 2048;
   const h = 1024;
+  const scale = texWidth / 2048;
   const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
+  c.width = Math.round(w * scale);
+  c.height = Math.round(h * scale);
   const ctx = c.getContext("2d")!;
+  ctx.scale(scale, scale);
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
 
@@ -835,6 +992,9 @@ function createTorsoTexture(
   if (cfg.outfitStyle !== "dress") {
     ctx.fillStyle = shadeHex(cfg.topColor, 0.62);
     ctx.fillRect(0, h - 38, w, 38);
+    // Crisp bold bottom-hem ink stroke wrapping the hoodie underside curve cleanly
+    ctx.fillStyle = CHAR_INK;
+    ctx.fillRect(0, h - 22, w, 22);
   }
 
   if (cfg.outfitStyle === "hoodie" || cfg.outfitStyle === "zip_hoodie" || cfg.outfitStyle === "sweater") {
@@ -1049,29 +1209,35 @@ function createTorsoTexture(
   }
 
   if (chestBadge) {
-    const bw = chestBadge.length >= 3 ? 250 : 200;
-    const bh = 148;
-    const r = 20;
-    const bx = cx;
-    const by = 415;
-    ctx.save();
-    ctx.fillStyle = "rgba(12, 16, 32, 0.35)";
-    roundRectPath(ctx, bx - bw / 2 + 6, by - bh / 2 + 10, bw, bh, r);
-    ctx.fill();
-    ctx.fillStyle = "#f4f6fb";
-    ctx.strokeStyle = CHAR_INK;
-    ctx.lineWidth = 14;
-    roundRectPath(ctx, bx - bw / 2, by - bh / 2, bw, bh, r);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "#cbd5e1";
-    ctx.fillRect(bx - 38, by - bh / 2 + 10, 76, 12);
-    ctx.fillStyle = "#111624";
-    ctx.font = `900 ${chestBadge.length >= 3 ? 92 : 102}px "Arial Black", "Helvetica Neue", sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(chestBadge, bx, by + 10);
-    ctx.restore();
+    const drawBadgeAt = (bx: number, by: number) => {
+      const bw = chestBadge.length >= 3 ? 250 : 200;
+      const bh = 148;
+      const r = 20;
+      ctx.save();
+      ctx.fillStyle = "rgba(12, 16, 32, 0.35)";
+      roundRectPath(ctx, bx - bw / 2 + 6, by - bh / 2 + 10, bw, bh, r);
+      ctx.fill();
+      ctx.fillStyle = "#f4f6fb";
+      ctx.strokeStyle = CHAR_INK;
+      ctx.lineWidth = 14;
+      roundRectPath(ctx, bx - bw / 2, by - bh / 2, bw, bh, r);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillRect(bx - 38, by - bh / 2 + 10, 76, 12);
+      ctx.fillStyle = "#111624";
+      ctx.font = `900 ${chestBadge.length >= 3 ? 92 : 102}px "Arial Black", "Helvetica Neue", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(chestBadge, bx, by + 10);
+      ctx.restore();
+    };
+    drawBadgeAt(cx, 415);
+    if (chestBadgeBack) {
+      // Back center sits at u = 0 / u = 1 (x = 0 and x = w wrapped smoothly!)
+      drawBadgeAt(0, 445);
+      drawBadgeAt(w, 445);
+    }
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -1126,29 +1292,27 @@ function createSleeveTexture(
   ctx.fillRect(0, 0, w, h);
 
   // Note: Canvas y = 0 maps to UV v = 1 (wrist), y = h maps to UV v = 0 (shoulder)!
-  // Subtle darker ribbed wrist cuff (`y = 0..76`) + crisp dark cuff seam line
-  ctx.fillStyle = shadeHex(topColor, 0.90);
-  ctx.fillRect(0, 0, w, 72);
+  // Exact 2D `drawArmNode` thin crisp interior cuff seam (`18 px` before wrist -> ~9% from wrist end!)
   ctx.strokeStyle = CHAR_INK;
-  ctx.lineWidth = 9;
+  ctx.lineWidth = 7;
   ctx.beginPath();
-  ctx.moveTo(0, 72);
-  ctx.lineTo(w, 72);
+  ctx.moveTo(0, 44);
+  ctx.lineTo(w, 44);
   ctx.stroke();
 
   if (wristband) {
     ctx.fillStyle = "#181d26";
-    ctx.fillRect(0, 24, w, 34);
+    ctx.fillRect(0, 18, w, 34);
     ctx.strokeStyle = CHAR_INK;
     ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.moveTo(0, 24);
-    ctx.lineTo(w, 24);
-    ctx.moveTo(0, 58);
-    ctx.lineTo(w, 58);
+    ctx.moveTo(0, 18);
+    ctx.lineTo(w, 18);
+    ctx.moveTo(0, 52);
+    ctx.lineTo(w, 52);
     ctx.stroke();
     ctx.fillStyle = wristband;
-    ctx.fillRect(w * 0.35, 33, w * 0.30, 16);
+    ctx.fillRect(w * 0.35, 27, w * 0.30, 16);
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -1232,6 +1396,8 @@ export type FullChar3DOptions = {
   outlineWidth?: number;
   contactShadow?: boolean;
   chestBadge?: string;
+  /** Also stamp `chestBadge` on the back of the garment (e.g. hero `#101` back-view shots) */
+  chestBadgeBack?: boolean;
   /**
    * Head rendering mode:
    * - `"2d_card"` (default): Exact 2D Bézier head, hair, neck & flat 2D emotions (`modernChar.ts`)
@@ -1244,8 +1410,26 @@ export type FullChar3DOptions = {
    * - `"2d_card"` (default): Exact 2D Bézier tapered legs & angled wedge sneakers (`modernChar.ts`)
    *   tucked cleanly up inside the 3D hoodie/coat hem!
    * - `"3d_mesh"`: 3D tapered trouser tubes + 3D extruded wedge sneakers.
+   * - `"none"`: Omit legs entirely (for characters seated in external 3D chairs with `SeatedLegs3D`).
    */
-  legMode?: "2d_card" | "3d_mesh";
+  legMode?: "2d_card" | "3d_mesh" | "none";
+  /** When true, automatically hides built-in legs while `posture === "seated"` (for 3D chair seating) */
+  hideSeatedLegs?: boolean;
+  /** Torso texture width (`2048` hero default, `1024` for crowds) */
+  torsoTexWidth?: number;
+  /** Supersampling factor for 2D head/legs cards (`3` hero default, `2` for crowds) */
+  cardSupersample?: number;
+  /** Optional Three.js layer index applied to all meshes (e.g. `NOINK` so world InkPass never double-inks!) */
+  layer?: number;
+  /**
+   * 3D cartoon outline rendering mode:
+   * - `"screen_ink"` (default): Zero BackSide hulls & zero `dFdx/dFdy` — 3D body stays on layer 0 so
+   *   `PostStack`'s full-res `InkPass` draws razor-smooth, anti-aliased outlines strictly INSIDE
+   *   every silhouette & intersection (only 2D head/legs cards stay on `NOINK`).
+   * - `"outer_hull"`: Welded smooth-normal BackSide inverted-hull outside the shape.
+   * - `"inner_fwidth"`: Inset-fill mesh + exact un-extruded BackSide shell.
+   */
+  outlineMode?: "screen_ink" | "outer_hull" | "inner_fwidth";
 };
 
 export type FullChar3DRig = {
@@ -1274,11 +1458,26 @@ export function createFullChar3D(
     outlineWidth = 0.0124,
     contactShadow = true,
     chestBadge,
+    chestBadgeBack = false,
     headMode = "2d_card",
     legMode = "2d_card",
+    hideSeatedLegs = false,
+    torsoTexWidth = 2048,
+    cardSupersample = HEAD_CARD_SUPERSAMPLE,
+    layer,
+    outlineMode = "inner_fwidth",
   } = options;
+  const useScreenInk = outlineMode === "screen_ink";
+  const useInnerInk = outlineMode === "inner_fwidth";
+  const noInkCards: THREE.Object3D[] = [];
   const use2DHead = headMode === "2d_card";
   const use2DLegs = legMode === "2d_card";
+  const use3DLegs = legMode === "3d_mesh";
+  const effCardEmissive = flat2D
+    ? emissiveIntensity < 0.08
+      ? emissiveIntensity * 2.8
+      : Math.max(emissiveIntensity, 0.42)
+    : emissiveIntensity;
 
   const root = new THREE.Group();
   const disposables: Array<{ dispose: () => void }> = [];
@@ -1303,41 +1502,85 @@ export function createFullChar3D(
     shadowMesh.rotation.x = -Math.PI / 2;
     shadowMesh.position.set(0, 0.004, 0);
     root.add(shadowMesh);
+    noInkCards.push(shadowMesh);
   }
 
   // --- Shared Flat-2D Materials & Outlines ---
-  const outlineTorso = track(createCartoonOutlineMat(outlineWidth));
+  // In `"inner_fwidth"` (true inside-of-shape mode), the BackSide ink shell uses `width = 0` (exact original shape!)
+  // while the colored FrontSide fill mesh is inset inward by `insetWidth` — ZERO outward bloat, ZERO dFdx jaggies!
+  const outlineZero = track(createCartoonOutlineMat(0.0));
+  const outlineTorso = track(createCartoonOutlineMat(outlineWidth * 0.78));
   const outlineHead = track(createCartoonOutlineMat(outlineWidth * 0.96));
-  const outlineCollar = track(createCartoonOutlineMat(outlineWidth * 0.88));
-  const outlineLimb = track(createCartoonOutlineMat(outlineWidth * 0.82));
-  const outlineSmall = track(createCartoonOutlineMat(outlineWidth * 0.72));
+  const outlineCollar = track(createCartoonOutlineMat(outlineWidth * 0.80));
+  const outlineLimb = track(createCartoonOutlineMat(outlineWidth * 0.50));
+  const outlineSmall = track(createCartoonOutlineMat(outlineWidth * 0.42));
 
-  const torsoTex = track(createTorsoTexture(cfg, chestBadge));
+  const torsoInset = outlineWidth * 0.80;
+  const collarInset = outlineWidth * 0.76;
+  const limbInset = outlineWidth * 0.56;
+  const handInset = outlineWidth * 0.36;
+
+  const torsoTex = track(createTorsoTexture(cfg, chestBadge, torsoTexWidth, chestBadgeBack));
   const torsoMat = track(
-    createFlat2DMaterial(cfg.topColor, torsoTex, { emissiveIntensity, flat2D, bounceScale: 0.72 })
+    createFlat2DMaterial(cfg.topColor, torsoTex, {
+      emissiveIntensity,
+      flat2D,
+      bounceScale: 0.72,
+      innerInkThresh: 0.0,
+      innerInkWorldPx: useInnerInk ? 36.0 : 0.0,
+    })
   );
 
   const isHoodie = cfg.outfitStyle === "hoodie" || cfg.outfitStyle === "zip_hoodie";
   const collarCol = cfg.outfitStyle === "dress" ? shadeHex(cfg.topColor, 0.90) : cfg.collarColor;
   const collarTex = track(createCollarTexture(collarCol));
   const collarMat = track(
-    createFlat2DMaterial(collarCol, collarTex, { emissiveIntensity, flat2D, bounceScale: 0.25 })
+    createFlat2DMaterial(collarCol, collarTex, {
+      emissiveIntensity,
+      flat2D,
+      bounceScale: 0.25,
+      innerInkWorldPx: useInnerInk ? 32.0 : 0.0,
+    })
   );
   const hoodFlatMat = track(
-    createFlat2DMaterial(cfg.collarColor, null, { emissiveIntensity, flat2D, bounceScale: 0.25 })
+    createFlat2DMaterial(cfg.collarColor, null, {
+      emissiveIntensity,
+      flat2D,
+      bounceScale: 0.25,
+      innerInkWorldPx: useInnerInk ? 32.0 : 0.0,
+    })
   );
 
   const sleeveTexL = track(createSleeveTexture(cfg.topColor, null));
   const sleeveTexR = track(createSleeveTexture(cfg.topColor, cfg.wristband));
+  // Bold curvature-normalized fwidth inner outline strictly inside sleeves (zero BackSide hull!)
   const sleeveMatL = track(
-    createFlat2DMaterial(cfg.topColor, sleeveTexL, { emissiveIntensity, flat2D, bounceScale: 0.45 })
+    createFlat2DMaterial(cfg.topColor, sleeveTexL, {
+      emissiveIntensity,
+      flat2D,
+      bounceScale: 0.45,
+      innerInkThresh: useInnerInk || useScreenInk ? 0.0 : 0.20,
+      innerInkWorldPx: useInnerInk ? 30.0 : 0.0,
+    })
   );
   const sleeveMatR = track(
-    createFlat2DMaterial(cfg.topColor, sleeveTexR, { emissiveIntensity, flat2D, bounceScale: 0.45 })
+    createFlat2DMaterial(cfg.topColor, sleeveTexR, {
+      emissiveIntensity,
+      flat2D,
+      bounceScale: 0.45,
+      innerInkThresh: useInnerInk || useScreenInk ? 0.0 : 0.20,
+      innerInkWorldPx: useInnerInk ? 30.0 : 0.0,
+    })
   );
 
   const skinMat = track(
-    createFlat2DMaterial(cfg.skin, null, { emissiveIntensity, flat2D, celStepAmt: 0.14, bounceScale: 0.15 })
+    createFlat2DMaterial(cfg.skin, null, {
+      emissiveIntensity,
+      flat2D,
+      celStepAmt: 0.14,
+      bounceScale: 0.15,
+      innerInkThresh: 0.0,
+    })
   );
   const neckMat = track(
     createFlat2DMaterial(shadeHex(cfg.skin, 0.92), null, {
@@ -1363,18 +1606,21 @@ export function createFullChar3D(
     parent: THREE.Object3D,
     geo: THREE.BufferGeometry,
     mat: THREE.Material,
-    outMat: THREE.Material
+    outMat: THREE.Material,
+    forceOuterHull = false
   ) => {
     const mesh = new THREE.Mesh(geo, mat);
     mesh.castShadow = false;
     mesh.receiveShadow = false;
     parent.add(mesh);
 
-    const smoothGeo = track(buildSmoothOutlineGeometry(geo));
-    const outMesh = new THREE.Mesh(smoothGeo, outMat);
-    outMesh.castShadow = false;
-    outMesh.receiveShadow = false;
-    mesh.add(outMesh);
+    if ((!useInnerInk && !useScreenInk) || forceOuterHull) {
+      const smoothGeo = track(buildSmoothOutlineGeometry(geo));
+      const outMesh = new THREE.Mesh(smoothGeo, outMat);
+      outMesh.castShadow = false;
+      outMesh.receiveShadow = false;
+      mesh.add(outMesh);
+    }
     return mesh;
   };
 
@@ -1438,8 +1684,8 @@ export function createFullChar3D(
     root.add(legsPivot);
 
     legsCanvas = document.createElement("canvas");
-    legsCanvas.width = 600 * HEAD_CARD_SUPERSAMPLE;
-    legsCanvas.height = (legsCardYMax - legsCardYMin) * HEAD_CARD_SUPERSAMPLE;
+    legsCanvas.width = 600 * cardSupersample;
+    legsCanvas.height = (legsCardYMax - legsCardYMin) * cardSupersample;
     legsCtx = legsCanvas.getContext("2d")!;
     legsCtx.imageSmoothingEnabled = true;
     legsCtx.imageSmoothingQuality = "high";
@@ -1457,7 +1703,7 @@ export function createFullChar3D(
             map: legsTex,
             emissiveMap: legsTex,
             emissive: new THREE.Color("#ffffff"),
-            emissiveIntensity: Math.max(emissiveIntensity, 0.42),
+            emissiveIntensity: effCardEmissive,
             transparent: true,
             alphaTest: 0.08,
             side: THREE.DoubleSide,
@@ -1485,7 +1731,8 @@ export function createFullChar3D(
     legsCardMesh.receiveShadow = false;
     legsCardMesh.position.set(0, legsCardCenterY, 0);
     legsPivot.add(legsCardMesh);
-  } else {
+    noInkCards.push(legsCardMesh);
+  } else if (use3DLegs) {
     legL = makeLeg3D(-1);
     legR = makeLeg3D(1);
   }
@@ -1533,41 +1780,45 @@ export function createFullChar3D(
     addOutlined3D(torsoGroup, packGeo, packMat, outlineCollar);
   }
 
-  // --- 3. 3D TAPERED SLEEVE ARMS & SCULPTED 3D HANDS WITH THUMB ---
+  // --- 3. 3D TAPERED SLEEVE ARMS & SCULPTED 3D HANDS (EXACT 1:1 `drawArmNode` RADII: 22/19/14 px!) ---
+  const armPad = useInnerInk ? 1.15 : 1.0;
+  const ARM_R0 = 21.5 * PX * armPad; // 0.0413 m (exact match to 2D `shW = 22 px`!)
+  const ARM_R1 = 18.5 * PX * armPad; // 0.0355 m (exact match to 2D `elW = 19 px`!)
+  const ARM_R2 = 13.8 * PX * armPad; // 0.0265 m (exact match to 2D `wrW = 14 px`!)
   const makeArm3D = (side: -1 | 1) => {
     const armGroup = new THREE.Group();
     torsoGroup.add(armGroup);
 
-    const p0Init = new THREE.Vector3(side * 0.188, 1.035, 0.004);
-    const p1Init = new THREE.Vector3(side * 0.285, 0.810, 0.015);
-    const p2Init = new THREE.Vector3(side * 0.260, 0.610, 0.045);
+    const p0Init = new THREE.Vector3(side * 0.180, 1.040, 0.004);
+    const p1Init = new THREE.Vector3(side * 0.255, 0.791, 0.015);
+    const p2Init = new THREE.Vector3(side * 0.246, 0.568, 0.045);
 
-    const initGeo = buildTaperedLimbGeo(p0Init, p1Init, p2Init, 0.052, 0.042, 0.032, 14);
-    const initOut = buildSmoothOutlineGeometry(initGeo);
+    const initGeo = buildTaperedLimbGeo(p0Init, p1Init, p2Init, ARM_R0, ARM_R1, ARM_R2, 36);
     const sMat = side === 1 ? sleeveMatR : sleeveMatL;
 
     const mesh = new THREE.Mesh(initGeo, sMat);
     armGroup.add(mesh);
-    const outMesh = new THREE.Mesh(initOut, outlineLimb);
-    mesh.add(outMesh);
+    const outMesh = useInnerInk || useScreenInk ? null : new THREE.Mesh(buildSmoothOutlineGeometry(initGeo), outlineLimb);
+    if (outMesh) mesh.add(outMesh);
 
     const handPivot = new THREE.Group();
     handPivot.position.copy(p2Init);
     armGroup.add(handPivot);
 
     const handGeo = track(buildCartoonHandGeo(side));
-    addOutlined3D(handPivot, handGeo, skinMat, outlineSmall);
+    addOutlined3D(handPivot, handGeo, skinMat, outlineSmall, true);
 
     const upAxis = new THREE.Vector3(0, 1, 0);
     const foreDir = new THREE.Vector3();
 
     const setPose = (sh: THREE.Vector3, el: THREE.Vector3, wr: THREE.Vector3) => {
-      const nextGeo = buildTaperedLimbGeo(sh, el, wr, 0.052, 0.042, 0.032, 14);
-      const nextOut = buildSmoothOutlineGeometry(nextGeo);
+      const nextGeo = buildTaperedLimbGeo(sh, el, wr, ARM_R0, ARM_R1, ARM_R2, 36);
       mesh.geometry.dispose();
-      outMesh.geometry.dispose();
       mesh.geometry = nextGeo;
-      outMesh.geometry = nextOut;
+      if (outMesh) {
+        outMesh.geometry.dispose();
+        outMesh.geometry = buildSmoothOutlineGeometry(nextGeo);
+      }
 
       handPivot.position.copy(wr);
       foreDir.subVectors(wr, el).normalize();
@@ -1578,7 +1829,7 @@ export function createFullChar3D(
 
     const cleanup = () => {
       mesh.geometry.dispose();
-      outMesh.geometry.dispose();
+      if (outMesh) outMesh.geometry.dispose();
     };
 
     return { setPose, cleanup };
@@ -1603,10 +1854,9 @@ export function createFullChar3D(
   const headCardCenterY = (SOLE_Y_PX - (headCardYMin + headCardYMax) * 0.5) * PX;
 
   if (use2DHead) {
-    // 3× supersampled exact 2D Bézier head + hair + neck + flat 2D emotions (ZERO UV warping!)
     headCanvas = document.createElement("canvas");
-    headCanvas.width = 600 * HEAD_CARD_SUPERSAMPLE;
-    headCanvas.height = (headCardYMax - headCardYMin) * HEAD_CARD_SUPERSAMPLE;
+    headCanvas.width = 600 * cardSupersample;
+    headCanvas.height = (headCardYMax - headCardYMin) * cardSupersample;
     headCtx = headCanvas.getContext("2d")!;
     headCtx.imageSmoothingEnabled = true;
     headCtx.imageSmoothingQuality = "high";
@@ -1624,7 +1874,7 @@ export function createFullChar3D(
             map: headTex,
             emissiveMap: headTex,
             emissive: new THREE.Color("#ffffff"),
-            emissiveIntensity: Math.max(emissiveIntensity, 0.42),
+            emissiveIntensity: effCardEmissive,
             transparent: true,
             alphaTest: 0.08,
             side: THREE.DoubleSide,
@@ -1802,7 +2052,7 @@ export function createFullChar3D(
     const crouchDrop =
       Math.max(0, -squash) * (65 * PX) +
       Math.max(0, kneeBend) * (26 * PX) +
-      (isSeated ? 44 * PX : 0);
+      (isSeated ? (hideSeatedLegs || legMode === "none" ? 0.012 : 44 * PX) : 0);
     const stretchRise = Math.max(0, squash) * (10 * PX);
     const pelvisNowY = PELVIS_Y + walkBob - crouchDrop + stretchRise;
 
@@ -1810,55 +2060,60 @@ export function createFullChar3D(
     const stanceX = 0.088 + stanceWidth * 0.055;
 
     if (use2DLegs && legsPivot && legsCtx && legsCanvas && legsTex) {
-      const cxW = charWorldPos ? charWorldPos[0] : root.position.x;
-      const cyW = charWorldPos ? charWorldPos[1] : root.position.y;
-      const czW = charWorldPos ? charWorldPos[2] : root.position.z;
-      const baseYaw = charFacingYaw !== undefined ? charFacingYaw : root.rotation.y;
-
-      if (cameraPos) {
-        if (Array.isArray(cameraPos)) tmpCam.set(cameraPos[0], cameraPos[1], cameraPos[2]);
-        else tmpCam.copy(cameraPos);
+      if (isSeated && hideSeatedLegs) {
+        legsPivot.visible = false;
       } else {
-        tmpCam.set(cxW + Math.sin(baseYaw) * 3.0, cyW + 1.15, czW + Math.cos(baseYaw) * 3.0);
+        legsPivot.visible = true;
+        const cxW = charWorldPos ? charWorldPos[0] : root.position.x;
+        const cyW = charWorldPos ? charWorldPos[1] : root.position.y;
+        const czW = charWorldPos ? charWorldPos[2] : root.position.z;
+        const baseYaw = charFacingYaw !== undefined ? charFacingYaw : root.rotation.y;
+
+        if (cameraPos) {
+          if (Array.isArray(cameraPos)) tmpCam.set(cameraPos[0], cameraPos[1], cameraPos[2]);
+          else tmpCam.copy(cameraPos);
+        } else {
+          tmpCam.set(cxW + Math.sin(baseYaw) * 3.0, cyW + 1.15, czW + Math.cos(baseYaw) * 3.0);
+        }
+
+        const autoL = autoViewFromCamera([cxW, cyW, czW], baseYaw, [tmpCam.x, tmpCam.y, tmpCam.z], 1.72);
+        const dxW = tmpCam.x - cxW;
+        const dzW = tmpCam.z - czW;
+        const cosY = Math.cos(-baseYaw);
+        const sinY = Math.sin(-baseYaw);
+        const locCamX = dxW * cosY + dzW * sinY;
+        const locCamZ = -dxW * sinY + dzW * cosY;
+        const locHoriz = Math.max(0.001, Math.hypot(locCamX, locCamZ));
+        const locBillboardYaw = Math.atan2(locCamX, locCamZ);
+
+        legsPivot.position.set(
+          isSeated ? (locCamX / locHoriz) * 0.16 : 0,
+          0,
+          isSeated ? (locCamZ / locHoriz) * 0.16 : 0
+        );
+        legsPivot.rotation.set(0, locBillboardYaw, 0);
+
+        legsCtx.setTransform(1, 0, 0, 1, 0, 0);
+        legsCtx.clearRect(0, 0, legsCanvas.width, legsCanvas.height);
+        legsCtx.setTransform(
+          cardSupersample,
+          0,
+          0,
+          cardSupersample,
+          0,
+          -legsCardYMin * cardSupersample
+        );
+        drawModernChar(legsCtx, cfg, {
+          ...opts,
+          view: opts.view ?? autoL.view,
+          facing: opts.facing ?? autoL.facing,
+          cameraYaw: opts.cameraYaw !== undefined ? opts.cameraYaw : autoL.cameraYaw,
+          cameraPitch: opts.cameraPitch !== undefined ? opts.cameraPitch : autoL.cameraPitch,
+          partMask: "legs",
+          skipPitchLayoutShift: true,
+        });
+        legsTex.needsUpdate = true;
       }
-
-      const autoL = autoViewFromCamera([cxW, cyW, czW], baseYaw, [tmpCam.x, tmpCam.y, tmpCam.z], 1.72);
-      const dxW = tmpCam.x - cxW;
-      const dzW = tmpCam.z - czW;
-      const cosY = Math.cos(-baseYaw);
-      const sinY = Math.sin(-baseYaw);
-      const locCamX = dxW * cosY + dzW * sinY;
-      const locCamZ = -dxW * sinY + dzW * cosY;
-      const locHoriz = Math.max(0.001, Math.hypot(locCamX, locCamZ));
-      const locBillboardYaw = Math.atan2(locCamX, locCamZ);
-
-      legsPivot.position.set(
-        isSeated ? (locCamX / locHoriz) * 0.16 : 0,
-        0,
-        isSeated ? (locCamZ / locHoriz) * 0.16 : 0
-      );
-      legsPivot.rotation.set(0, locBillboardYaw, 0);
-
-      legsCtx.setTransform(1, 0, 0, 1, 0, 0);
-      legsCtx.clearRect(0, 0, legsCanvas.width, legsCanvas.height);
-      legsCtx.setTransform(
-        HEAD_CARD_SUPERSAMPLE,
-        0,
-        0,
-        HEAD_CARD_SUPERSAMPLE,
-        0,
-        -legsCardYMin * HEAD_CARD_SUPERSAMPLE
-      );
-      drawModernChar(legsCtx, cfg, {
-        ...opts,
-        view: opts.view ?? autoL.view,
-        facing: opts.facing ?? autoL.facing,
-        cameraYaw: opts.cameraYaw !== undefined ? opts.cameraYaw : autoL.cameraYaw,
-        cameraPitch: opts.cameraPitch !== undefined ? opts.cameraPitch : autoL.cameraPitch,
-        partMask: "legs",
-        skipPitchLayoutShift: true,
-      });
-      legsTex.needsUpdate = true;
     } else if (legL && legR) {
       if (isSeated) {
         for (const side of [-1, 1] as const) {
@@ -1905,30 +2160,32 @@ export function createFullChar3D(
       (1 - squash * 0.30) * (1 + effBreath * 0.012)
     );
 
-    // 4. Head Orientation & Exact 2D Head/Face Draw (or 3D Head Tilt)
+    // 4. Camera-Relative Local Vector (used by both 2D Head Card and View-Adaptive Over-Body 3D Shoulders)
+    const cxW = charWorldPos ? charWorldPos[0] : root.position.x;
+    const cyW = charWorldPos ? charWorldPos[1] : root.position.y;
+    const czW = charWorldPos ? charWorldPos[2] : root.position.z;
+    const baseYaw = charFacingYaw !== undefined ? charFacingYaw : root.rotation.y;
+    const effWorldYaw = baseYaw + upperPivot.rotation.y;
+
+    if (cameraPos) {
+      if (Array.isArray(cameraPos)) tmpCam.set(cameraPos[0], cameraPos[1], cameraPos[2]);
+      else tmpCam.copy(cameraPos);
+    } else {
+      tmpCam.set(cxW + Math.sin(effWorldYaw) * 3.0, cyW + 1.15, czW + Math.cos(effWorldYaw) * 3.0);
+    }
+
+    const dxW = tmpCam.x - cxW;
+    const dyW = tmpCam.y - cyW;
+    const dzW = tmpCam.z - czW;
+    const cosY = Math.cos(-effWorldYaw);
+    const sinY = Math.sin(-effWorldYaw);
+    tmpLocalCam.set(dxW * cosY + dzW * sinY, dyW, -dxW * sinY + dzW * cosY);
+    const localHoriz = Math.max(0.001, Math.hypot(tmpLocalCam.x, tmpLocalCam.z));
+    const camDirZ = Math.max(-1, Math.min(1, tmpLocalCam.z / localHoriz));
+
+    // Head Orientation & Exact 2D Head/Face Draw (or 3D Head Tilt)
     if (use2DHead) {
-      const cxW = charWorldPos ? charWorldPos[0] : root.position.x;
-      const cyW = charWorldPos ? charWorldPos[1] : root.position.y;
-      const czW = charWorldPos ? charWorldPos[2] : root.position.z;
-      const baseYaw = charFacingYaw !== undefined ? charFacingYaw : root.rotation.y;
-      const effWorldYaw = baseYaw + upperPivot.rotation.y;
-
-      if (cameraPos) {
-        if (Array.isArray(cameraPos)) tmpCam.set(cameraPos[0], cameraPos[1], cameraPos[2]);
-        else tmpCam.copy(cameraPos);
-      } else {
-        tmpCam.set(cxW + Math.sin(effWorldYaw) * 3.0, cyW + 1.15, czW + Math.cos(effWorldYaw) * 3.0);
-      }
-
       const auto = autoViewFromCamera([cxW, cyW, czW], effWorldYaw, [tmpCam.x, tmpCam.y, tmpCam.z], 1.72);
-      const dxW = tmpCam.x - cxW;
-      const dyW = tmpCam.y - cyW;
-      const dzW = tmpCam.z - czW;
-      const cosY = Math.cos(-effWorldYaw);
-      const sinY = Math.sin(-effWorldYaw);
-      tmpLocalCam.set(dxW * cosY + dzW * sinY, dyW, -dxW * sinY + dzW * cosY);
-
-      const localHoriz = Math.max(0.001, Math.hypot(tmpLocalCam.x, tmpLocalCam.z));
       const localBillboardYaw = Math.atan2(tmpLocalCam.x, tmpLocalCam.z);
       const elev = Math.atan2(tmpLocalCam.y - 1.10, localHoriz);
       const effPitch = opts.cameraPitch !== undefined ? opts.cameraPitch : auto.cameraPitch;
@@ -1942,12 +2199,12 @@ export function createFullChar3D(
       headCtx.setTransform(1, 0, 0, 1, 0, 0);
       headCtx.clearRect(0, 0, headCanvas.width, headCanvas.height);
       headCtx.setTransform(
-        HEAD_CARD_SUPERSAMPLE,
+        cardSupersample,
         0,
         0,
-        HEAD_CARD_SUPERSAMPLE,
+        cardSupersample,
         0,
-        -headCardYMin * HEAD_CARD_SUPERSAMPLE
+        -headCardYMin * cardSupersample
       );
       // Zero out upper-body motion in 2D draw because `upperPivot` already animates bob/lean/squash/breath in 3D!
       drawModernChar(headCtx, cfg, {
@@ -1982,21 +2239,74 @@ export function createFullChar3D(
     const oyR = -ryOff * PX;
 
     const armSwing = walking ? stride * (0.22 + runAmt * 0.14) : 0;
-    const shL = new THREE.Vector3(-0.184, 1.032, 0.004);
-    const shR = new THREE.Vector3(0.184, 1.032, 0.004);
+    // Signature 2D Ricks-Clips asymmetric arm depth layering ("near arm OVER body, far arm UNDER body"):
+    //  - In front/3/4 view (`camDirZ > 0`), the near/leading arm (`overAmt = 1`, viewer-right by default matching 2D `modernChar`)
+    //    sits cleanly OVER the hoodie chest & hip with its full rounded shoulder dome + bold ink arc,
+    //    while the far arm (`overAmt = 0`, viewer-left by default) tucks cleanly UNDER/BEHIND the hoodie side edge!
+    //  - In 90° profile (`camDirZ -> 0`), both shoulders smoothly converge to centered torso side (`z = +0.004`).
+    //  - In 180° back view (`camDirZ -> -1`), the near-side arm wraps cleanly over the back while the far arm tucks forward.
+    const camDirX = Math.max(-1, Math.min(1, tmpLocalCam.x / localHoriz));
+    const facingBias = (opts.facing ?? 1) * 0.14;
+    const rawDom = camDirX + facingBias;
+    const smoothOverR = Math.max(0, Math.min(1, (rawDom + 0.18) / 0.36));
+    const overR = smoothOverR * smoothOverR * (3 - 2 * smoothOverR); // 1.0 at front & right-3/4, 0.0 at left-3/4
+    const overL = 1.0 - overR;
 
-    // Default relaxed idle / walking swing
-    let elL = new THREE.Vector3(-0.278 + oxL * 0.4, 0.805 + oyL * 0.4, -armSwing * 0.45 - 0.015);
-    let wrL = new THREE.Vector3(-0.258 + oxL, 0.595 + oyL, -armSwing + 0.045);
-    let elR = new THREE.Vector3(0.278 + oxR * 0.4, 0.805 + oyR * 0.4, armSwing * 0.45 - 0.015);
-    let wrR = new THREE.Vector3(0.258 + oxR, 0.595 + oyR, armSwing + 0.045);
+    const frontBoost = Math.pow(Math.max(0, camDirZ), 1.8);
+    const backBoost = Math.pow(Math.max(0, -camDirZ), 1.8);
+    const lerpZ = (underZ: number, overZ: number, t: number) => underZ + (overZ - underZ) * t;
+
+    const shZStandFor = (overT: number) =>
+      0.004 + frontBoost * lerpZ(-0.094, 0.128, overT) - backBoost * lerpZ(-0.088, 0.104, overT);
+    const shZSeatFor = (overT: number) =>
+      0.012 + frontBoost * lerpZ(-0.084, 0.120, overT) - backBoost * lerpZ(-0.076, 0.092, overT);
+
+    const shL = new THREE.Vector3(
+      isSeated ? -0.194 : -0.182,
+      1.036,
+      isSeated ? shZSeatFor(overL) : shZStandFor(overL)
+    );
+    const shR = new THREE.Vector3(
+      isSeated ? 0.194 : 0.182,
+      1.036,
+      isSeated ? shZSeatFor(overR) : shZStandFor(overR)
+    );
+
+    const idleElZFor = (overT: number) =>
+      0.008 + frontBoost * lerpZ(-0.088, 0.105, overT) - backBoost * lerpZ(-0.072, 0.078, overT);
+    const idleWrZFor = (overT: number) =>
+      0.036 + frontBoost * lerpZ(-0.115, 0.120, overT) - backBoost * lerpZ(-0.068, 0.055, overT);
+    // Seated elbows & wrists clear the wide hoodie belly (`rx = 0.245, rzFront = 0.174`) cleanly on BOTH sides
+    // so the under-body arm NEVER pierces the torso wall while coming forward onto the lap!
+    const seatElXFor = (overT: number) => lerpZ(0.280, 0.268, overT);
+    const seatWrXFor = (overT: number) => lerpZ(0.236, 0.214, overT);
+    const seatElZFor = (overT: number) => 0.055 + frontBoost * lerpZ(-0.015, 0.125, overT);
+    const seatWrZFor = (overT: number) => lerpZ(0.195, 0.248, overT);
+
+    // Exact 1:1 `drawModernChar` idle/walking/seated elbow & wrist coordinates!
+    let elL = isSeated
+      ? new THREE.Vector3(-seatElXFor(overL) + oxL * 0.3, 0.790 + oyL * 0.3, seatElZFor(overL))
+      : new THREE.Vector3(-0.255 + oxL * 0.4, 0.791 + oyL * 0.4, -armSwing * 0.45 + idleElZFor(overL));
+    let wrL = isSeated
+      ? new THREE.Vector3(-seatWrXFor(overL) + oxL * 0.4, 0.578 + oyL * 0.4, seatWrZFor(overL))
+      : new THREE.Vector3(-0.246 + oxL, 0.568 + oyL, -armSwing + idleWrZFor(overL));
+    let elR = isSeated
+      ? new THREE.Vector3(seatElXFor(overR) + oxR * 0.3, 0.790 + oyR * 0.3, seatElZFor(overR))
+      : new THREE.Vector3(0.255 + oxR * 0.4, 0.791 + oyR * 0.4, armSwing * 0.45 + idleElZFor(overR));
+    let wrR = isSeated
+      ? new THREE.Vector3(seatWrXFor(overR) + oxR * 0.4, 0.578 + oyR * 0.4, seatWrZFor(overR))
+      : new THREE.Vector3(0.246 + oxR, 0.568 + oyR, armSwing + idleWrZFor(overR));
 
     if (armPose === "hips") {
-      // Iconic sharp cartoon hands-on-hips pose hugging the 3D hoodie waist!
-      elL = new THREE.Vector3(-0.375 + oxL * 0.4, 0.845 + oyL * 0.4, -0.01);
-      wrL = new THREE.Vector3(-0.242 + oxL * 0.2, 0.655 + oyL * 0.2, 0.055);
-      elR = new THREE.Vector3(0.375 + oxR * 0.4, 0.845 + oyR * 0.4, -0.01);
-      wrR = new THREE.Vector3(0.242 + oxR * 0.2, 0.655 + oyR * 0.2, 0.055);
+      // Exact 1:1 `modernChar.ts` hands-on-hips geometry: near arm cleanly OVER hoodie, far arm tucked UNDER torso edge!
+      const hipElZFor = (overT: number) =>
+        0.012 + frontBoost * lerpZ(-0.092, 0.128, overT) - backBoost * lerpZ(-0.078, 0.092, overT);
+      const hipWrZFor = (overT: number) =>
+        0.030 + frontBoost * lerpZ(-0.128, 0.172, overT) - backBoost * lerpZ(-0.072, 0.055, overT);
+      elL = new THREE.Vector3(-0.330 + oxL * 0.4, 0.864 + oyL * 0.4, hipElZFor(overL));
+      wrL = new THREE.Vector3(-0.214 + oxL * 0.2, 0.668 + oyL * 0.2, hipWrZFor(overL));
+      elR = new THREE.Vector3(0.330 + oxR * 0.4, 0.864 + oyR * 0.4, hipElZFor(overR));
+      wrR = new THREE.Vector3(0.214 + oxR * 0.2, 0.668 + oyR * 0.2, hipWrZFor(overR));
     } else if (armPose === "raise_right") {
       elR = new THREE.Vector3(0.345, 0.960, 0.065);
       wrR = new THREE.Vector3(0.425, 1.155, 0.135);
@@ -2042,11 +2352,31 @@ export function createFullChar3D(
       wrL = new THREE.Vector3(-0.44, 1.28, 0.12);
       elR = new THREE.Vector3(0.35, 1.08, 0.06);
       wrR = new THREE.Vector3(0.44, 1.28, 0.12);
+    } else if (armPose === "hold_clipboard") {
+      elL = new THREE.Vector3(-0.28, 0.84, 0.12);
+      wrL = new THREE.Vector3(-0.18, 0.94, 0.30);
+      elR = new THREE.Vector3(0.28, 0.84, 0.12);
+      wrR = new THREE.Vector3(0.18, 0.94, 0.30);
+    } else if (armPose === "pull_overhead") {
+      elL = new THREE.Vector3(-0.32, 1.24, 0.10);
+      wrL = new THREE.Vector3(-0.28, 1.56, 0.18);
+      elR = new THREE.Vector3(0.32, 1.24, 0.10);
+      wrR = new THREE.Vector3(0.28, 1.56, 0.18);
     }
 
     armL.setPose(shL, elL, wrL);
     armR.setPose(shR, elR, wrR);
   };
+
+  if (layer !== undefined) {
+    if (useScreenInk) {
+      // Only 2D billboard cards stay on NOINK; 3D body meshes stay on layer 0 for crisp screen-space InkPass!
+      headGroup.traverse((obj) => obj.layers.set(layer));
+      for (const card of noInkCards) card.layers.set(layer);
+    } else {
+      root.traverse((obj) => obj.layers.set(layer));
+    }
+  }
 
   update({ expr: "neutral" });
 

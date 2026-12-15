@@ -265,8 +265,13 @@ export function drawMegaWall(
       ctx.shadowColor = "#ff2828";
       ctx.shadowBlur = 26;
       ctx.fillStyle = "#ff352e";
-      ctx.font = '900 124px "Arial Black", sans-serif';
-      ctx.fillText("WORT", w * 0.5, h * 0.62);
+      ctx.font = '900 116px "Arial Black", sans-serif';
+      ctx.fillText("WORT", w * 0.5, h * 0.595);
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#eef4ff";
+      ctx.font = '900 46px "Arial Black", sans-serif';
+      ctx.fillText("AUSSPRICHT", w * 0.5, h * 0.69);
       ctx.restore();
     }
   } else if (mode === "raus_stamp") {
@@ -414,9 +419,9 @@ export function drawMegaWall(
     // "VON 101 TEILNEHMERN / ÜBRIG:" + rapid countdown 54 -> 31 locking on 31!
     const num = Math.round(54 - 23 * Math.min(1, p / 0.52));
     ctx.fillStyle = "#e0ecff";
-    ctx.font = '900 52px "Arial Black", sans-serif';
+    ctx.font = '900 44px "Arial Black", sans-serif';
     ctx.fillText("VON 101 TEILNEHMERN", w * 0.5, h * 0.29);
-    ctx.fillText("ÜBRIG:", w * 0.5, h * 0.37);
+    ctx.fillText("ÜBRIG:", w * 0.5, h * 0.36);
 
     ctx.save();
     ctx.shadowColor = "#ffd028";
@@ -451,23 +456,23 @@ export function drawMegaWall(
 
     ctx.fillStyle = "#ffffff";
     ctx.font = '900 64px "Arial Black", sans-serif';
-    ctx.fillText("RAUS", w * 0.5, h * 0.25);
+    ctx.fillText("RAUS", w * 0.5, h * 0.21);
 
     ctx.save();
     ctx.shadowColor = "#ff2424";
     ctx.shadowBlur = 36;
     ctx.fillStyle = "#ff3226";
-    ctx.font = '900 210px "Arial Black", sans-serif';
-    ctx.fillText(String(outCount), w * 0.5, h * 0.45);
+    ctx.font = '900 205px "Arial Black", sans-serif';
+    ctx.fillText(String(outCount), w * 0.5, h * 0.39);
     ctx.restore();
 
     ctx.fillStyle = "#ffd633";
-    ctx.font = '900 72px "Arial Black", sans-serif';
-    ctx.fillText(`ÜBRIG: ${remCount}`, w * 0.5, h * 0.65);
+    ctx.font = '900 68px "Arial Black", sans-serif';
+    ctx.fillText(`ÜBRIG: ${remCount}`, w * 0.5, h * 0.55);
 
     ctx.fillStyle = "#cbd5e1";
     ctx.font = '700 44px "Courier New", monospace';
-    ctx.fillText(secStr, w * 0.5, h * 0.75);
+    ctx.fillText(secStr, w * 0.5, h * 0.64);
   } else {
     ctx.fillStyle = "#8cb4ff";
     ctx.font = '900 62px "Arial Black", sans-serif';
@@ -487,27 +492,38 @@ export function drawArenaRibbon(
   b: ScreenTexBundle,
   count: number,
   clockStr: string,
-  isCrimson: boolean
+  isCrimson: boolean,
+  compactCountOnly = false
 ) {
   const { ctx, canvas, tex } = b;
   const w = canvas.width;
   const h = canvas.height;
-  ctx.fillStyle = isCrimson ? "#220710" : "#070e26";
+  ctx.fillStyle = isCrimson ? "#220710" : "#08122e";
   ctx.fillRect(0, 0, w, h);
-
-  ctx.fillStyle = isCrimson ? "#ff2a2a" : "#2f7cff";
-  ctx.fillRect(0, 0, w, 10);
-  ctx.fillRect(0, h - 10, w, 10);
 
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillStyle = "#d8e6ff";
-  ctx.font = '900 46px "Arial Black", sans-serif';
-  ctx.fillText("EXPERIMENT „STILLE“", w * 0.5, h * 0.34);
+  if (compactCountOnly) {
+    ctx.save();
+    ctx.shadowColor = isCrimson ? "#ff3828" : "#ffb820";
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = isCrimson ? "#ff4638" : "#ffd633";
+    ctx.font = '900 78px "Arial Black", sans-serif';
+    ctx.fillText(`TEILNEHMER: ${count}`, w * 0.5, h * 0.52);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = isCrimson ? "#ff2a2a" : "#2f7cff";
+    ctx.fillRect(0, 0, w, 10);
+    ctx.fillRect(0, h - 10, w, 10);
 
-  ctx.fillStyle = isCrimson ? "#ff4638" : "#ffd633";
-  ctx.font = '900 48px "Arial Black", sans-serif';
-  ctx.fillText(`TEILNEHMER: ${count}   ·   ${clockStr}`, w * 0.5, h * 0.72);
+    ctx.fillStyle = "#d8e6ff";
+    ctx.font = '900 46px "Arial Black", sans-serif';
+    ctx.fillText("EXPERIMENT „STILLE“", w * 0.5, h * 0.34);
+
+    ctx.fillStyle = isCrimson ? "#ff4638" : "#ffd633";
+    ctx.font = '900 48px "Arial Black", sans-serif';
+    ctx.fillText(`TEILNEHMER: ${count}   ·   ${clockStr}`, w * 0.5, h * 0.72);
+  }
   tex.needsUpdate = true;
 }
 
@@ -620,13 +636,13 @@ export function drawRuleBoard(
 
     ctx.textAlign = "center";
     ctx.fillStyle = "#c9d6f0";
-    ctx.font = '800 38px "Arial Black", sans-serif';
-    ctx.fillText("SONDERN WER ES EINFACH", w * 0.5, by + 64);
+    ctx.font = '800 34px "Arial Black", sans-serif';
+    ctx.fillText("SONDERN WER ES EINFACH", w * 0.5, by + 62);
 
     ctx.fillStyle = "#ffd633";
-    ctx.font = '900 84px "Arial Black", sans-serif';
-    ctx.fillText("AUSSPRICHT", w * 0.5, by + 144);
-    ctx.fillRect(bx + 90, by + 188, bw - 180, 8);
+    ctx.font = '900 76px "Arial Black", sans-serif';
+    ctx.fillText("AUSSPRICHT", w * 0.5, by + 140);
+    ctx.fillRect(bx + 110, by + 184, bw - 220, 8);
     ctx.restore();
   }
 
@@ -779,6 +795,31 @@ export function drawMacroPaper(
     ctx.fillStyle = qGrad;
     ctx.fillText("?", 0, 0);
     ctx.restore();
+
+    // Stylized ochre hoodie sleeves & thumbs gripping left & right margins of the paper (matching ref #37!)
+    ctx.save();
+    ctx.strokeStyle = "#181122";
+    ctx.lineWidth = 18;
+    ctx.lineJoin = "round";
+    for (const side of [-1, 1] as const) {
+      ctx.save();
+      ctx.translate(side === -1 ? 0 : w, h * 0.56);
+      ctx.scale(side === -1 ? 1 : -1, 1);
+      // Ochre forearm band gripping edge
+      ctx.fillStyle = "#e2a21e";
+      ctx.beginPath();
+      ctx.roundRect(-24, -180, 96, 360, 28);
+      ctx.fill();
+      ctx.stroke();
+      // Cream thumb gripping onto front edge of paper
+      ctx.fillStyle = "#f2dfd0";
+      ctx.beginPath();
+      ctx.roundRect(42, -58, 76, 116, 38);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
   }
 
   tex.needsUpdate = true;
@@ -794,18 +835,18 @@ export function makeArenaFloorTexture(): THREE.CanvasTexture {
   c.height = 1024;
   const ctx = c.getContext("2d")!;
 
-  // Rich cobalt-navy circular floor (never crushed black!)
-  const bg = ctx.createRadialGradient(512, 512, 60, 512, 512, 512);
-  bg.addColorStop(0, "#223b7a");
-  bg.addColorStop(0.55, "#162c63");
-  bg.addColorStop(1, "#0f214f");
+  // Rich deep cobalt-navy circular floor (dark & crisp so white ring + crowd pop!)
+  const bg = ctx.createRadialGradient(512, 512, 40, 512, 512, 512);
+  bg.addColorStop(0, "#10214f");
+  bg.addColorStop(0.45, "#0d1b42");
+  bg.addColorStop(1, "#0a1536");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 1024, 1024);
 
-  // Crisp concentric rings & radial sector seams
-  ctx.strokeStyle = "rgba(120, 175, 255, 0.24)";
-  ctx.lineWidth = 4;
-  for (const r of [240, 360, 470]) {
+  // Subtle concentric rings & radial sector seams
+  ctx.strokeStyle = "rgba(110, 165, 255, 0.20)";
+  ctx.lineWidth = 3;
+  for (const r of [145, 235, 340, 455]) {
     ctx.beginPath();
     ctx.arc(512, 512, r, 0, Math.PI * 2);
     ctx.stroke();
@@ -813,30 +854,34 @@ export function makeArenaFloorTexture(): THREE.CanvasTexture {
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
     ctx.beginPath();
-    ctx.moveTo(512 + Math.cos(a) * 165, 512 + Math.sin(a) * 165);
+    ctx.moveTo(512 + Math.cos(a) * 82, 512 + Math.sin(a) * 82);
     ctx.lineTo(512 + Math.cos(a) * 510, 512 + Math.sin(a) * 510);
     ctx.stroke();
   }
 
-  // Iconic glowing white central circle ring!
+  // Compact crisp white central circle ring (r = 56px -> ~1.36m radius on 12.5m floor, exact match to ref!)
   ctx.save();
-  ctx.shadowColor = "#9cc4ff";
-  ctx.shadowBlur = 24;
-  ctx.strokeStyle = "#f2f6ff";
-  ctx.lineWidth = 18;
+  ctx.fillStyle = "#0a1638";
   ctx.beginPath();
-  ctx.arc(512, 512, 162, 0, Math.PI * 2);
+  ctx.arc(512, 512, 54, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowColor = "#9cc4ff";
+  ctx.shadowBlur = 5;
+  ctx.strokeStyle = "#f4f8ff";
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.arc(512, 512, 56, 0, Math.PI * 2);
   ctx.stroke();
   ctx.restore();
 
-  // Bright bold Sector Letters A, B, C, D tightly hugging the glowing white ring!
+  // Bright bold Sector Letters A, B, C, D tightly hugging the compact white ring (r ~ 84px -> ~2.05m)!
   const sectors: [string, number, number, string, number][] = [
-    ["A", 512 + 195, 512 - 90, "#5cb4ff", -0.3],
-    ["B", 512 + 195, 512 + 75, "#42f09e", 0.2],
-    ["C", 512, 512 - 196, "#ffd84d", 0],
-    ["D", 512 - 195, 512 + 55, "#c07aff", -0.2],
+    ["A", 512, 512 + 86, "#5cb4ff", 0],
+    ["B", 512 + 86, 512 + 10, "#42f09e", -Math.PI * 0.5],
+    ["C", 512, 512 - 84, "#ffd84d", 0],
+    ["D", 512 - 86, 512 + 10, "#d068ff", Math.PI * 0.5],
   ];
-  ctx.font = '900 112px "Arial Black", sans-serif';
+  ctx.font = '900 46px "Arial Black", sans-serif';
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   for (const [ltr, x, y, col, rot] of sectors) {
@@ -844,7 +889,7 @@ export function makeArenaFloorTexture(): THREE.CanvasTexture {
     ctx.translate(x, y);
     ctx.rotate(rot);
     ctx.shadowColor = col;
-    ctx.shadowBlur = 16;
+    ctx.shadowBlur = 10;
     ctx.fillStyle = col;
     ctx.fillText(ltr, 0, 0);
     ctx.restore();

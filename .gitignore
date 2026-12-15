@@ -16,6 +16,7 @@ episodes/*/**/_cache/
 episodes/*/voice/*.wav
 episodes/*/audio/*.wav
 public/episodes/**/*.wav
+public/audio/*.wav
 .DS_Store
 *.log
 __pycache__/

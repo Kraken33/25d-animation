@@ -150,7 +150,7 @@ void main() {
     zm = min(zm, dist(tMainDepth, vUv - vec2(texel.x, 0.0)));
     zm = min(zm, dist(tMainDepth, vUv + vec2(0.0, texel.y)));
     zm = min(zm, dist(tMainDepth, vUv - vec2(0.0, texel.y)));
-    if (zm < zc * 0.985 - 0.03) { gl_FragColor = vec4(0.0); return; }
+    if (zm < zc * 0.9985 - 0.004) { gl_FragColor = vec4(0.0); return; }
   }
 
   float t = clamp(log(zc / dNear) / log(dFar / dNear), 0.0, 1.0);

@@ -220,7 +220,9 @@ export function autoViewFromCamera(
   while (rel > Math.PI) rel -= Math.PI * 2;
   while (rel < -Math.PI) rel += Math.PI * 2;
   const absRel = Math.abs(rel);
-  const facing: 1 | -1 = rel >= 0 ? -1 : 1;
+  // Lock front-facing views (|rel| < 0.35 rad ≈ ±20°) to facing = +1 (consistent asymmetric head
+  // with fuller side always on right) so handheld micro-sway or pans across centerline NEVER snap-mirror the head!
+  const facing: 1 | -1 = absRel < 0.35 ? 1 : rel >= 0 ? -1 : 1;
 
   let view: DrawCharOpts["view"] = "front";
   if (absRel < 0.35) view = "front";

@@ -1,0 +1,47 @@
+{
+  "slug": "ep13-hacker-geist",
+  "heroVariant": "Lukas-Ochre-Ghost",
+  "voice": "ElevenLabs DE (eleven_v4 + mandatory studio vocal signature -0.8st)",
+  "language": "de-DE",
+  "targetDurationSec": 106.0,
+  "musicClearedNoContentId": true,
+  "thumbnail": "out/Ep13HackerGeist/cover.png",
+  "thumbnail3x4": "out/Ep13HackerGeist/cover_3x4.png",
+  "titleOptions": [
+    "Das FBI stellt ihn ein, um SICH SELBST zu jagen! 😱💻 #shorts",
+    "Der unauffindbare Hacker verriet sich wegen EINER Pizza… 🍕🤯 #shorts",
+    "40 geheime Umschläge: Die genialste FBI-Falle aller Zeiten! 🧠🔒 #shorts"
+  ],
+  "pinnedComment": "Ab welchem Moment wusste Agentin Nora deiner Meinung nach, dass DU der Geist bist? 👀💻 Schreib es in die Kommentare! 👇",
+  "platforms": {
+    "youtubeShorts": {
+      "title": "Das FBI stellt ihn ein, um SICH SELBST zu jagen! 😱💻 #shorts",
+      "description": "Das FBI stellt dich vor eine Wahl: 10 Jahre Gefängnis — oder den gefährlichsten Hacker der Welt („Geist“) fassen. Das Problem: Dieser Hacker bist DU! 💻👻\n\nWegen einer kostenlosen Pizza fliegst du fast auf, landest als Berater direkt im FBI — und spielst ein eiskaltes Katz-und-Maus-Spiel mit Agentin Nora. Doch ein einziger Satz ändert alles…\n\nAb welchem Moment wusste Nora die Wahrheit? Schreib es in die Kommentare! 👇🔥\n\n🎬 Abonnieren für mehr animierte Thriller & geniale Plot-Twists!\n\n#animation #shorts #kurzgeschichte #plottwist #hacker #fbi #detektiv #thriller #deutsch #storytime",
+      "tags": [
+        "animation",
+        "kurzgeschichte",
+        "plottwist",
+        "hacker",
+        "fbi",
+        "geist",
+        "detektiv",
+        "thriller",
+        "shorts",
+        "deutsch"
+      ]
+    },
+    "tiktok": {
+      "caption": "Das FBI stellt dich ein, um den gefährlichsten Hacker der Welt zu fassen — doch DU bist es selbst! 💻😱 Und dann liegen 40 Umschläge auf dem Tisch… 👇",
+      "hashtags": [
+        "#animation",
+        "#storytime",
+        "#plottwist",
+        "#hacker",
+        "#fbi",
+        "#detektiv",
+        "#kurzgeschichte",
+        "#deutsch"
+      ]
+    }
+  }
+}

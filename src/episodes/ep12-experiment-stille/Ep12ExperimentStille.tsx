@@ -7,7 +7,7 @@ import { Subtitles } from "../../engine/Subtitles";
 import { SafeZones } from "../../engine/SafeZones";
 import { PostStack } from "../../engine/PostStack";
 import { NOINK } from "../../engine/ink";
-import { autoViewFromCamera, createLiveCharCard } from "../../engine/liveChar";
+import { createFullChar3D, type FullChar3DRig } from "../../engine/fullChar3d";
 import type { ArmPose, DrawCharOpts, ModernExpr } from "../../engine/modernChar";
 import { setKlausMood, type KlausMood } from "../../engine/klausShade";
 import { createContactShadowTexture } from "../../engine/pbrTextures";
@@ -27,14 +27,11 @@ import type { EpisodeRenderProps, WordTiming } from "../../engine/types";
 import wordsData from "../../../episodes/ep12-experiment-stille/voice/words.json";
 import {
   BUSINESSMAN_9_CFG,
-  createSeatedLapMaterial,
   CRYING_WOMAN_CFG,
-  drawCryingTears,
   EXHAUSTED_78_CFG,
   FIGHTER_4_CFG,
   LUKAS_101_CFG,
   makeArenaContestant,
-  updateArenaCharCard,
   WATCHER_31_CFG,
 } from "./cast";
 import {
@@ -71,57 +68,19 @@ const smoothstep = (p: number) => {
 };
 
 /**
- * Computes clamped micro-billboarding yaw (max ±12° when facing camera, 0° from behind)
- * so a 2D seated character card stays nested cleanly inside its 3D Chair Sandwich
- * without ever slicing diagonally into the 3D backrest or 3D armrests!
- */
-function clampedSeatCardYaw(
-  seatPos: [number, number, number],
-  seatYaw: number,
-  camPos: [number, number, number]
-): number {
-  const camYaw = Math.atan2(camPos[0] - seatPos[0], camPos[2] - seatPos[2]);
-  let rel = camYaw - seatYaw;
-  while (rel > Math.PI) rel -= Math.PI * 2;
-  while (rel < -Math.PI) rel += Math.PI * 2;
-  if (Math.abs(rel) > Math.PI * 0.5) return 0; // Camera behind chair: keep parallel to backrest!
-  return Math.max(-0.20, Math.min(0.20, rel * 0.25));
-}
-
-/** Creates a PlaneGeometry whose UV V-axis is sliced cleanly to [vMin..vMax] of a character texture. */
-function makeSlicedPlaneGeo(w: number, h: number, vMin: number, vMax: number): THREE.PlaneGeometry {
-  const geo = new THREE.PlaneGeometry(w, h);
-  const uv = geo.attributes.uv as THREE.BufferAttribute;
-  for (let i = 0; i < uv.count; i++) {
-    const v = uv.getY(i);
-    uv.setY(i, vMin + v * (vMax - vMin));
-  }
-  uv.needsUpdate = true;
-  return geo;
-}
-
-interface FoldedSeatGeos {
-  upperGeo: THREE.PlaneGeometry;
-  legsGeo: THREE.PlaneGeometry;
-}
-
-/**
- * Reusable Hybrid 2.5D Seated Character:
- *  - Upper Body (2D Bézier head + torso + arms + badge, cleanly cut at waist/seat line y = 736):
- *    sits DEEP BACK inside the sculpted 3D chair (z = -0.06, reclined -5°), with 3D armrests wrapping forward!
- *  - Lower Body (TRUE 3D Matte-Black Seated Legs — `SeatedLegs3D`):
- *    3D thighs rest ON TOP of the 3D seat cushion -> smooth 3D knees -> tapered 3D shins hanging OFF
- *    the chair's front bolster -> 3D sneakers planted flat on the floor!
+ * Hybrid 3D-Body + 2D-Head Seated Contestant inside a sculpted 3D Arena Chair:
+ *  - Upper Body (`createFullChar3D`: flat-2D-look 3D torso/collar/hood/badge + 3D tapered arms
+ *    & sculpted hands resting neatly inside the chair armrests + exact 2D Bézier head & emotions)
+ *    sits physically inside `ArenaChair3D`, flush on the `y = 0.345` cushion & gently reclined!
+ *  - Lower Body (`SeatedLegs3D`): slim matte-black seated thighs, knees & feet resting on the seat!
  */
 const SeatedArenaChar: React.FC<{
   position: [number, number, number];
   yaw: number;
-  cardMat: THREE.Material;
-  lapMat?: THREE.Material;
-  geos: FoldedSeatGeos;
+  chairYaw?: number;
+  rig: FullChar3DRig;
   chairMats: ArenaChairMatSet;
   shadowTex: THREE.Texture;
-  camPos: [number, number, number];
   theme?: "arena_blue" | "spotlight_white";
   micsRed?: boolean;
   scaleX?: number;
@@ -129,47 +88,47 @@ const SeatedArenaChar: React.FC<{
 }> = ({
   position,
   yaw,
-  cardMat,
-  geos,
+  chairYaw,
+  rig,
   chairMats,
   shadowTex,
-  camPos,
   theme = "arena_blue",
   micsRed = false,
   scaleX = 1.0,
   children,
 }) => {
-  const microYaw = clampedSeatCardYaw(position, yaw, camPos);
+  const seatYaw = chairYaw ?? yaw;
   return (
-    <group position={position} rotation={[0, yaw, 0]}>
-      {/* Full-depth sculpted 3D chair */}
-      <ArenaChair3D mats={chairMats} theme={theme} micsRed={micsRed} />
+    <group position={position}>
+      {/* Full-depth sculpted 3D chair (bolted to floor at seatYaw) */}
+      <group rotation={[0, seatYaw, 0]}>
+        <ArenaChair3D mats={chairMats} theme={theme} micsRed={micsRed} />
+        {/* Soft contact shadow on top of lower 3D seat cushion under thighs/hips */}
+        <mesh position={[0, 0.348, 0.06]} rotation={[-Math.PI / 2, 0, 0]} layers={NOINK}>
+          <planeGeometry args={[0.72, 0.40]} />
+          <meshBasicMaterial map={shadowTex} transparent opacity={0.46} depthWrite={false} />
+        </mesh>
+        {/* Floor contact shadow under slim 3D feet */}
+        <mesh position={[0, 0.012, 0.27]} rotation={[-Math.PI / 2, 0, 0]} layers={NOINK}>
+          <planeGeometry args={[0.72, 0.38]} />
+          <meshBasicMaterial map={shadowTex} transparent opacity={0.60} depthWrite={false} />
+        </mesh>
+        {/* Slim stylized black seated legs resting on top of the 3D seat cushion */}
+        <SeatedLegs3D mats={chairMats} scaleX={scaleX} />
+      </group>
 
-      {/* Soft contact shadow on top of lower 3D seat cushion under thighs/hips */}
-      <mesh position={[0, 0.348, 0.06]} rotation={[-Math.PI / 2, 0, 0]} layers={NOINK}>
-        <planeGeometry args={[0.72, 0.40]} />
-        <meshBasicMaterial map={shadowTex} transparent opacity={0.46} depthWrite={false} />
-      </mesh>
-      {/* Floor contact shadow under slim 3D feet */}
-      <mesh position={[0, 0.012, 0.27]} rotation={[-Math.PI / 2, 0, 0]} layers={NOINK}>
-        <planeGeometry args={[0.72, 0.38]} />
-        <meshBasicMaterial map={shadowTex} transparent opacity={0.60} depthWrite={false} />
-      </mesh>
+      {/* 3D Flat-2D-Look Torso + 3D Arms/Hands + 2D Head seated flush inside 3D chair! */}
+      <group rotation={[0, yaw, 0]}>
+        <group
+          position={[0, -0.018, 0.015]}
+          rotation={[-0.075, 0, 0]}
+          scale={[scaleX * 1.04, 1.04, 1.04]}
+        >
+          <primitive object={rig.root} />
+        </group>
 
-      {/* SIMPLIFIED SLIM TAPERED-RECTANGLE 3D BLACK LEGS */}
-      <SeatedLegs3D mats={chairMats} scaleX={scaleX} />
-
-      {/* 2D UPPER BODY ONLY (cleanly cut at seat height y = 736, seated flush on y = 0.345 cushion!) */}
-      <mesh
-        position={[0, 1.032, -0.055]}
-        rotation={[-0.085, microYaw * 0.5, 0]}
-        scale={[scaleX, 1, 1]}
-        geometry={geos.upperGeo}
-        material={cardMat}
-        layers={NOINK}
-      />
-
-      {children}
+        {children}
+      </group>
     </group>
   );
 };
@@ -199,14 +158,15 @@ function getCamPose12(shot: ShotKey12, p: number, t: number): CamPose {
       };
     }
     case "s01b_arena_crane": {
-      // ONE CONTINUOUS SILKY CRANE-UP CAMERA MOVE (1.08s -> 2.49s, ZERO CUT!)
-      // Starts low behind foreground seated contestant's green-lit chair back -> smoothly cranes UP & BACK
-      // revealing glowing white ring, A/B/C/D floor letters, packed far-side curved tiers & TEILNEHMER: 101!
-      const ease = 1 - Math.pow(1 - Math.max(0, Math.min(1, p)), 2.2);
+      // ONE CONTINUOUS SILKY CRANE-UP MATCHING ORIG 1.5s -> 2.0s EXACTLY!
+      // Starts pulled back cleanly behind 4-5 foreground heads (NO giant single head!) looking across
+      // 8-wide packed stadium tiers + dark vertical hall + TEILNEHMER: 101 -> cranes UP revealing
+      // compact glowing white ring + B/C/D floor letters + 2 full foreground rows!
+      const ease = smoothstep(p);
       return {
-        pos: [lerp(-0.42, 0.0, ease), lerp(1.58, 10.6, ease), lerp(6.85, 10.35, ease)],
-        look: [lerp(-0.15, 0.0, ease), lerp(1.42, 0.85, ease), lerp(-3.8, -1.6, ease)],
-        fov: lerp(44, 52, ease),
+        pos: [0.0, lerp(2.55, 6.25, ease), lerp(8.55, 8.75, ease)],
+        look: [0.0, lerp(1.62, 1.32, ease), lerp(-2.6, -1.25, ease)],
+        fov: lerp(47, 51, ease),
       };
     }
     case "s02a_prize_roll":
@@ -267,165 +227,168 @@ function getCamPose12(shot: ShotKey12, p: number, t: number): CamPose {
     // ================= ACT 2 — DER PSYCHOKRIEG =================
     case "s06a_psych_pan":
       return {
-        pos: [lerp(-2.2, 1.6, smoothstep(p)), 1.52, 1.55],
-        look: [lerp(-2.0, 1.8, smoothstep(p)), 1.38, 4.5],
-        fov: 38,
+        pos: [lerp(-1.95, 1.45, smoothstep(p)), 1.38, 1.45],
+        look: [lerp(-1.85, 1.55, smoothstep(p)), 1.24, 4.5],
+        fov: 39,
       };
     case "s06b_fighter_loom":
       return withHandheld(
         {
-          pos: [1.55, lerp(1.38, 1.55, smoothstep(p)), lerp(2.25, 2.85, smoothstep(p))],
-          look: [1.55, 1.48, 4.5],
-          fov: 34,
+          pos: [1.55, lerp(1.24, 1.42, smoothstep(p)), lerp(2.05, 2.55, smoothstep(p))],
+          look: [1.55, 1.36, 4.15],
+          fov: 35,
         },
         t,
-        0.02
+        0.018
       );
     case "s07_no_flinch":
+      // Tight reverse OTS past Fighter #4's dark hood (far-right edge) onto large deadpan opposing row!
       return {
-        pos: [2.15, 1.62, 3.55],
-        look: [-1.15, 1.38, 4.45],
-        fov: 39,
+        pos: [1.18, 1.32, 4.78],
+        look: [0.15, 1.12, -4.15],
+        fov: 25,
       };
     case "s08_crying_woman":
       return withHandheld(
         {
-          pos: [-1.55, 1.48, lerp(2.75, 3.05, smoothstep(p))],
-          look: [-1.55, 1.44, 4.5],
-          fov: 33,
+          pos: [-1.55, 1.34, lerp(2.42, 2.68, smoothstep(p))],
+          look: [-1.55, 1.26, 4.5],
+          fov: 34,
         },
         t,
         0.012
       );
     case "s09_turn_away":
+      // Tight reverse OTS past Crying Woman #27's blonde hair (left edge) onto large unanimous turning row!
       return {
-        pos: [-2.15, 1.56, 3.65],
-        look: [1.05, 1.42, 4.5],
-        fov: 38,
+        pos: [-1.22, 1.30, 4.88],
+        look: [-0.25, 1.10, -4.15],
+        fov: 25,
       };
     case "s10_businessman_phone":
       return {
-        pos: [lerp(0.15, 0.35, smoothstep(p)), 1.48, 2.28],
-        look: [0.22, 1.38, 4.5],
+        pos: [lerp(0.05, 0.34, smoothstep(p)), 1.36, 2.18],
+        look: [0.22, 1.24, 4.5],
         fov: 36,
       };
     case "s11_phone_bribe":
       return {
-        pos: [0.22, 1.46, lerp(3.38, 3.54, smoothstep(p))],
-        look: [0.22, 1.46, 4.25],
-        fov: 34,
+        pos: [0.22, 1.32, lerp(2.26, 2.42, smoothstep(p))],
+        look: [0.22, 1.28, 4.08],
+        fov: 38,
       };
     case "s12_no_bite":
+      // Tight reverse OTS past Businessman #9's shoulder (right edge) onto large stern bearded rival #35!
       return {
-        pos: [0.95, 1.54, 3.55],
-        look: [1.55, 1.42, 4.5],
-        fov: 36,
+        pos: [-0.02, 1.30, 4.88],
+        look: [0.20, 1.10, -4.15],
+        fov: 24,
       };
 
     // ================= ACT 3 — 18 STUNDEN SPÄTER & LUKAS =================
     case "s13_18h_timelapse":
       return {
-        pos: [lerp(-1.2, 1.0, p), 9.1, lerp(8.4, 7.8, p)],
-        look: [0, 0.3, -0.5],
-        fov: 48,
+        pos: [lerp(-0.9, 0.9, p), 6.8, lerp(6.4, 5.9, p)],
+        look: [0, 0.35, -0.5],
+        fov: 54,
       };
     case "s14_31_left":
       return {
-        pos: [0.25, 3.52, lerp(2.55, 2.05, smoothstep(p))],
+        pos: [0.25, 3.55, lerp(2.65, 2.20, smoothstep(p))],
         look: [0, 3.62, -7.6],
         fov: 43,
       };
     case "s15_exhausted_wait":
       return {
-        pos: [lerp(-2.6, -1.8, smoothstep(p)), 1.52, 2.35],
-        look: [-2.1, 1.36, 4.5],
+        pos: [lerp(-2.35, -1.55, smoothstep(p)), 1.32, 2.05],
+        look: [-1.62, 1.18, 4.5],
         fov: 37,
       };
     case "s16_lukas_corner":
       return {
-        pos: [lerp(-4.0, -4.55, smoothstep(p)), 1.46, 1.8],
-        look: [-6.1, 1.38, 1.8],
+        pos: [lerp(-3.55, -4.15, smoothstep(p)), 1.26, 1.8],
+        look: [-6.1, 1.04, 1.8],
         fov: 38,
       };
     case "s17_lukas_reads_rules":
       return {
-        pos: [-4.95, 1.62, 1.25],
-        look: [-8.6, 2.55, 1.8],
-        fov: 44,
+        pos: [-4.55, 1.48, 1.02],
+        look: [-8.6, 2.22, 1.8],
+        fov: 46,
       };
     case "s18_lukas_detail":
       return {
-        pos: [lerp(-7.15, -7.02, smoothstep(p)), 1.48, 1.8],
-        look: [-6.1, 1.46, 1.8],
-        fov: 32,
+        pos: [lerp(-7.82, -7.58, smoothstep(p)), 1.34, 1.8],
+        look: [-6.1, 1.30, 1.8],
+        fov: 34,
       };
     case "s19_rule_whip":
       return {
-        pos: [lerp(-6.2, -6.7, smoothstep(p)), 2.82, 1.8],
-        look: [-8.6, 2.82, 1.8],
-        fov: lerp(38, 30, smoothstep(p)),
+        pos: [lerp(-3.30, -3.55, smoothstep(p)), 2.60, 1.8],
+        look: [-8.6, 2.60, 1.8],
+        fov: lerp(44.5, 43.0, smoothstep(p)),
       };
     case "s20_rule_yellow":
       return {
-        pos: [-6.7, 2.86, 1.8],
-        look: [-8.6, 2.86, 1.8],
-        fov: lerp(30, 28, smoothstep(p)),
+        pos: [lerp(-3.55, -3.70, smoothstep(p)), 2.62, 1.8],
+        look: [-8.6, 2.62, 1.8],
+        fov: lerp(43.0, 42.0, smoothstep(p)),
       };
     case "s21_rule_red":
       return {
-        pos: [-6.7, 2.74, 1.8],
-        look: [-8.6, 2.74, 1.8],
-        fov: lerp(28, 25.5, smoothstep(p)),
+        pos: [lerp(-3.70, -3.85, smoothstep(p)), 2.62, 1.8],
+        look: [-8.6, 2.62, 1.8],
+        fov: lerp(42.0, 41.2, smoothstep(p)),
       };
 
     // ================= ACT 4 — DIE ERKENNTNIS & DER GANG INS ZENTRUM =================
     case "s22_lukas_back_turn":
       return {
-        pos: [-5.15, 1.54, 1.8],
-        look: [-8.6, 2.0, 1.8],
-        fov: 36,
+        pos: [-4.25, 1.24, 1.8],
+        look: [-6.1, 1.18, 1.8],
+        fov: 38,
       };
     case "s23_lukas_smirk":
       return {
-        pos: [lerp(-4.85, -5.05, smoothstep(p)), 1.52, 1.8],
-        look: [-6.1, 1.5, 1.8],
-        fov: 32,
+        pos: [lerp(-4.35, -4.55, smoothstep(p)), 1.24, 1.8],
+        look: [-6.1, 1.14, 1.8],
+        fov: 35,
       };
     case "s24_lukas_ots_hall":
       return {
-        pos: [lerp(-6.95, -6.55, smoothstep(p)), 1.58, 1.55],
-        look: [2.2, 1.35, 3.8],
-        fov: 40,
+        pos: [lerp(-7.55, -7.25, smoothstep(p)), 1.34, 1.76],
+        look: [1.5, 1.12, 3.55],
+        fov: 44,
       };
     case "s25a_clock_10m":
       return {
-        pos: [0, 3.62, lerp(2.45, 2.05, smoothstep(p))],
+        pos: [0, 3.62, lerp(2.80, 2.40, smoothstep(p))],
         look: [0, 3.62, -7.6],
-        fov: 43,
+        fov: 45,
       };
     case "s25b_lukas_stands":
       return {
-        pos: [-4.45, lerp(1.42, 1.56, smoothstep(p)), 1.8],
-        look: [-6.1, lerp(1.38, 1.52, smoothstep(p)), 1.8],
-        fov: 37,
+        pos: [-3.95, lerp(1.24, 1.46, smoothstep(p)), 1.8],
+        look: [-5.85, lerp(1.10, 1.32, smoothstep(p)), 1.8],
+        fov: 38,
       };
     case "s26_walk_aisle":
       return {
-        pos: [lerp(-3.2, -1.6, smoothstep(p)), 1.68, 3.85],
-        look: [lerp(-4.6, -1.8, smoothstep(p)), 1.35, 1.4],
-        fov: 42,
+        pos: [lerp(-3.55, -2.25, smoothstep(p)), 1.52, 5.15],
+        look: [lerp(-4.15, -2.55, smoothstep(p)), 0.98, 1.65],
+        fov: 46,
       };
     case "s27_top_circle_3m":
       return {
-        pos: [0, 7.6, 4.9],
-        look: [0, 0.3, 0],
+        pos: [0.35, 7.1, 4.6],
+        look: [0, 0.35, 0],
         fov: 46,
       };
     case "s28_pull_paper":
       return {
-        pos: [0, 1.52, lerp(-2.05, -1.82, smoothstep(p))],
-        look: [0, 1.42, 0],
-        fov: 35,
+        pos: [0, 1.24, lerp(-2.75, -2.48, smoothstep(p))],
+        look: [0, 1.14, 0],
+        fov: 38,
       };
     case "s29_macro_write":
       return {
@@ -435,38 +398,38 @@ function getCamPose12(shot: ShotKey12, p: number, t: number): CamPose {
       };
     case "s30_raise_sheet":
       return {
-        pos: [0.52, 1.62, -1.25],
-        look: [0, 1.65, 4.5],
-        fov: 42,
+        pos: [0.34, 1.46, -2.05],
+        look: [0.14, 1.42, 3.8],
+        fov: 46,
       };
 
     // ================= ACT 5 — DIE 12-MANN-FALLE & DAS RÄTSEL-ENDE =================
     case "s31_12_read":
       return {
-        pos: [0.18, 1.68, -1.75],
-        look: [0, 1.55, 4.5],
-        fov: 44,
+        pos: [0.05, 1.56, -2.85],
+        look: [0, 1.46, 4.5],
+        fov: 48,
       };
     case "s32_hall_freeze":
       return {
-        pos: [0, 1.56, 2.15],
-        look: [0, 1.45, 4.5],
-        fov: 38,
+        pos: [-0.08, 1.44, 1.35],
+        look: [-0.08, 1.24, 4.5],
+        fov: 44,
       };
     case "s33_12_shout": {
       const shake = p > 0.42 ? Math.sin(t * 85) * 0.035 : 0;
       return {
-        pos: [shake, 1.56 + shake * 0.5, lerp(2.15, 2.55, smoothstep(p))],
-        look: [0, 1.45, 4.5],
-        fov: lerp(38, 35, smoothstep(p)),
+        pos: [-0.08 + shake, 1.44 + shake * 0.5, lerp(1.35, 1.85, smoothstep(p))],
+        look: [-0.08, 1.24, 4.5],
+        fov: lerp(44, 40, smoothstep(p)),
       };
     }
     case "s34_crimson_shock":
       return withHandheld(
         {
-          pos: [0, 1.56, 2.55],
-          look: [0, 1.45, 4.5],
-          fov: 35,
+          pos: [-0.08, 1.44, 1.85],
+          look: [-0.08, 1.24, 4.5],
+          fov: 40,
         },
         t,
         0.024
@@ -479,21 +442,21 @@ function getCamPose12(shot: ShotKey12, p: number, t: number): CamPose {
       };
     case "s35b_board_12_out":
       return {
-        pos: [0, 3.62, lerp(2.45, 2.05, smoothstep(p))],
+        pos: [0, 3.62, lerp(2.75, 2.35, smoothstep(p))],
         look: [0, 3.62, -7.6],
-        fov: 43,
+        fov: 45,
       };
     case "s36_lukas_silent_smile":
       return {
-        pos: [0, 1.56, lerp(1.95, 1.65, smoothstep(p))],
-        look: [0, 1.50, 0],
-        fov: 34,
+        pos: [0, 1.34, lerp(2.45, 2.10, smoothstep(p))],
+        look: [0, 1.18, 0],
+        fov: 36,
       };
     case "s37_riddle_question":
       return {
-        pos: [0, 2.25, lerp(-4.52, -4.78, smoothstep(p))],
-        look: [0, 2.25, -5.8],
-        fov: 43,
+        pos: [0, 2.38, lerp(-4.10, -4.38, smoothstep(p))],
+        look: [0, 2.38, -5.8],
+        fov: 45,
       };
   }
 }
@@ -523,7 +486,7 @@ const HERO_CROWD_SLOTS: {
   // Side banks visible in wide overhead shots (#01c, #13, #27)
   { x: -4.4, y: 0, z: -0.8, yaw: Math.PI * 0.5, num: "12", seed: 12, survives18h: false, in12Trap: false },
   { x: -4.3, y: 0, z: 0.6, yaw: Math.PI * 0.5, num: "19", seed: 19, survives18h: true, in12Trap: false },
-  { x: -4.1, y: 0, z: 2.0, yaw: Math.PI * 0.5, num: "24", seed: 24, survives18h: false, in12Trap: false },
+  { x: -3.85, y: 0, z: 3.15, yaw: Math.PI * 0.68, num: "24", seed: 24, survives18h: false, in12Trap: false },
   { x: 4.4, y: 0, z: -0.8, yaw: -Math.PI * 0.5, num: "37", seed: 37, survives18h: true, in12Trap: false },
   { x: 4.3, y: 0, z: 0.6, yaw: -Math.PI * 0.5, num: "45", seed: 45, survives18h: false, in12Trap: false },
   { x: 4.1, y: 0, z: 2.0, yaw: -Math.PI * 0.5, num: "61", seed: 61, survives18h: true, in12Trap: false },
@@ -559,6 +522,56 @@ const FAR_CROWD_SLOTS: {
   { x: 2.9, y: 0.42, z: -5.1, yaw: -0.35, num: "48", seed: 148, survives18h: true },
 ];
 
+/** Dense 3-tier circular stadium amphitheater crowd (63 contestants, 8-wide rows) matching ORIG 1.5s & 2.0s! */
+const AMPHITHEATER_SLOTS: {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  num: string;
+  seed: number;
+  survives18h: boolean;
+}[] = (() => {
+  const out: {
+    x: number;
+    y: number;
+    z: number;
+    yaw: number;
+    num: string;
+    seed: number;
+    survives18h: boolean;
+  }[] = [];
+  let numCounter = 2;
+  const addArc = (r: number, y: number, degStart: number, degEnd: number, count: number, seedOffset: number) => {
+    for (let i = 0; i < count; i++) {
+      const frac = count === 1 ? 0.5 : i / (count - 1);
+      const rad = ((degStart + (degEnd - degStart) * frac) * Math.PI) / 180;
+      const x = Math.cos(rad) * r;
+      const z = Math.sin(rad) * r;
+      const yaw = Math.atan2(-x, -z);
+      const n = numCounter++;
+      out.push({
+        x,
+        y,
+        z,
+        yaw,
+        num: String(n),
+        seed: seedOffset + i * 11 + n * 6,
+        survives18h: (n * 7 + i) % 3 === 0,
+      });
+    }
+  };
+  // Far & side 3-tier stadium amphitheater (43 tightly-packed seats -> 8-9 contestants wide per row!)
+  addArc(3.22, 0.0, -166, -14, 12, 200);
+  addArc(4.38, 0.58, -168, -12, 14, 300);
+  addArc(5.56, 1.22, -170, -10, 17, 400);
+  // Near foreground Row 1 (9 seats curving across bottom!)
+  addArc(3.22, 0.0, 22, 158, 9, 500);
+  // Near foreground Row 2 (11 elevated seats with green chair-back LEDs cleanly framing bottom 25%!)
+  addArc(4.45, 0.58, 22, 158, 11, 600);
+  return out;
+})();
+
 const Ep12Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
   const { camera, scene } = useThree();
   const shot = activeShot12(t);
@@ -580,7 +593,12 @@ const Ep12Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
   const isMacroPaperShot = shot === "s29_macro_write" || shot === "s37_riddle_question";
   const isDoorShot = shot === "s01a_doors_slam";
   const isMacroMicShot = shot === "s04b_mic_macro" || shot === "s35a_mic_red_flash";
-  const hideArenaChars = isSpotlightShot || isMacroPaperShot || isDoorShot || isMacroMicShot;
+  const isPureRuleBoardShot =
+    shot === "s19_rule_whip" || shot === "s20_rule_yellow" || shot === "s21_rule_red";
+  const isAmphitheaterShot =
+    shot === "s01b_arena_crane" || shot === "s13_18h_timelapse" || shot === "s27_top_circle_3m";
+  const hideArenaChars =
+    isSpotlightShot || isMacroPaperShot || isDoorShot || isMacroMicShot || isPureRuleBoardShot;
   const isRuleShot =
     shot === "s17_lukas_reads_rules" ||
     shot === "s19_rule_whip" ||
@@ -611,20 +629,14 @@ const Ep12Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
   const megaBundle = useMemo(() => makeScreenTex(1024, 1024), []);
   const ribbonBundle = useMemo(() => makeScreenTex(1024, 192), []);
   const ruleBundle = useMemo(() => makeScreenTex(1024, 1280), []);
-  const phoneBundle = useMemo(() => makeScreenTex(512, 896), []);
+  const phoneBundle = useMemo(() => {
+    const b = makeScreenTex(512, 896);
+    drawPhoneScreen(b); // Draw synchronously before first render so Remotion stills are NEVER blank black!
+    return b;
+  }, []);
   const macroPaperBundle = useMemo(() => makeScreenTex(1024, 1024), []);
   const shadowTex = useMemo(() => createContactShadowTexture(), []);
   const chairMats = useArenaChairMaterials();
-  const foldedGeos = useMemo<FoldedSeatGeos>(() => ({
-    upperGeo: makeSlicedPlaneGeo(1.12, 1.38, 0.264, 1.0),
-    legsGeo: makeSlicedPlaneGeo(1.12, 0.465, 0.015, 0.238),
-  }), []);
-  useEffect(() => {
-    return () => {
-      foldedGeos.upperGeo.dispose();
-      foldedGeos.legsGeo.dispose();
-    };
-  }, [foldedGeos]);
 
   useEffect(() => {
     drawPhoneScreen(phoneBundle);
@@ -639,8 +651,11 @@ const Ep12Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
   }, [megaBundle, ribbonBundle, ruleBundle, phoneBundle, macroPaperBundle, shadowTex]);
 
   // Update dynamic screen textures for the current frame
+  // Dim Mega-LED wall cleanly to deep royal blue behind Act 2 reverse-OTS reaction shots so faces pop!
+  const isAct2ReverseOts =
+    shot === "s07_no_flinch" || shot === "s09_turn_away" || shot === "s12_no_bite";
   const megaMode: MegaWallMode =
-    isSpotlightShot
+    isSpotlightShot || isAct2ReverseOts || isAmphitheaterShot || shot === "s36_lukas_silent_smile"
       ? "black"
       : shot === "s02a_prize_roll"
       ? "prize_roll"
@@ -679,7 +694,7 @@ const Ep12Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
       : isAfter18h
       ? "06:00:00"
       : "24:00:00";
-  drawArenaRibbon(ribbonBundle, ribbonCount, ribbonClock, isCrimson);
+  drawArenaRibbon(ribbonBundle, ribbonCount, ribbonClock, isCrimson, isAmphitheaterShot);
 
   const ruleMode =
     shot === "s20_rule_yellow"
@@ -695,69 +710,197 @@ const Ep12Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
     drawMacroPaper(macroPaperBundle, "riddle_q", p);
   }
 
-  // Persistent LiveCharCards for Hero & Cast
-  const lukasCard = useMemo(() => createLiveCharCard(LUKAS_101_CFG, 0.14, true), []);
-  const fighterCard = useMemo(() => createLiveCharCard(FIGHTER_4_CFG, 0.12, true), []);
-  const womanCard = useMemo(() => createLiveCharCard(CRYING_WOMAN_CFG, 0.14, true), []);
-  const bizCard = useMemo(() => createLiveCharCard(BUSINESSMAN_9_CFG, 0.14, true), []);
-  const exhaustedCard = useMemo(() => createLiveCharCard(EXHAUSTED_78_CFG, 0.12, true), []);
-  const watcherCard = useMemo(() => createLiveCharCard(WATCHER_31_CFG, 0.12, true), []);
-  const lone74Card = useMemo(() => createLiveCharCard(makeArenaContestant(74), 0.14, true), []);
-  const shadow67Card = useMemo(() => createLiveCharCard(makeArenaContestant(67), 0.04, true), []);
-  const crowdCards = useMemo(
-    () => HERO_CROWD_SLOTS.map((s) => createLiveCharCard(makeArenaContestant(s.seed), 0.14, true)),
+  // Persistent 3D-Body + 2D-Head/Legs Character Rigs (flat-2D Klaus look on NOINK layer!)
+  const lukasRig = useMemo(
+    () =>
+      createFullChar3D(LUKAS_101_CFG, {
+        emissiveIntensity: 0.14,
+        flat2D: true,
+        chestBadge: "101",
+        chestBadgeBack: true,
+        headMode: "2d_card",
+        legMode: "2d_card",
+        hideSeatedLegs: true,
+        contactShadow: false,
+        torsoTexWidth: 2048,
+        cardSupersample: 3,
+        layer: NOINK,
+      }),
     []
   );
-  const farCrowdCards = useMemo(
-    () => FAR_CROWD_SLOTS.map((s) => createLiveCharCard(makeArenaContestant(s.seed), 0.14, true)),
+  const fighterRig = useMemo(
+    () =>
+      createFullChar3D(FIGHTER_4_CFG, {
+        emissiveIntensity: 0.12,
+        flat2D: true,
+        chestBadge: "4",
+        headMode: "2d_card",
+        legMode: "2d_card",
+        hideSeatedLegs: true,
+        contactShadow: false,
+        torsoTexWidth: 1024,
+        cardSupersample: 3,
+        layer: NOINK,
+      }),
     []
   );
-
-  // Horizontal 3D lap/thigh materials matched 1:1 to each seated character's pants & top!
-  const lapMats = useMemo(() => {
-    return {
-      lukas: createSeatedLapMaterial(LUKAS_101_CFG),
-      fighter: createSeatedLapMaterial(FIGHTER_4_CFG),
-      woman: createSeatedLapMaterial(CRYING_WOMAN_CFG),
-      biz: createSeatedLapMaterial(BUSINESSMAN_9_CFG),
-      exhausted: createSeatedLapMaterial(EXHAUSTED_78_CFG),
-      watcher: createSeatedLapMaterial(WATCHER_31_CFG),
-      lone74: createSeatedLapMaterial(makeArenaContestant(74)),
-      shadow67: createSeatedLapMaterial(makeArenaContestant(67)),
-      crowd: HERO_CROWD_SLOTS.map((s) => createSeatedLapMaterial(makeArenaContestant(s.seed))),
-      farCrowd: FAR_CROWD_SLOTS.map((s) => createSeatedLapMaterial(makeArenaContestant(s.seed))),
-    };
-  }, []);
+  const womanRig = useMemo(
+    () =>
+      createFullChar3D(CRYING_WOMAN_CFG, {
+        emissiveIntensity: 0.14,
+        flat2D: true,
+        chestBadge: "27",
+        headMode: "2d_card",
+        legMode: "none",
+        contactShadow: false,
+        torsoTexWidth: 1024,
+        cardSupersample: 3,
+        layer: NOINK,
+      }),
+    []
+  );
+  const bizRig = useMemo(
+    () =>
+      createFullChar3D(BUSINESSMAN_9_CFG, {
+        emissiveIntensity: 0.14,
+        flat2D: true,
+        chestBadge: "9",
+        headMode: "2d_card",
+        legMode: "none",
+        contactShadow: false,
+        torsoTexWidth: 1024,
+        cardSupersample: 3,
+        layer: NOINK,
+      }),
+    []
+  );
+  const exhaustedRig = useMemo(
+    () =>
+      createFullChar3D(EXHAUSTED_78_CFG, {
+        emissiveIntensity: 0.12,
+        flat2D: true,
+        chestBadge: "78",
+        headMode: "2d_card",
+        legMode: "none",
+        contactShadow: false,
+        torsoTexWidth: 1024,
+        cardSupersample: 2,
+        layer: NOINK,
+      }),
+    []
+  );
+  const watcherRig = useMemo(
+    () =>
+      createFullChar3D(WATCHER_31_CFG, {
+        emissiveIntensity: 0.12,
+        flat2D: true,
+        chestBadge: "31",
+        headMode: "2d_card",
+        legMode: "none",
+        contactShadow: false,
+        torsoTexWidth: 1024,
+        cardSupersample: 2,
+        layer: NOINK,
+      }),
+    []
+  );
+  const lone74Rig = useMemo(
+    () =>
+      createFullChar3D(makeArenaContestant(74), {
+        emissiveIntensity: 0.14,
+        flat2D: true,
+        chestBadge: "74",
+        headMode: "2d_card",
+        legMode: "none",
+        contactShadow: false,
+        torsoTexWidth: 1024,
+        cardSupersample: 3,
+        layer: NOINK,
+      }),
+    []
+  );
+  const shadow67Rig = useMemo(
+    () =>
+      createFullChar3D(makeArenaContestant(67), {
+        emissiveIntensity: 0.04,
+        flat2D: true,
+        chestBadge: "67",
+        headMode: "2d_card",
+        legMode: "none",
+        contactShadow: false,
+        torsoTexWidth: 1024,
+        cardSupersample: 2,
+        layer: NOINK,
+      }),
+    []
+  );
+  const crowdRigs = useMemo(
+    () =>
+      HERO_CROWD_SLOTS.map((s) =>
+        createFullChar3D(makeArenaContestant(s.seed), {
+          emissiveIntensity: 0.14,
+          flat2D: true,
+          chestBadge: s.num,
+          headMode: "2d_card",
+          legMode: "none",
+          contactShadow: false,
+          torsoTexWidth: 1024,
+          cardSupersample: 2,
+          layer: NOINK,
+        })
+      ),
+    []
+  );
+  const farCrowdRigs = useMemo(
+    () =>
+      FAR_CROWD_SLOTS.map((s) =>
+        createFullChar3D(makeArenaContestant(s.seed), {
+          emissiveIntensity: 0.14,
+          flat2D: true,
+          chestBadge: s.num,
+          headMode: "2d_card",
+          legMode: "none",
+          contactShadow: false,
+          torsoTexWidth: 512,
+          cardSupersample: 2,
+          layer: NOINK,
+        })
+      ),
+    []
+  );
+  const amphitheaterRigs = useMemo(
+    () =>
+      AMPHITHEATER_SLOTS.map((s) =>
+        createFullChar3D(makeArenaContestant(s.seed), {
+          emissiveIntensity: 0.14,
+          flat2D: true,
+          chestBadge: s.num,
+          headMode: "2d_card",
+          legMode: "none",
+          contactShadow: false,
+          torsoTexWidth: 512,
+          cardSupersample: 1,
+          layer: NOINK,
+        })
+      ),
+    []
+  );
 
   useEffect(() => {
     return () => {
-      lukasCard.dispose();
-      fighterCard.dispose();
-      womanCard.dispose();
-      bizCard.dispose();
-      exhaustedCard.dispose();
-      watcherCard.dispose();
-      lone74Card.dispose();
-      shadow67Card.dispose();
-      crowdCards.forEach((c) => c.dispose());
-      farCrowdCards.forEach((c) => c.dispose());
-      [
-        lapMats.lukas,
-        lapMats.fighter,
-        lapMats.woman,
-        lapMats.biz,
-        lapMats.exhausted,
-        lapMats.watcher,
-        lapMats.lone74,
-        lapMats.shadow67,
-        ...lapMats.crowd,
-        ...lapMats.farCrowd,
-      ].forEach((b) => {
-        b.tex.dispose();
-        b.mat.dispose();
-      });
+      lukasRig.dispose();
+      fighterRig.dispose();
+      womanRig.dispose();
+      bizRig.dispose();
+      exhaustedRig.dispose();
+      watcherRig.dispose();
+      lone74Rig.dispose();
+      shadow67Rig.dispose();
+      crowdRigs.forEach((r) => r.dispose());
+      farCrowdRigs.forEach((r) => r.dispose());
+      amphitheaterRigs.forEach((r) => r.dispose());
     };
-  }, [lukasCard, fighterCard, womanCard, bizCard, exhaustedCard, watcherCard, lone74Card, shadow67Card, crowdCards, farCrowdCards, lapMats]);
+  }, [lukasRig, fighterRig, womanRig, bizRig, exhaustedRig, watcherRig, lone74Rig, shadow67Rig, crowdRigs, farCrowdRigs, amphitheaterRigs]);
 
   // === UPDATE LUKAS (#101) POSITION, VIEW & ACTING ===
   let lukasPos: [number, number, number] = [-6.1, 0, 1.8];
@@ -777,28 +920,30 @@ const Ep12Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
   } else if (shot === "s18_lukas_detail") {
     lukasYaw = -Math.PI * 0.5;
     lukasPosture = "seated";
-    lukasExpr = p > 0.35 ? "shock" : "suspicious";
+    lukasExpr = p > 0.35 ? "nervous" : "suspicious";
   } else if (shot === "s22_lukas_back_turn") {
     lukasYaw = -Math.PI * 0.5;
-    lukasPosture = "standing";
+    lukasPosture = "seated";
     lukasExpr = "neutral";
   } else if (shot === "s23_lukas_smirk") {
     lukasYaw = Math.PI * 0.5;
-    lukasPosture = "standing";
-    lukasExpr = p > 0.32 ? "warm_smirk" : "suspicious";
+    lukasPosture = "seated";
+    lukasExpr = p > 0.25 ? "warm_smirk" : "suspicious";
   } else if (shot === "s24_lukas_ots_hall") {
     lukasYaw = Math.PI * 0.5;
-    lukasPosture = "standing";
+    lukasPosture = "seated";
     lukasExpr = "warm_smirk";
   } else if (shot === "s25b_lukas_stands") {
-    lukasPosture = p > 0.38 ? "standing" : "seated";
+    const standT = smoothstep((p - 0.32) / 0.45);
+    lukasPosture = p > 0.32 ? "standing" : "seated";
+    lukasPos = p > 0.32 ? [lerp(-5.82, -5.55, standT), 0, 1.8] : [-6.1, 0, 1.8];
     lukasExpr = "suspicious";
   } else if (shot === "s26_walk_aisle") {
-    lukasPos = [lerp(-5.1, -1.6, smoothstep(p)), 0, lerp(1.8, 0.8, smoothstep(p))];
+    lukasPos = [lerp(-4.85, -2.15, smoothstep(p)), 0, lerp(1.65, 1.15, smoothstep(p))];
     lukasYaw = Math.PI * 0.5;
     lukasPosture = "standing";
     lukasExpr = "deadpan";
-    lukasWalk = p * 2.2;
+    lukasWalk = p * 2.4;
   } else if (shot === "s27_top_circle_3m") {
     lukasPos = [lerp(-1.4, 0, smoothstep(p)), 0, lerp(0.5, 0, smoothstep(p))];
     lukasYaw = p > 0.72 ? 0 : Math.PI * 0.5;
@@ -808,7 +953,7 @@ const Ep12Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
     lukasPos = [0, 0, 0];
     lukasYaw = Math.PI; // Facing camera at -z
     lukasPosture = "standing";
-    lukasArm = "hold_clipboard";
+    lukasArm = "hold_both";
     lukasExpr = "deadpan";
   } else if (shot === "s30_raise_sheet" || shot === "s31_12_read") {
     lukasPos = [0, 0, 0];
@@ -820,108 +965,102 @@ const Ep12Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
     lukasPos = [0, 0, 0];
     lukasYaw = 0; // Facing camera at +z
     lukasPosture = "standing";
-    lukasExpr = p > 0.52 ? "warm_smirk" : "deadpan";
+    lukasExpr = p > 0.45 ? "warm_smirk" : "deadpan";
+  } else if (shot === "s37_riddle_question") {
+    lukasPosture = "standing";
+    lukasArm = "hips";
+    lukasExpr = "deadpan";
   }
 
-  const lukasView = autoViewFromCamera(lukasPos, lukasYaw, camPose.pos, 1.82);
   const lukasMotion = composeCharMotion(
     idlePersonality(t, shot === "s23_lukas_smirk" || shot === "s36_lukas_silent_smile" ? "confident" : "calm", 101),
     beatStartle(t - (S12.s18_lukas_detail[0] + 0.35), 0.72),
     beatNod(t - (S12.s23_lukas_smirk[0] + 0.45), 1, 0.75, 0.55),
     beatDoubleBlink(t - (S12.s16_lukas_corner[0] + 1.2))
   );
-  updateArenaCharCard(
-    lukasCard,
+  const lukasWorldPos: [number, number, number] =
+    shot === "s37_riddle_question" ? [0, 1.15, -6.02] : lukasPos;
+  const lukasWorldYaw = shot === "s37_riddle_question" ? 0 : lukasYaw;
+  lukasRig.update(
     {
       expr: lukasExpr,
       armPose: lukasArm,
-      posture: lukasPosture,
-      view: shot === "s26_walk_aisle" ? "profile" : lukasView.view,
-      facing: shot === "s26_walk_aisle" ? 1 : lukasView.facing,
-      cameraYaw: lukasView.cameraYaw,
-      cameraPitch: lukasView.cameraPitch,
+      posture: shot === "s37_riddle_question" ? "standing" : lukasPosture,
       walkPhase: lukasWalk,
       ...lukasMotion,
     } satisfies DrawCharOpts,
-    "101"
+    camPose.pos,
+    lukasWorldPos,
+    lukasWorldYaw
   );
 
   // === UPDATE ACT 2 KEY CHARACTERS (Fighter #4, Crying Woman #27, Businessman #9) ===
   const fighterPos: [number, number, number] = [1.55, 0, 4.5];
-  const fighterView = autoViewFromCamera(fighterPos, Math.PI, camPose.pos, 1.92);
   const fighterLoom = shot === "s06b_fighter_loom";
-  const fighterStanding = fighterLoom && p > 0.22;
+  const fighterStanding = (fighterLoom && p > 0.22) || shot === "s07_no_flinch";
+  const fighterWorldPos: [number, number, number] = fighterStanding
+    ? [fighterPos[0], 0, fighterPos[2] - 0.35]
+    : fighterPos;
   const fighterMotion = composeCharMotion(
     idlePersonality(t, fighterLoom ? "nervous" : "calm", 4),
     beatLeanIn(t - (S12.s06b_fighter_loom[0] + 0.2), 1.4, 1, 0.85),
     beatHeadShake(t - (S12.s12_no_bite[0] + 0.25), 1, 0.65)
   );
-  updateArenaCharCard(
-    fighterCard,
+  fighterRig.update(
     {
       expr: fighterLoom ? "angry_scowl" : "deadpan",
       armPose: fighterLoom ? "shove_both" : "idle",
       posture: fighterStanding ? "standing" : "seated",
-      view: fighterView.view,
-      facing: fighterView.facing,
-      cameraPitch: fighterView.cameraPitch,
       walkPhase: 0,
       ...fighterMotion,
     } satisfies DrawCharOpts,
-    "4"
+    camPose.pos,
+    fighterWorldPos,
+    Math.PI
   );
 
   const womanPos: [number, number, number] = [-1.55, 0, 4.5];
-  const womanView = autoViewFromCamera(womanPos, Math.PI, camPose.pos, 1.72);
   const isCrying = shot === "s08_crying_woman" || shot === "s09_turn_away";
-  updateArenaCharCard(
-    womanCard,
+  womanRig.update(
     {
       expr: isCrying ? "sad_plead" : "nervous",
       armPose: isCrying ? "plead" : "idle",
       posture: "seated",
-      view: womanView.view,
-      facing: womanView.facing,
-      cameraPitch: womanView.cameraPitch,
+      tears: shot === "s08_crying_woman",
       walkPhase: 0,
       ...idlePersonality(t, isCrying ? "nervous" : "calm", 27),
       headTilt: isCrying ? Math.sin(t * 12) * 0.055 : 0,
     } satisfies DrawCharOpts,
-    "27"
+    camPose.pos,
+    womanPos,
+    Math.PI
   );
-  if (shot === "s08_crying_woman") {
-    drawCryingTears(womanCard, t);
-  }
 
   const bizPos: [number, number, number] = [0.22, 0, 4.5];
-  const bizView = autoViewFromCamera(bizPos, Math.PI, camPose.pos, 1.80);
   const bizShouting =
     (shot === "s33_12_shout" && p > 0.42) || shot === "s34_crimson_shock";
   const bizFrozen = shot === "s32_hall_freeze";
-  updateArenaCharCard(
-    bizCard,
+  bizRig.update(
     {
       expr: bizShouting
         ? "furious_shout"
         : bizFrozen
-        ? "shock"
+        ? "nervous"
         : shot === "s10_businessman_phone" || shot === "s11_phone_bribe"
         ? "warm_smirk"
         : "deadpan",
       armPose: shot === "s10_businessman_phone" || shot === "s11_phone_bribe" ? "hold_phone" : "idle",
       posture: "seated",
-      view: bizView.view,
-      facing: bizView.facing,
-      cameraPitch: bizView.cameraPitch,
       walkPhase: 0,
       ...(bizFrozen ? idlePersonality(t, "frozen", 9) : idlePersonality(t, "calm", 9)),
     } satisfies DrawCharOpts,
-    "9"
+    camPose.pos,
+    bizPos,
+    Math.PI
   );
 
-  // Exhausted #78 (Act 3 Shot #15)
-  const exPos: [number, number, number] = [-2.1, 0, 4.5];
-  const exView = autoViewFromCamera(exPos, Math.PI, camPose.pos, 1.76);
+  // Exhausted #78 (Act 3 Shot #15 — sits in vacated #27 seat x = -1.62 with zero crowd overlap!)
+  const exPos: [number, number, number] = [-1.62, 0, 4.5];
   const exMotion = composeCharMotion(
     idlePersonality(t, "nervous", 78),
     beatSigh(t - (S12.s15_exhausted_wait[0] + 0.5), 1.0),
@@ -930,123 +1069,149 @@ const Ep12Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
       { t: S12.s15_exhausted_wait[0] + 1.1, x: 0.7, y: 0.0 },
     ])
   );
-  updateArenaCharCard(
-    exhaustedCard,
+  exhaustedRig.update(
     {
       expr: "nervous",
       armPose: "idle",
       posture: "seated",
-      view: exView.view,
-      facing: exView.facing,
-      cameraPitch: exView.cameraPitch,
       walkPhase: 0,
       ...exMotion,
     } satisfies DrawCharOpts,
-    "78"
+    camPose.pos,
+    exPos,
+    Math.PI
   );
 
   // Aisle Watcher #31 (Act 4 Shot #26)
-  const watchPos: [number, number, number] = [-3.9, 0, 2.55];
-  const watchView = autoViewFromCamera(watchPos, Math.PI * 0.4, camPose.pos, 1.78);
-  updateArenaCharCard(
-    watcherCard,
+  const watchPos: [number, number, number] = [-4.25, 0, 2.75];
+  watcherRig.update(
     {
       expr: "suspicious",
       armPose: "idle",
       posture: "seated",
-      view: watchView.view,
-      facing: watchView.facing,
-      cameraPitch: watchView.cameraPitch,
       walkPhase: 0,
       ...idlePersonality(t, "calm", 31),
       lookX: shot === "s26_walk_aisle" ? lerp(-0.5, 0.7, p) : 0,
     } satisfies DrawCharOpts,
-    "31"
+    camPose.pos,
+    watchPos,
+    Math.PI * 0.52
   );
 
   // Spotlight Lone #74 (in sculpted 3D spotlight-white theater chair!) & Shadow #67 (Act 1 Shot #04c)
   if (isSpotlightShot) {
-    updateArenaCharCard(
-      lone74Card,
+    lone74Rig.update(
       {
         expr: "nervous",
         armPose: "idle",
         posture: "seated",
-        view: "front",
-        facing: 1,
         walkPhase: 0,
         ...idlePersonality(t, "nervous", 74),
       } satisfies DrawCharOpts,
-      "74"
+      camPose.pos,
+      [0, 0, -2.1],
+      0
     );
-    updateArenaCharCard(
-      shadow67Card,
+    shadow67Rig.update(
       {
         expr: "deadpan",
         armPose: "idle",
         posture: "seated",
-        view: "front",
-        facing: 1,
         walkPhase: 0,
         ...idlePersonality(t, "calm", 67),
       } satisfies DrawCharOpts,
-      "67"
+      camPose.pos,
+      [-0.58, 0, 0.85],
+      0
     );
   }
 
-  // Update Foreground & Side Crowd Slots (seated in real sculpted 3D ArenaChair3D meshes!)
-  HERO_CROWD_SLOTS.forEach((slot, i) => {
-    const visible = !isAfter18h || slot.survives18h;
-    if (!visible) return;
-    const isFrozen = shot === "s32_hall_freeze";
-    const isShouting =
-      ((shot === "s33_12_shout" && p > 0.42) || shot === "s34_crimson_shock") && slot.in12Trap;
-    const isTurningAway = shot === "s09_turn_away";
-    const slotView = autoViewFromCamera([slot.x, slot.y, slot.z], slot.yaw, camPose.pos, 1.76);
-    updateArenaCharCard(
-      crowdCards[i],
-      {
-        expr: isShouting
-          ? i % 2 === 0
-            ? "furious_shout"
-            : "awe_gasp"
-          : isFrozen
-          ? "shock"
-          : shot === "s31_12_read"
-          ? "suspicious"
-          : "deadpan",
-        armPose: "idle",
-        posture: "seated",
-        view: isTurningAway ? "profile" : slotView.view,
-        facing: isTurningAway ? (i % 2 === 0 ? 1 : -1) : slotView.facing,
-        cameraPitch: slotView.cameraPitch,
-        walkPhase: 0,
-        ...(isFrozen ? idlePersonality(t, "frozen", slot.seed) : idlePersonality(t, "calm", slot.seed)),
-      } satisfies DrawCharOpts,
-      slot.num
-    );
-  });
-
-  // Update Far-Side Crowd Slots (visible in wide crane/overhead arena shots!)
-  const showFarCrowd =
-    shot === "s01b_arena_crane" || shot === "s13_18h_timelapse" || shot === "s27_top_circle_3m";
-  if (showFarCrowd) {
-    FAR_CROWD_SLOTS.forEach((slot, i) => {
+  // Update Packed 52-Seat 3-Tier Amphitheater Crowd (ONLY during wide crane/overhead shots!)
+  if (isAmphitheaterShot) {
+    AMPHITHEATER_SLOTS.forEach((slot, i) => {
       if (isAfter18h && !slot.survives18h) return;
-      const sv = autoViewFromCamera([slot.x, slot.y, slot.z], slot.yaw, camPose.pos, 1.76);
-      updateArenaCharCard(
-        farCrowdCards[i],
+      amphitheaterRigs[i].update(
         {
           expr: "deadpan",
           armPose: "idle",
           posture: "seated",
-          view: sv.view,
-          facing: sv.facing,
-          cameraPitch: sv.cameraPitch,
           walkPhase: 0,
           ...idlePersonality(t, "calm", slot.seed),
         } satisfies DrawCharOpts,
-        slot.num
+        camPose.pos,
+        [slot.x, slot.y, slot.z],
+        slot.yaw
+      );
+    });
+  }
+
+  // Update Foreground & Side Crowd Slots (seated in real sculpted 3D ArenaChair3D meshes!)
+  if (!isAmphitheaterShot) {
+    HERO_CROWD_SLOTS.forEach((slot, i) => {
+      const visible = !isAfter18h || slot.survives18h;
+      if (!visible) return;
+      const isFrozen = shot === "s32_hall_freeze";
+      const isShouting =
+        ((shot === "s33_12_shout" && p > 0.42) || shot === "s34_crimson_shock") && slot.in12Trap;
+      const isTurningAway = shot === "s09_turn_away";
+      crowdRigs[i].update(
+        {
+          expr: isShouting
+            ? "furious_shout"
+            : isFrozen
+            ? "nervous"
+            : shot === "s31_12_read"
+            ? "suspicious"
+            : "deadpan",
+          armPose: "idle",
+          posture: "seated",
+          ...(isTurningAway ? { view: "profile" as const, facing: i % 2 === 0 ? 1 : -1 } : {}),
+          walkPhase: 0,
+          ...(isFrozen ? idlePersonality(t, "frozen", slot.seed) : idlePersonality(t, "calm", slot.seed)),
+        } satisfies DrawCharOpts,
+        camPose.pos,
+        [slot.x, slot.y, slot.z],
+        slot.yaw
+      );
+    });
+  }
+
+  // Update Far-Side Crowd Slots (visible in Act 2 reverse-OTS reaction shots & Act 5 #36!)
+  const showFarCrowd =
+    !isAmphitheaterShot &&
+    (shot === "s07_no_flinch" ||
+      shot === "s09_turn_away" ||
+      shot === "s12_no_bite" ||
+      shot === "s36_lukas_silent_smile");
+  if (showFarCrowd) {
+    const farTurningAway = shot === "s09_turn_away";
+    const farNoBite = shot === "s12_no_bite";
+    FAR_CROWD_SLOTS.forEach((slot, i) => {
+      if (isAfter18h && !slot.survives18h) return;
+      const farMotion = farNoBite
+        ? composeCharMotion(
+            idlePersonality(t, "calm", slot.seed),
+            beatHeadShake(t - (S12.s12_no_bite[0] + 0.25 + (i % 3) * 0.12), 1, 0.55)
+          )
+        : idlePersonality(t, "calm", slot.seed);
+      farCrowdRigs[i].update(
+        {
+          expr: farNoBite ? "suspicious" : "deadpan",
+          armPose: "idle",
+          posture: "seated",
+          ...(farTurningAway
+            ? {
+                view: "profile" as const,
+                facing: 1 as const,
+                cameraYaw: Math.PI * 0.5,
+              }
+            : {}),
+          walkPhase: 0,
+          ...farMotion,
+        } satisfies DrawCharOpts,
+        camPose.pos,
+        [slot.x, slot.y, slot.z],
+        slot.yaw
       );
     });
   }
@@ -1055,7 +1220,7 @@ const Ep12Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
   const doorOpen = shot === "s01a_doors_slam" ? Math.max(0, 1 - smoothstep(p / 0.72)) * 0.52 : 0;
 
   // Held Paper height in Shot #30 & #31
-  const paperLiftY = shot === "s30_raise_sheet" ? lerp(1.15, 2.08, smoothstep(p)) : 2.08;
+  const paperLiftY = shot === "s30_raise_sheet" ? lerp(1.42, 1.92, smoothstep(p)) : 1.92;
 
   return (
     <>
@@ -1089,10 +1254,10 @@ const Ep12Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
       />
       <pointLight
         position={[0, 4.8, 4.5]}
-        intensity={isSpotlightShot ? 0.25 : isCrimson ? 1.8 : 2.2}
+        intensity={isSpotlightShot ? 0.25 : shot === "s34_crimson_shock" ? 5.2 : isCrimson ? 2.4 : 2.2}
         distance={16}
         decay={2}
-        color={isCrimson ? "#ff3838" : "#5ca2ff"}
+        color={isCrimson ? "#ff2424" : "#5ca2ff"}
       />
       <pointLight
         position={[-6.8, 2.8, 1.8]}
@@ -1123,21 +1288,20 @@ const Ep12Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
         isCrimson={isCrimson}
         showMacroMic={shot === "s04b_mic_macro" || shot === "s35a_mic_red_flash"}
         showCrowdMic={shot === "s04a_crowd_mics"}
-        showEmptyBgChairs={isAfter18h}
+        showEmptyBgChairs={false}
+        packedAmphitheater={isAmphitheaterShot}
       />
 
-      {/* === HERO LUKAS (#101) — Seated in 3-Plane Folded 3D Chair OR Standing/Walking === */}
+      {/* === HERO LUKAS (#101) — 3D Body/Arms + 2D Head/Legs Seated in 3D Chair OR Standing/Walking === */}
       {!hideArenaChars && (
         lukasPosture === "seated" ? (
           <SeatedArenaChar
             position={lukasPos}
             yaw={lukasYaw}
-            cardMat={lukasCard.mat}
-            lapMat={lapMats.lukas.mat}
-            geos={foldedGeos}
+            chairYaw={Math.PI * 0.5}
+            rig={lukasRig}
             chairMats={chairMats}
             shadowTex={shadowTex}
-            camPos={camPose.pos}
             micsRed={micsRed}
           />
         ) : (
@@ -1149,62 +1313,60 @@ const Ep12Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
                 <planeGeometry args={[1.15, 0.72]} />
                 <meshBasicMaterial map={shadowTex} transparent opacity={0.78} depthWrite={false} />
               </mesh>
-              <mesh
-                position={[0, 0.95, 0]}
-                rotation={[lukasView.cardPitchX, lukasView.cardYawY, 0]}
-                material={lukasCard.mat}
-                layers={NOINK}
-              >
-                <planeGeometry args={[1.22, 2.02]} />
-              </mesh>
-              {/* Held white sheet of paper in Shots #28, #30, #31 */}
+              <group rotation={[0, lukasYaw, 0]} scale={[1.05, 1.05, 1.05]}>
+                <primitive object={lukasRig.root} />
+              </group>
+              {/* Held white sheet of paper in Shots #28, #30, #31 (bright crisp paper-white!) */}
               {(shot === "s28_pull_paper" || shot === "s30_raise_sheet" || shot === "s31_12_read") && (
-                <mesh
+                <group
                   position={[
                     0,
-                    shot === "s28_pull_paper" ? 1.12 : paperLiftY,
-                    shot === "s28_pull_paper" ? -0.32 : 0.22,
+                    shot === "s28_pull_paper" ? 0.96 : paperLiftY,
+                    shot === "s28_pull_paper" ? -0.24 : 0.22,
                   ]}
-                  layers={NOINK}
                 >
-                  <planeGeometry args={[0.72, 0.56]} />
-                  <meshStandardMaterial color="#f5f6fa" roughness={0.85} side={THREE.DoubleSide} />
-                </mesh>
+                  {/* Crisp dark ink outline backing (always behind white sheet relative to -Z camera!) */}
+                  <mesh position={[0, 0, 0.004]} layers={NOINK}>
+                    <planeGeometry args={shot === "s28_pull_paper" ? [0.29, 0.41] : [0.69, 0.49]} />
+                    <meshBasicMaterial color="#181224" side={THREE.DoubleSide} />
+                  </mesh>
+                  {/* Luminous crisp white sheet */}
+                  <mesh position={[0, 0, 0]} layers={NOINK}>
+                    <planeGeometry args={shot === "s28_pull_paper" ? [0.26, 0.38] : [0.66, 0.46]} />
+                    <meshStandardMaterial
+                      color="#ffffff"
+                      emissive="#dde5f5"
+                      emissiveIntensity={0.68}
+                      roughness={0.85}
+                      side={THREE.DoubleSide}
+                    />
+                  </mesh>
+                </group>
               )}
             </group>
           </>
         )
       )}
 
-      {/* === KEY ACT 2 & ACT 3/4 CHARACTERS (3-Plane Folded 3D Seated Rig!) === */}
-      {!hideArenaChars && (
+      {/* === KEY ACT 2 & ACT 3/4 CHARACTERS (3D Body/Arms + 2D Head/Legs!) === */}
+      {!hideArenaChars && !isAmphitheaterShot && (
         <>
           {/* Fighter #4 */}
           {!isAfter18h && (
             fighterStanding ? (
               <>
                 <ArenaChair3D position={fighterPos} rotationY={Math.PI} mats={chairMats} micsRed={micsRed} />
-                <group position={[fighterPos[0], 0, fighterPos[2] - 0.35]}>
-                  <mesh
-                    position={[0, 1.02, 0]}
-                    rotation={[fighterView.cardPitchX, fighterView.cardYawY, 0]}
-                    material={fighterCard.mat}
-                    layers={NOINK}
-                  >
-                    <planeGeometry args={[1.38, 2.12]} />
-                  </mesh>
+                <group position={fighterWorldPos} rotation={[0, Math.PI, 0]} scale={[1.16, 1.12, 1.12]}>
+                  <primitive object={fighterRig.root} />
                 </group>
               </>
             ) : (
               <SeatedArenaChar
                 position={fighterPos}
                 yaw={Math.PI}
-                cardMat={fighterCard.mat}
-                lapMat={lapMats.fighter.mat}
-                geos={foldedGeos}
+                rig={fighterRig}
                 chairMats={chairMats}
                 shadowTex={shadowTex}
-                camPos={camPose.pos}
                 micsRed={micsRed}
                 scaleX={1.12}
               />
@@ -1216,37 +1378,42 @@ const Ep12Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
             <SeatedArenaChar
               position={womanPos}
               yaw={Math.PI}
-              cardMat={womanCard.mat}
-              lapMat={lapMats.woman.mat}
-              geos={foldedGeos}
+              rig={womanRig}
               chairMats={chairMats}
               shadowTex={shadowTex}
-              camPos={camPose.pos}
               micsRed={micsRed}
             />
           )}
 
-          {/* Businessman #9 + Glowing Smartphone in Shot #11 */}
+          {/* Businessman #9 + Glowing Smartphone in Shots #10 & #11 */}
           <SeatedArenaChar
             position={bizPos}
             yaw={Math.PI}
-            cardMat={bizCard.mat}
-            lapMat={lapMats.biz.mat}
-            geos={foldedGeos}
+            rig={bizRig}
             chairMats={chairMats}
             shadowTex={shadowTex}
-            camPos={camPose.pos}
             micsRed={micsRed}
           >
-            {shot === "s11_phone_bribe" && (
-              <group position={[0, 1.46 + Math.sin(t * 4) * 0.015, 0.38]}>
-                <mesh position={[0, 0, 0.02]}>
-                  <boxGeometry args={[0.42, 0.72, 0.035]} />
-                  <meshStandardMaterial color="#121828" roughness={0.35} metalness={0.6} />
+            {(shot === "s10_businessman_phone" || shot === "s11_phone_bribe") && (
+              <group
+                position={[
+                  shot === "s11_phone_bribe" ? 0.0 : lerp(0.18, 0.06, smoothstep(p)),
+                  shot === "s11_phone_bribe"
+                    ? 1.22 + Math.sin(t * 4.5) * 0.012
+                    : lerp(0.76, 1.18, smoothstep(Math.max(0, (p - 0.18) / 0.65))),
+                  shot === "s11_phone_bribe" ? 0.42 : 0.34,
+                ]}
+                scale={shot === "s11_phone_bribe" ? [0.94, 0.94, 0.94] : [0.58, 0.58, 0.58]}
+              >
+                {/* Sleek dark obsidian smartphone chassis */}
+                <mesh position={[0, 0, 0]}>
+                  <boxGeometry args={[0.38, 0.65, 0.028]} />
+                  <meshStandardMaterial color="#121a30" roughness={0.32} metalness={0.55} />
                 </mesh>
-                <mesh position={[0, 0, 0.04]} layers={NOINK}>
-                  <planeGeometry args={[0.37, 0.65]} />
-                  <meshBasicMaterial map={phoneBundle.tex} toneMapped={false} />
+                {/* Bright crisp white NOTIZEN screen facing camera (+Z in local yaw=PI -> world -Z!) */}
+                <mesh position={[0, 0, 0.016]} layers={NOINK}>
+                  <planeGeometry args={[0.345, 0.605]} />
+                  <meshBasicMaterial map={phoneBundle.tex} toneMapped={false} side={THREE.DoubleSide} />
                 </mesh>
               </group>
             )}
@@ -1257,12 +1424,9 @@ const Ep12Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
             <SeatedArenaChar
               position={exPos}
               yaw={Math.PI}
-              cardMat={exhaustedCard.mat}
-              lapMat={lapMats.exhausted.mat}
-              geos={foldedGeos}
+              rig={exhaustedRig}
               chairMats={chairMats}
               shadowTex={shadowTex}
-              camPos={camPose.pos}
               micsRed={micsRed}
             />
           )}
@@ -1271,18 +1435,15 @@ const Ep12Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
           {isAfter18h && (
             <SeatedArenaChar
               position={watchPos}
-              yaw={Math.PI * 0.4}
-              cardMat={watcherCard.mat}
-              lapMat={lapMats.watcher.mat}
-              geos={foldedGeos}
+              yaw={Math.PI * 0.52}
+              rig={watcherRig}
               chairMats={chairMats}
               shadowTex={shadowTex}
-              camPos={camPose.pos}
               micsRed={micsRed}
             />
           )}
 
-          {/* Curved Tier Crowd Contestants (every occupied seat uses the 3-Plane Folded 3D Seated Rig!) */}
+          {/* Curved Tier Crowd Contestants */}
           {HERO_CROWD_SLOTS.map((slot, i) => {
             if (isAfter18h && !slot.survives18h) {
               return (
@@ -1300,12 +1461,9 @@ const Ep12Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
                 key={slot.num}
                 position={[slot.x, slot.y, slot.z]}
                 yaw={slot.yaw}
-                cardMat={crowdCards[i].mat}
-                lapMat={lapMats.crowd[i].mat}
-                geos={foldedGeos}
+                rig={crowdRigs[i]}
                 chairMats={chairMats}
                 shadowTex={shadowTex}
-                camPos={camPose.pos}
                 micsRed={micsRed}
               />
             );
@@ -1330,12 +1488,9 @@ const Ep12Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
                   key={slot.num}
                   position={[slot.x, slot.y, slot.z]}
                   yaw={slot.yaw}
-                  cardMat={farCrowdCards[i].mat}
-                  lapMat={lapMats.farCrowd[i].mat}
-                  geos={foldedGeos}
+                  rig={farCrowdRigs[i]}
                   chairMats={chairMats}
                   shadowTex={shadowTex}
-                  camPos={camPose.pos}
                   micsRed={micsRed}
                 />
               );
@@ -1343,18 +1498,47 @@ const Ep12Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
         </>
       )}
 
-      {/* === ACT 1 SHOT #04c SPOTLIGHT LONE #74 (3-Plane Folded White 3D Chair!) & SHADOW #67 === */}
+      {/* === PACKED 63-SEAT 3-TIER AMPHITHEATER CROWD (Wide Crane #01b, Timelapse #13, Circle #27) === */}
+      {!hideArenaChars && isAmphitheaterShot && (
+        <>
+          {AMPHITHEATER_SLOTS.map((slot, i) => {
+            if (isAfter18h && !slot.survives18h) {
+              return (
+                <group key={`amp_${slot.num}`} position={[slot.x, slot.y, slot.z]} scale={[0.84, 0.88, 0.84]}>
+                  <ArenaChair3D
+                    position={[0, 0, 0]}
+                    rotationY={slot.yaw}
+                    mats={chairMats}
+                    micsRed={micsRed}
+                  />
+                </group>
+              );
+            }
+            return (
+              <group key={`amp_${slot.num}`} position={[slot.x, slot.y, slot.z]} scale={[0.84, 0.88, 0.84]}>
+                <SeatedArenaChar
+                  position={[0, 0, 0]}
+                  yaw={slot.yaw}
+                  rig={amphitheaterRigs[i]}
+                  chairMats={chairMats}
+                  shadowTex={shadowTex}
+                  micsRed={micsRed}
+                />
+              </group>
+            );
+          })}
+        </>
+      )}
+
+      {/* === ACT 1 SHOT #04c SPOTLIGHT LONE #74 (White 3D Chair!) & SHADOW #67 === */}
       {isSpotlightShot && (
         <>
           <SeatedArenaChar
             position={[0, 0, -2.1]}
             yaw={0}
-            cardMat={lone74Card.mat}
-            lapMat={lapMats.lone74.mat}
-            geos={foldedGeos}
+            rig={lone74Rig}
             chairMats={chairMats}
             shadowTex={shadowTex}
-            camPos={camPose.pos}
             theme="spotlight_white"
             micsRed={false}
           />
@@ -1362,12 +1546,9 @@ const Ep12Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
           <SeatedArenaChar
             position={[-0.58, 0, 0.85]}
             yaw={0}
-            cardMat={shadow67Card.mat}
-            lapMat={lapMats.shadow67.mat}
-            geos={foldedGeos}
+            rig={shadow67Rig}
             chairMats={chairMats}
             shadowTex={shadowTex}
-            camPos={camPose.pos}
             theme="arena_blue"
             micsRed={false}
           />
@@ -1377,14 +1558,26 @@ const Ep12Scene: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
       {/* === MACRO PAPER STAGE FOR SHOT #29 (WRITING LINE) & SHOT #37 (ICONIC RED "?") === */}
       {isMacroPaperShot && (
         <group position={[0, 2.25, -5.8]}>
-          {/* In Shot #37, Lukas peeks cleanly above & below the held white sheet! */}
+          {/* Dark dramatic cobalt vignette backdrop behind Shot #37 so top subtitle & red "?" pop! */}
           {shot === "s37_riddle_question" && (
-            <mesh position={[0, -0.08, -0.18]} material={lukasCard.mat} layers={NOINK}>
-              <planeGeometry args={[1.45, 2.4]} />
-            </mesh>
+            <>
+              <mesh position={[0, 0, -0.55]} layers={NOINK}>
+                <planeGeometry args={[4.2, 4.2]} />
+                <meshBasicMaterial color="#0b1536" />
+              </mesh>
+              {/* Lukas peeks cleanly behind top & bottom (yellow hoodie!) of the held white riddle sheet! */}
+              <group position={[0, -1.26, -0.44]} scale={[1.32, 1.32, 1.32]}>
+                <primitive object={lukasRig.root} />
+              </group>
+              {/* Crisp dark ink outline backing behind the held riddle sheet */}
+              <mesh position={[0, -0.02, -0.008]} layers={NOINK}>
+                <planeGeometry args={[0.92, 0.84]} />
+                <meshBasicMaterial color="#181122" />
+              </mesh>
+            </>
           )}
-          <mesh position={[0, 0, 0]} layers={NOINK}>
-            <planeGeometry args={[shot === "s29_macro_write" ? 1.15 : 0.92, shot === "s29_macro_write" ? 1.75 : 0.96]} />
+          <mesh position={[0, shot === "s37_riddle_question" ? -0.02 : 0, 0]} layers={NOINK}>
+            <planeGeometry args={[shot === "s29_macro_write" ? 1.15 : 0.88, shot === "s29_macro_write" ? 1.75 : 0.80]} />
             <meshBasicMaterial map={macroPaperBundle.tex} toneMapped={false} />
           </mesh>
         </group>
@@ -1412,9 +1605,10 @@ export const Ep12ExperimentStille: React.FC<EpisodeRenderProps> = ({
   const t = frame / fps;
   const shot = activeShot12(t);
 
-  // Move subtitles cleanly to top safe zone during Rule Board highlights, Phone Bribe, Macro Writing & Riddle "?"!
+  // Move subtitles cleanly to top safe zone during Rule Board shots, Phone Bribe, Macro Writing & Riddle "?"!
   const subTop =
     shot === "s11_phone_bribe" ||
+    shot === "s19_rule_whip" ||
     shot === "s20_rule_yellow" ||
     shot === "s21_rule_red" ||
     shot === "s29_macro_write" ||

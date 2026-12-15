@@ -29,7 +29,7 @@
 
 [tense] Die Mikrofone hören alles — selbst das leiseste Flüstern. Das Geld kriegt nur einer. Und wenn nach vierundzwanzig Stunden noch mindestens zwei schweigen, verbrennt die halbe Million einfach.
 
-[intense] Ein echter Psychokrieg beginnt. In der ersten Stunde will ein riesiger Kämpfer die anderen einschüchtern. [flatly] Niemand zuckt auch nur zusammen.
+[intense] Ein echter Psychokrieg beginnt. In der ersten Stunde will ein riesiger Kämpfer alle einschüchtern. [flatly] Niemand zuckt auch nur zusammen.
 
 [uneasy] Eine Frau fängt an zu weinen, um Mitleid zu wecken. Alle drehen sich einfach weg. Ein Geschäftsmann holt sein Handy raus und zeigt eine Nachricht: Sag nur ein Wort — ich geb dir eine Million! Doch niemand fällt drauf rein.
 
@@ -57,7 +57,7 @@ Du wirst in einer riesigen Halle eingesperrt – mit 100 Fremden. Der Preis: 500
 
 Die Mikrofone hören alles – selbst das leiseste Flüstern. Das Geld kriegt nur EINER. Und wenn nach 24 Stunden noch mindestens zwei schweigen, verbrennt die halbe Million einfach.
 
-Ein echter Psychokrieg beginnt. In der ersten Stunde will ein riesiger Kämpfer die anderen einschüchtern. Niemand zuckt auch nur zusammen.
+Ein echter Psychokrieg beginnt. In der ersten Stunde will ein riesiger Kämpfer alle einschüchtern. Niemand zuckt auch nur zusammen.
 
 Eine Frau fängt an zu weinen, um Mitleid zu wecken. Alle drehen sich einfach weg. Ein Geschäftsmann holt sein Handy raus und zeigt eine Nachricht: „Sag nur ein Wort – ich geb dir eine Million!“ Doch niemand fällt drauf rein.
 

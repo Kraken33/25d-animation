@@ -16,11 +16,23 @@ export const Ep12HudOverlays: React.FC<Ep12HudProps> = ({ t, isCrimson }) => {
       ? Math.min(1, (lukasP - 0.24) / 0.10, (0.86 - lukasP) / 0.10)
       : 0;
 
-  // Crimson alarm vignette pulse in Act 5
+  // Crimson alarm vignette pulse in Act 5 (extra punchy flood on Shot #34!)
+  const isCrimsonShock = inRange(t, S12.s34_crimson_shock);
   const alarmPulse = isCrimson ? 0.55 + 0.45 * Math.sin(t * 11.5) : 0;
 
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
+      {/* Crimson alarm flood wash during Shot #34 shock moment */}
+      {isCrimsonShock && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `rgba(215, 16, 22, ${0.22 + alarmPulse * 0.12})`,
+            mixBlendMode: "multiply",
+          }}
+        />
+      )}
       {/* Subtle crimson alarm vignette border during Act 5 */}
       {isCrimson && (
         <div
@@ -33,13 +45,13 @@ export const Ep12HudOverlays: React.FC<Ep12HudProps> = ({ t, isCrimson }) => {
         />
       )}
 
-      {/* Shot #16: Iconic Lukas Character Intro Card (matching ref Artyom badge!) */}
+      {/* Shot #16: Iconic Lukas Character Intro Card (matching ref Artyom badge, clear of chin!) */}
       {lukasVis > 0.01 && (
         <div
           style={{
             position: "absolute",
-            left: 88,
-            top: 1120,
+            left: 56,
+            top: 190,
             opacity: lukasVis,
             transform: `translateX(${(1 - lukasVis) * -32}px)`,
             background: "rgba(10, 14, 28, 0.90)",

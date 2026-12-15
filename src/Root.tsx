@@ -17,6 +17,7 @@ import { Ep09BunkerRemake, EP09_FRAMES } from "./episodes/ep09-bunker-remake/Ep0
 import { Ep10TeilenOderStehlen, EP10_FRAMES } from "./episodes/ep10-teilen-oder-stehlen/Ep10TeilenOderStehlen";
 import { Ep11ToedlicheAuktion, EP11_FRAMES } from "./episodes/ep11-toedliche-auktion/Ep11ToedlicheAuktion";
 import { Ep12ExperimentStille, EP12_FRAMES } from "./episodes/ep12-experiment-stille/Ep12ExperimentStille";
+import { Ep13HackerGeist, EP13_FRAMES } from "./episodes/ep13-hacker-geist/Ep13HackerGeist";
 import { UpgradeTest, UPGRADE_TEST_FRAMES } from "./episodes/upgrade-test/UpgradeTest";
 import { Char3DTest, CHAR3D_TEST_FRAMES } from "./episodes/char3d-test/Char3DTest";
 import { PrinciplesDemo, PRINCIPLES_DEMO_FRAMES } from "./episodes/principles-demo/PrinciplesDemo";
@@ -277,6 +278,20 @@ export const RemotionRoot: React.FC = () => {
         id="Ep12ExperimentStille"
         component={Ep12ExperimentStille}
         durationInFrames={EP12_FRAMES}
+        fps={VIDEO_SPEC.fps}
+        width={VIDEO_SPEC.width}
+        height={VIDEO_SPEC.height}
+        defaultProps={
+          {
+            safeZone: "off",
+            subtitles: true,
+          } satisfies EpisodeRenderProps
+        }
+      />
+      <Composition
+        id="Ep13HackerGeist"
+        component={Ep13HackerGeist}
+        durationInFrames={EP13_FRAMES}
         fps={VIDEO_SPEC.fps}
         width={VIDEO_SPEC.width}
         height={VIDEO_SPEC.height}

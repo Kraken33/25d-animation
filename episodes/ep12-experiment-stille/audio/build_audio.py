@@ -245,8 +245,8 @@ def build_sfx():
         add(sfx, B["s02_prize"] + 0.12 + k * 0.11, plinkfx_sfx("tick", variant=k % 4, pitch=k * 0.8), gain_db=-9.5)
     add(sfx, B["s02_rule"] + 0.05, plinkfx_sfx("hit-heavy", variant=0, pitch=-1.0), gain_db=-3.5)
     # Red X RAUS slam
-    add(sfx, B["s03_out"] + 0.15, plinkfx_sfx("buzzer-wrong", variant=0, pitch=-1.0), gain_db=-2.0)
-    add(sfx, B["s03_out"] + 0.18, plinkfx_sfx("thud", variant=0, pitch=-2.0), gain_db=-2.5)
+    add(sfx, B["s03_out"] + 0.95, plinkfx_sfx("buzzer-wrong", variant=0, pitch=-1.0), gain_db=-2.0)
+    add(sfx, B["s03_out"] + 0.98, plinkfx_sfx("thud", variant=0, pitch=-2.0), gain_db=-2.5)
     # Mic macro ping + spotlight switch
     add(sfx, B["s04_mics"] + 0.90, plinkfx_sfx("radar-ping", variant=0, pitch=+2.0), gain_db=-6.5)
     add(sfx, B["s04_one_winner"] + 0.05, plinkfx_sfx("click-hard", variant=1, pitch=-2.0), gain_db=-4.5)
@@ -274,8 +274,8 @@ def build_sfx():
     add(sfx, B["s18_detail"] + 0.20, plinkfx_sfx("radar-ping", variant=1, pitch=+4.0), gain_db=-4.0)
     add(sfx, B["s19_written"] - 0.03, plinkfx_sfx("hit-heavy", variant=2, pitch=-1.0), gain_db=-2.0)
     add(sfx, B["s20_rule_quote"] + 0.20, plinkfx_sfx("whoosh", variant=1, pitch=+3.0), gain_db=-5.5)
-    add(sfx, B["s21_distinction"] + 1.45, plinkfx_sfx("hit-heavy", variant=3, pitch=-1.5), gain_db=-2.0)
-    add(sfx, B["s21_distinction"] + 1.48, sfx_sub_drop(0.70, 105.0, 32.0), gain_db=-3.5)
+    add(sfx, B["s21_distinction"] + 3.18, plinkfx_sfx("hit-heavy", variant=3, pitch=-1.5), gain_db=-2.0)
+    add(sfx, B["s21_distinction"] + 3.21, sfx_sub_drop(0.70, 105.0, 32.0), gain_db=-3.5)
 
     # === ACT 4: Realization, 10 min red clock, Footsteps to center, Paper & Marker ===
     add(sfx, B["s22_realize_head"] + 0.05, plinkfx_sfx("whoosh", variant=2, pitch=-2.0), gain_db=-5.5)
@@ -294,8 +294,8 @@ def build_sfx():
     # Subtle heartbeat inside the 0.42s pre-shout freeze (keeps bed alive, never -180dB)
     add(sfx, B["tension_drop_start"] + 0.05, plinkfx_sfx("heartbeat", variant=0), gain_db=-7.5)
     # Explosive simultaneous 12-person outburst!
-    add(sfx, B["s33_shout"] + 1.05, sfx_crowd_shout_burst(0.80), gain_db=-1.0)
-    add(sfx, B["s33_shout"] + 1.08, plinkfx_sfx("hit-heavy", variant=2, pitch=-1.0), gain_db=-2.0)
+    add(sfx, B["s33_shout"] + 2.85, sfx_crowd_shout_burst(0.80), gain_db=-1.0)
+    add(sfx, B["s33_shout"] + 2.90, plinkfx_sfx("hit-heavy", variant=2, pitch=-1.0), gain_db=-2.0)
     # Red microphone alarms & rapid 12x elimination buzzers!
     add(sfx, B["s35_mics_red"] - 0.04, plinkfx_sfx("alarm", variant=0, pitch=+1.0), gain_db=-3.5)
     add(sfx, B["s35_mics_red"] + 0.65, plinkfx_sfx("alarm", variant=1, pitch=+1.0), gain_db=-4.5)
