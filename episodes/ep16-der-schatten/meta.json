@@ -1,0 +1,18 @@
+{
+  "id": "ep16-der-schatten",
+  "compositionId": "Ep16DerSchatten",
+  "title": "Der Schatten",
+  "genre": "Deadpan Absurd Dark Comedy",
+  "language": "de-DE",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "theme": "Ein Mann hält nachts seinen eigenen Schatten für eine Mordleiche — Polizei und Notaufnahme nehmen den Fall todernst, bis im OP das Licht angeht.",
+  "characters": [
+    "Dietrich (Ugly Suit Man)",
+    "Kommissar Bernd (Ugly Lead Cop)",
+    "Wachtmeister Uwe (Ugly Partner Cop)",
+    "Dr. Knorr (Ugly Surgeon)",
+    "Pfleger Klaus (Ugly Nurse)"
+  ]
+}

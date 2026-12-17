@@ -2552,7 +2552,9 @@ export function createFullChar3D(
 
     // Head Orientation & Exact 2D Head/Face Draw (or 3D Head Tilt)
     if (use2DHead) {
-      const auto = autoViewFromCamera([cxW, cyW, czW], effWorldYaw, [tmpCam.x, tmpCam.y, tmpCam.z], 1.72);
+      // Natural human head stabilization during walking: head inherits only ~25% of rhythmic torso twist
+      const headWorldYaw = baseYaw + upperPivot.rotation.y * 0.25;
+      const auto = autoViewFromCamera([cxW, cyW, czW], headWorldYaw, [tmpCam.x, tmpCam.y, tmpCam.z], 1.72);
       const localBillboardYaw = Math.atan2(tmpLocalCam.x, tmpLocalCam.z);
       const elev = Math.atan2(tmpLocalCam.y - 1.10, localHoriz);
       const effPitch = opts.cameraPitch !== undefined ? opts.cameraPitch : auto.cameraPitch;
@@ -2573,6 +2575,7 @@ export function createFullChar3D(
         0,
         -headCardYMin * cardSupersample
       );
+      const useAutoSigned = opts.signedCameraYaw === undefined && opts.cameraYaw === undefined && opts.view === undefined;
       // Zero out upper-body motion in 2D draw because `upperPivot` already animates bob/lean/squash/breath in 3D!
       drawModernChar(headCtx, cfg, {
         ...opts,
@@ -2587,6 +2590,7 @@ export function createFullChar3D(
         view: opts.view ?? auto.view,
         facing: opts.facing ?? auto.facing,
         cameraYaw: opts.cameraYaw !== undefined ? opts.cameraYaw : auto.cameraYaw,
+        signedCameraYaw: opts.signedCameraYaw !== undefined ? opts.signedCameraYaw : useAutoSigned ? auto.signedYaw : undefined,
         cameraPitch: effPitch,
         partMask: "head_neck",
         skipPitchLayoutShift: true,

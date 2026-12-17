@@ -1,0 +1,39 @@
+{
+  "slug": "ep17-schlafexperiment",
+  "language": "de-DE",
+  "targetDurationSec": 80,
+  "musicClearedNoContentId": true,
+  "platforms": {
+    "youtubeShorts": {
+      "title": "",
+      "description": "",
+      "tags": [
+        "animation",
+        "kurzgeschichte",
+        "scifi",
+        "plottwist",
+        "shorts"
+      ]
+    },
+    "tiktok": {
+      "caption": "",
+      "hashtags": [
+        "#animation",
+        "#storytime",
+        "#scifi",
+        "#plottwist",
+        "#deutsch"
+      ],
+      "minDurationCheckSec": 61
+    },
+    "instagramReels": {
+      "caption": "",
+      "hashtags": [
+        "#animation",
+        "#kurzgeschichte",
+        "#scifi",
+        "#reelsdeutsch"
+      ]
+    }
+  }
+}

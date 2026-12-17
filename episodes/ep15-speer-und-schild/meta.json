@@ -1,0 +1,17 @@
+{
+  "id": "ep15-speer-und-schild",
+  "composition": "Ep15SpeerUndSchild",
+  "title": "Der Speer und der Schild – Das unbesiegbare Geheimnis des Schmieds",
+  "reference": "https://www.youtube.com/shorts/wBjro0wrHpI",
+  "duration_sec": 91.04,
+  "fps": 30,
+  "frames": 2731,
+  "shots": 47,
+  "acts": [
+    { "act": 1, "name": "Der Handel & 10.000 Soldaten", "shots": "s01-s11", "start_s": 0.0, "end_s": 17.77, "start_f": 0, "end_f": 533 },
+    { "act": 2, "name": "Der plötzliche Stopp & gegenseitiger Zweifel", "shots": "s12-s20", "start_s": 17.77, "end_s": 33.23, "start_f": 533, "end_f": 997 },
+    { "act": 3, "name": "Sieben Tage Stillstand & Aufruhr", "shots": "s21-s27", "start_s": 33.23, "end_s": 46.40, "start_f": 997, "end_f": 1392 },
+    { "act": 4, "name": "Die heimlichen Boten & die Antwort des Schmieds", "shots": "s28-s31", "start_s": 46.40, "end_s": 63.87, "start_f": 1392, "end_f": 1916 },
+    { "act": 5, "name": "Der finale Augenblick & gewöhnliches Eisen", "shots": "s32-s47", "start_s": 63.87, "end_s": 88.63, "start_f": 1916, "end_f": 2659 }
+  ]
+}

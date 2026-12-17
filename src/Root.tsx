@@ -19,6 +19,8 @@ import { Ep11ToedlicheAuktion, EP11_FRAMES } from "./episodes/ep11-toedliche-auk
 import { Ep12ExperimentStille, EP12_FRAMES } from "./episodes/ep12-experiment-stille/Ep12ExperimentStille";
 import { Ep13HackerGeist, EP13_FRAMES } from "./episodes/ep13-hacker-geist/Ep13HackerGeist";
 import { Ep14Bunker69, EP14_FRAMES } from "./episodes/ep14-bunker-69/Ep14Bunker69";
+import { Ep15SpeerUndSchild, EP15_FRAMES } from "./episodes/ep15-speer-und-schild/Ep15SpeerUndSchild";
+import { Ep16DerSchatten, EP16_FRAMES } from "./episodes/ep16-der-schatten/Ep16DerSchatten";
 import { UpgradeTest, UPGRADE_TEST_FRAMES } from "./episodes/upgrade-test/UpgradeTest";
 import { Char3DTest, CHAR3D_TEST_FRAMES } from "./episodes/char3d-test/Char3DTest";
 import { PrinciplesDemo, PRINCIPLES_DEMO_FRAMES } from "./episodes/principles-demo/PrinciplesDemo";
@@ -307,6 +309,34 @@ export const RemotionRoot: React.FC = () => {
         id="Ep14Bunker69"
         component={Ep14Bunker69}
         durationInFrames={EP14_FRAMES}
+        fps={VIDEO_SPEC.fps}
+        width={VIDEO_SPEC.width}
+        height={VIDEO_SPEC.height}
+        defaultProps={
+          {
+            safeZone: "off",
+            subtitles: true,
+          } satisfies EpisodeRenderProps
+        }
+      />
+      <Composition
+        id="Ep15SpeerUndSchild"
+        component={Ep15SpeerUndSchild}
+        durationInFrames={EP15_FRAMES}
+        fps={VIDEO_SPEC.fps}
+        width={VIDEO_SPEC.width}
+        height={VIDEO_SPEC.height}
+        defaultProps={
+          {
+            safeZone: "off",
+            subtitles: true,
+          } satisfies EpisodeRenderProps
+        }
+      />
+      <Composition
+        id="Ep16DerSchatten"
+        component={Ep16DerSchatten}
+        durationInFrames={EP16_FRAMES}
         fps={VIDEO_SPEC.fps}
         width={VIDEO_SPEC.width}
         height={VIDEO_SPEC.height}

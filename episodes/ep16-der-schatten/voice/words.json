@@ -1,0 +1,326 @@
+[
+  {
+    "w": "Dieser",
+    "s": 0.1,
+    "e": 0.485,
+    "accent": false
+  },
+  {
+    "w": "Mann",
+    "s": 0.485,
+    "e": 0.689,
+    "accent": false
+  },
+  {
+    "w": "sah",
+    "s": 0.689,
+    "e": 0.882,
+    "accent": false
+  },
+  {
+    "w": "nach",
+    "s": 0.882,
+    "e": 1.086,
+    "accent": false
+  },
+  {
+    "w": "unten.",
+    "s": 1.086,
+    "e": 1.46,
+    "accent": false
+  },
+  {
+    "w": "Auf",
+    "s": 1.62,
+    "e": 1.804,
+    "accent": false
+  },
+  {
+    "w": "dem",
+    "s": 1.804,
+    "e": 1.987,
+    "accent": false
+  },
+  {
+    "w": "Boden",
+    "s": 1.987,
+    "e": 2.344,
+    "accent": false
+  },
+  {
+    "w": "lag",
+    "s": 2.344,
+    "e": 2.527,
+    "accent": false
+  },
+  {
+    "w": "eine",
+    "s": 2.527,
+    "e": 2.873,
+    "accent": false
+  },
+  {
+    "w": "Leiche.",
+    "s": 2.873,
+    "e": 3.24,
+    "accent": true
+  },
+  {
+    "w": "Das",
+    "s": 3.42,
+    "e": 3.793,
+    "accent": false
+  },
+  {
+    "w": "war",
+    "s": 3.793,
+    "e": 4.166,
+    "accent": false
+  },
+  {
+    "w": "Mord.",
+    "s": 4.166,
+    "e": 4.56,
+    "accent": true
+  },
+  {
+    "w": "Also",
+    "s": 4.82,
+    "e": 5.155,
+    "accent": false
+  },
+  {
+    "w": "rief",
+    "s": 5.155,
+    "e": 5.343,
+    "accent": false
+  },
+  {
+    "w": "er",
+    "s": 5.343,
+    "e": 5.51,
+    "accent": false
+  },
+  {
+    "w": "die",
+    "s": 5.51,
+    "e": 5.688,
+    "accent": false
+  },
+  {
+    "w": "Polizei.",
+    "s": 5.688,
+    "e": 6.2,
+    "accent": true
+  },
+  {
+    "w": "„Sir.",
+    "s": 6.42,
+    "e": 6.94,
+    "accent": false
+  },
+  {
+    "w": "Sie",
+    "s": 7.12,
+    "e": 7.304,
+    "accent": false
+  },
+  {
+    "w": "stehen",
+    "s": 7.304,
+    "e": 7.673,
+    "accent": false
+  },
+  {
+    "w": "auf",
+    "s": 7.673,
+    "e": 7.858,
+    "accent": false
+  },
+  {
+    "w": "dem",
+    "s": 7.858,
+    "e": 8.042,
+    "accent": false
+  },
+  {
+    "w": "Opfer.“",
+    "s": 8.042,
+    "e": 8.4,
+    "accent": true
+  },
+  {
+    "w": "Er",
+    "s": 9.12,
+    "e": 9.264,
+    "accent": false
+  },
+  {
+    "w": "machte",
+    "s": 9.264,
+    "e": 9.57,
+    "accent": false
+  },
+  {
+    "w": "einen",
+    "s": 9.57,
+    "e": 9.866,
+    "accent": false
+  },
+  {
+    "w": "Schritt",
+    "s": 9.866,
+    "e": 10.054,
+    "accent": false
+  },
+  {
+    "w": "zurück.",
+    "s": 10.054,
+    "e": 10.36,
+    "accent": true
+  },
+  {
+    "w": "Die",
+    "s": 10.54,
+    "e": 10.745,
+    "accent": false
+  },
+  {
+    "w": "Leiche",
+    "s": 10.745,
+    "e": 11.154,
+    "accent": false
+  },
+  {
+    "w": "bewegte",
+    "s": 11.154,
+    "e": 11.744,
+    "accent": true
+  },
+  {
+    "w": "sich.",
+    "s": 11.744,
+    "e": 11.96,
+    "accent": false
+  },
+  {
+    "w": "„Heilige",
+    "s": 12.1,
+    "e": 12.806,
+    "accent": false
+  },
+  {
+    "w": "Scheiße,",
+    "s": 12.806,
+    "e": 13.31,
+    "accent": true
+  },
+  {
+    "w": "er",
+    "s": 13.31,
+    "e": 13.541,
+    "accent": false
+  },
+  {
+    "w": "lebt!“",
+    "s": 13.541,
+    "e": 13.8,
+    "accent": true
+  },
+  {
+    "w": "Sie",
+    "s": 13.98,
+    "e": 14.153,
+    "accent": false
+  },
+  {
+    "w": "rasten",
+    "s": 14.153,
+    "e": 14.5,
+    "accent": false
+  },
+  {
+    "w": "mit",
+    "s": 14.5,
+    "e": 14.673,
+    "accent": false
+  },
+  {
+    "w": "ihm",
+    "s": 14.673,
+    "e": 14.847,
+    "accent": false
+  },
+  {
+    "w": "ins",
+    "s": 14.847,
+    "e": 15.02,
+    "accent": false
+  },
+  {
+    "w": "Krankenhaus.",
+    "s": 15.02,
+    "e": 15.56,
+    "accent": true
+  },
+  {
+    "w": "Der",
+    "s": 15.72,
+    "e": 15.905,
+    "accent": false
+  },
+  {
+    "w": "Chirurg",
+    "s": 15.905,
+    "e": 16.287,
+    "accent": false
+  },
+  {
+    "w": "schaltete",
+    "s": 16.287,
+    "e": 16.843,
+    "accent": false
+  },
+  {
+    "w": "das",
+    "s": 16.843,
+    "e": 17.028,
+    "accent": false
+  },
+  {
+    "w": "Licht",
+    "s": 17.028,
+    "e": 17.235,
+    "accent": true
+  },
+  {
+    "w": "ein.",
+    "s": 17.235,
+    "e": 17.42,
+    "accent": false
+  },
+  {
+    "w": "Sie",
+    "s": 17.98,
+    "e": 18.125,
+    "accent": false
+  },
+  {
+    "w": "haben",
+    "s": 18.125,
+    "e": 18.407,
+    "accent": false
+  },
+  {
+    "w": "ihn",
+    "s": 18.407,
+    "e": 18.553,
+    "accent": false
+  },
+  {
+    "w": "verloren.",
+    "s": 18.553,
+    "e": 18.98,
+    "accent": true
+  }
+]

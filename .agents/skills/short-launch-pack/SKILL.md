@@ -2,12 +2,13 @@
 name: short-launch-pack
 description: >-
   Build the complete post-render launch package for a German 2.5D animated Short:
-  (1) theme-driven 9:16 + 3:4 cover posters using ONLY a clean white-background hero
-  render plus auto-detected primary/secondary episode colors and story theme (never
-  reused scoreboard templates or scene crops), (2) multi-section timestamped ElevenLabs
-  Music prompts synced to `timeline.json`, and (3) high-CTR German TikTok descriptions
-  and YouTube Shorts titles. Use whenever generating covers, background music prompts,
-  or publishing copy for an episode.
+  (1) `@Кадры404`-style hyper-expressive 9:16 + 3:4 comic cover posters using a clean
+  white-background hero render, dense 3-layer visual drama, luminous warm/cool rim
+  lighting, yellow comic action dashes, and either a jagged fiery-orange brush-slash
+  German headline or pure visual clash, (2) multi-section timestamped ElevenLabs Music
+  prompts synced to `timeline.json`, and (3) high-CTR German TikTok descriptions and
+  YouTube Shorts titles. Use whenever generating covers, background music prompts, or
+  publishing copy for an episode.
 ---
 
 # Short Launch Pack — Cover, Multi-Section Music & Publishing Copy
@@ -16,13 +17,17 @@ Run this workflow after an episode's script, `timeline.json`, or `final.mp4` is 
 
 ---
 
-## 1. Theme-Driven Cover Posters (`cover.png` `9:16` + `cover_3x4.png` `3:4`)
+## 1. `@Кадры404` Comic-Drama Cover Posters (`cover.png` `9:16` + `cover_3x4.png` `3:4`)
+
+Full visual reference library (61 downloaded channel thumbnails + contact sheets + style breakdown): `references/kadry404-previews/STYLE_RULES.md`.
 
 **Hard Prohibitions:**
-- **NEVER** use `scripts/render_cover.mjs` scoreboard/counter-box layouts as visual references.
-- **NEVER** crop the hero out of a dark or crowded video frame.
+- **NEVER** pass downloaded `@Кадры404` thumbnails (or any external channel thumbnail) as an image reference to `image-generator` — they are a study archive for deriving rules only, never templates to trace or duplicate.
+- **NEVER** use `scripts/render_cover.mjs` scoreboard/counter-box layouts or raw dark cropped video frames.
+- **NEVER** leave sparse empty skies, static full-body poses, neutral smiles, or dark obsidian trapezoid headline ribbons.
+- **NEVER** mix a 2D cartoon hero with a 3D CGI or photorealistic background — every pixel must share thick black comic ink outlines (`#0a0a0f`) and vibrant cel-shaded 2D illustration.
 
-### Step 1A — Render Clean Hero on Pure White Background
+### Step 1A — Render Clean Hero Reference on Pure White Background
 Generate the episode's exact protagonist from `cast.ts` cleanly centered on pure `#ffffff` white:
 ```bash
 node scripts/render_hero_white.mjs \
@@ -32,32 +37,37 @@ node scripts/render_hero_white.mjs \
   --armPose <idle|hips|raise_right> \
   --out out/<Composition>/hero_white_ref.png
 ```
-Inspect `out/<Composition>/hero_white_ref.png` via `read_file` to verify crisp Bézier ink contours, exact outfit colors, and pure white background.
+Inspect `out/<Composition>/hero_white_ref.png` via `read_file` to verify crisp Bézier ink contours, exact outfit colors, hair, and stubble.
 
-### Step 1B — Detect Primary & Secondary Colors + Main Story Theme
+### Step 1B — Detect Episode Palette & Choose Headline Mode
 Extract the episode's real visual palette from the rendered video (or representative act stills):
 ```bash
 python3 scripts/extract_episode_palette.py --video out/<Composition>/final.mp4
 ```
-Record:
-1. **Primary Color** (dominant world/atmosphere hex + name, e.g., `#185858` industrial teal or `#483858` plum-indigo).
-2. **Secondary / Accent Color** (distinct contrasting highlight hex + name, e.g., `#f0b838` acid-gold or `#e04868` neon-rose).
-3. **Main Theme & Central Hook** (distilled from `episodes/<ep>/SCRIPT.md` and `meta.json`: the single visual conflict or ironic twist that makes a viewer stop scrolling).
+Distill from `episodes/<ep>/SCRIPT.md`:
+1. **Core Visual Conflict (Midground Hook):** The single explosive action, dilemma, or standoff that tells the premise in 0.5 seconds.
+2. **Hero Emotion & Tactile Prop (Foreground):** Either **Extreme Panic/Shock** (wide white oval eyes, wide screaming/gasping mouth, 1–3 glossy cyan sweat drops `💧`, chunky 4-finger hands grabbing head or reaching for prop) OR **Sly Mastermind Smirk** (half-lidded side-eye grin, hand on chin, holding signature tool/prop).
+3. **Headline Mode (100% German — pick one):**
+   - **Mode A — Jagged Fiery-Orange Brush-Slash Badge (Default ~75% of episodes):** Best when 2–4 punchy German words multiply curiosity (e.g., `VERRAT FÜR` / `15.000 €?`, `AUSGANG` / `KOSTET 5 €?!`, `WELCHE` / `TÜR?!`).
+   - **Mode B — Pure Visual Clash / Diegetic Sign Only (~25% of episodes):** Best when the visual standoff itself is instantly iconic without floating text (e.g., `ep15` Spear vs. Shield clash) OR when a glowing in-world LED counter/sign (`BUNKER 69`, `100°C`, `101 / 100`) sits natively in the scene.
 
-### Step 1C — Generate Original Bold-Ink 9:16 Poster via `image-generator`
-Pass **ONLY `out/<Composition>/hero_white_ref.png`** as the reference image to `image-generator` with a rich, original story-driven brief:
-- **Exact Character Continuity:** Keep the exact cartoon hero face, hairstyle, thick black ink outline, flat cel-shaded 2D graphic-novel style, and exact outfit from the white-background reference image.
-- **Unified Bold-Ink 2D World:** Hero, midground story props/crowd/threat, and background architecture MUST share thick black comic ink outlines and cel-shaded 2D illustration (zero photorealism, zero 3D CGI background).
-- **Theme-Locked Palette:** Anchor the entire poster in the episode's detected **Primary Color** (world/atmosphere) and **Secondary Color** (rim lighting, glowing story props, headline ribbon accent).
-- **Strict Center-Weighted `3:4` Safe Band (`y: 17%–83%`):**
-  - `0%–17%`: Atmospheric ceiling/sky/architecture ONLY (zero text or vital props).
-  - `18%–34%`: Bold condensed 2-line German uppercase headline (`2–4` words total, `-2°` tilt, `≥ 10%` side margins): Line 1 **Ice-White `#ffffff`** with thick dark ink outline; Line 2 in the bright **Secondary/Accent Color** inside a skewed dark-obsidian ribbon bar (`#0d111a`) with glowing rim border (NO jagged orange starburst!).
-  - `35%–56%`: Iconic midground story hook matching the episode's main theme (e.g., silhouettes, towering bulkhead door, glowing anomaly).
-  - `48%–83%`: Foreground hero matching `hero_white_ref.png` with full head, torso, and expressive pose completely above `y = 83%`.
-  - `83%–100%`: Lower torso/legs/floor continuation ONLY (safe from TikTok `3:4` grid crop & bottom-left view counter).
+### Step 1C — Generate 100% Original `@Кадры404`-Rule `9:16` Poster via `image-generator`
+Pass **ONLY our own character references**: `out/branding/youtube_avatar_1024x1024.png` (canonical recurring channel main character face, messy spiky dark-brown hair, chin stubble dots — ALWAYS keep the exact same main character across every episode cover!) + `out/<Composition>/hero_white_ref.png` (exact episode outfit colors/garment from `cast.ts`). Pass ZERO external thumbnails — invent a fresh, original composition tailored to `SCRIPT.md` enforcing every written `@Кадры404` rule:
+- **Same Recurring Main Character, Every Episode:** Always render the **exact same channel protagonist** (identical round peach face, messy spiky dark-brown hair `#3d2518`, subtle chin stubble dots, bold-ink cartoon identity from `out/branding/youtube_avatar_1024x1024.png`), dressed in the episode's specific outfit from `hero_white_ref.png`, drawn with thick crisp black ink outlines (`#0a0a0f`), expressive chunky cartoon hands, and cel-shaded highlights.
+- **Dense 3-Layer Edge-to-Edge Drama (Zero Dead Space):**
+  - `y: 48%–100%` (**Foreground**): Oversized close-up protagonist (head ~35–50% of frame width, bust/chest-up — never tiny full-body) in extreme reaction or sly scheming pose + signature tactile prop.
+  - `y: 25%–58%` (**Midground**): Explosive visual conflict, standoff, crowd reaction, or glowing dilemma prop with crisp energy sparks/light blooms.
+  - `y: 0%–34%` (**Upper Zone**): Rich dark atmospheric architecture/skyline/banners/ceiling lamps framing the action.
+- **Luminous Warm-vs-Cool Rim Lighting:** Trace outer black silhouettes of the hero, rivals, and key props with bright glowing colored rim-light halos (golden-orange `#ffbe2e`/`#ff6b00` vs. electric cyan-blue `#2ce8ff`/`#2088ff`) against deep indigo/navy/charcoal architectural backgrounds.
+- **Signature Comic Action Motifs:** Include **2–3 bold tapered bright-yellow (`#ffe033`) exclamation burst dashes (`\ | /`)** with black ink outlines beside the hero's head or focal shock element (plus glossy cyan sweat drops `💧` for panic/dilemma beats).
+- **Headline Styling (when using Mode A):**
+  - Upper-center inside `y: 13%–34%` (`≥ 6%` side margins), dynamic tilt **`-4°` to `-6°`**.
+  - Ragged **fiery orange-to-vermilion (`#ff6a00` → `#ff3b00`) torn comic brush-slash backing** with thick black ink border *(crimson `#e51919` for horror/bans, cyan `#18d8ff` for cryo/sci-fi)*.
+  - **2 short ultra-bold italicized heavy cartoon uppercase German lines (`2–4` words total):** Line 1 pure **White (`#ffffff`)**; Line 2 vivid **Electric Yellow-Gold (`#ffe600` → `#ffb800`)**, slightly larger — both with ultra-thick black stroke + hard 3D drop shadow.
+- **Strict `3:4` Safe Band (`y: 13%–87%`):** Keep the headline badge (Mode A), central midground conflict, and foreground hero's full head + expressive hands/prop cleanly inside `y: 13%–87%`. Reserve `0%–13%` for top architecture/banners/sky and `87%–100%` for lower chest/table/anvil/floor continuation.
 
 ### Step 1D — Export Both Formats & Visually Verify
-Resize the chosen poster to `1080×1920` (`out/<Comp>/cover.png`) and center-crop `y: 240..1680` to `1080×1440` (`out/<Comp>/cover_3x4.png`), then visually inspect **both** files via `read_file` to verify zero clipped text, zero clipped head/hands in `3:4`, and clean legibility.
+Resize the chosen poster to `1080×1920` (`out/<Comp>/cover.png`) and center-crop `y: 240..1680` to `1080×1440` (`out/<Comp>/cover_3x4.png`), then visually inspect **both** files via `read_file` to verify zero clipped text, zero Russian/typo artifacts, zero clipped head/hands/props in `3:4`, exact cast match, and unmistakable `@Кадры404` visual pop.
 
 ---
 

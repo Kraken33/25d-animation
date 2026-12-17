@@ -202,6 +202,7 @@ export function autoViewFromCamera(
   view: DrawCharOpts["view"];
   facing: 1 | -1;
   cameraYaw: number;
+  signedYaw: number;
   cameraPitch: number;
   cardYawY: number;
   cardPitchX: number;
@@ -214,15 +215,16 @@ export function autoViewFromCamera(
   // World yaw from character toward camera
   const cardYawY = Math.atan2(dx, dz);
 
-  // Relative yaw (-PI..PI): 0 = camera in front of character, PI = camera behind character
-  // When camera is on character's +X side (rel > 0), character's +Z nose points LEFT on screen (facing = -1).
+  // Relative yaw (-PI..PI): 0 = camera in front of character, PI = camera behind character.
+  // When camera is on character's +X side (rel > 0), character's +Z nose points LEFT (-X) on screen -> signedYaw < 0.
+  // When camera is on character's -X side (rel < 0), character's +Z nose points RIGHT (+X) on screen -> signedYaw > 0.
   let rel = cardYawY - charFacingYaw;
   while (rel > Math.PI) rel -= Math.PI * 2;
   while (rel < -Math.PI) rel += Math.PI * 2;
   const absRel = Math.abs(rel);
-  // Lock front-facing views (|rel| < 0.35 rad ≈ ±20°) to facing = +1 (consistent asymmetric head
-  // with fuller side always on right) so handheld micro-sway or pans across centerline NEVER snap-mirror the head!
-  const facing: 1 | -1 = absRel < 0.35 ? 1 : rel >= 0 ? -1 : 1;
+  const signedYaw = -rel;
+  // Continuous facing sign across rel = 0 (zero ±20° jump because continuous head renderer is symmetric at 0°!)
+  const facing: 1 | -1 = rel > 0 ? -1 : 1;
 
   let view: DrawCharOpts["view"] = "front";
   if (absRel < 0.35) view = "front";
@@ -242,7 +244,7 @@ export function autoViewFromCamera(
   // Gentle card tilt toward camera on steep elevations so the redrawn perspective stays crisp & full
   const cardPitchX = -elev * 0.42;
 
-  return { view, facing, cameraYaw: absRel, cameraPitch, cardYawY, cardPitchX };
+  return { view, facing, cameraYaw: absRel, signedYaw, cameraPitch, cardYawY, cardPitchX };
 }
 
 export type CrowdSceneMood = "calm" | "alert" | "suspicious" | "panic" | "horror";

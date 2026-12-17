@@ -188,8 +188,12 @@ export type DrawCharOpts = {
   };
   /** Vertical camera elevation perspective: -1 (low worm's-eye ~-30°) .. 0 (eye-level) .. +1 (steep top-down ~+60°) */
   cameraPitch?: number;
-  /** Fine horizontal camera angle around character (0 = dead front, PI/2 = profile, PI = dead back; quantized to 7.5° / 48 steps) */
+  /** Fine continuous horizontal camera angle around character (0 = dead front, PI/2 = profile, PI = dead back; zero quantization) */
   cameraYaw?: number;
+  /** Continuous signed horizontal head-turn angle in radians (-PI..+PI; 0 = front, +PI/2 = facing right, -PI/2 = facing left, ±PI = back). Eliminates midline mirroring snaps! */
+  signedCameraYaw?: number;
+  /** Optional continuous head-relative yaw turn in radians (+ turns face right, - turns face left) */
+  headYaw?: number;
   /** Optional modular layer mask for hybrid 3D-body + 2D-parts rigs (default: `"all"`). */
   partMask?: "all" | "legs" | "far_arm" | "near_arm" | "head_neck";
   /** When true, skips 2D fake vertical pitch layout shifts (used when mounted on a real 3D torso that already foreshortens). */
@@ -2012,6 +2016,1227 @@ function drawNeckNode(
  *   - Straight vs. Curve: crisp angular cheekbone/jawline on front edge vs smooth curved cranium in back.
  *   - Silhouette Breakers: protruding sculpted angular nose, asymmetric ear, swept curved hair locks!
  */
+function wrapAnglePi(a: number): number {
+  let r = a;
+  while (r > Math.PI) r -= Math.PI * 2;
+  while (r < -Math.PI) r += Math.PI * 2;
+  return r;
+}
+
+function smoothstepRange(edge0: number, edge1: number, x: number): number {
+  const denom = edge1 - edge0;
+  const t = Math.max(0, Math.min(1, denom === 0 ? 0 : (x - edge0) / denom));
+  return t * t * (3 - 2 * t);
+}
+
+function lerpNum(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+/**
+ * Draws a single stylized Bézier eye + matching brow centered at local `(0, 0)` for smooth
+ * 3D spherical projection onto the continuous 360° 2.5D head.
+ * `side = -1` is screen-left eye (character's anatomical right), `side = +1` is screen-right eye.
+ */
+function drawSingleEyeAndBrow(
+  ctx: CanvasRenderingContext2D,
+  side: -1 | 1,
+  expr: ModernExpr,
+  blink: boolean,
+  mouthOpen: number,
+  lookX: number,
+  lookY: number,
+  liveT: number | null
+) {
+  const lx = lookX * 9;
+  const ly = lookY * 7;
+  const isLive = liveT !== null;
+  const tL = liveT ?? 0;
+  const browBreath = isLive ? Math.sin(tL * 1.9) * 1.2 : 0;
+  const trembleX = isLive ? Math.sin(tL * 15) * 0.7 : 0;
+  const trembleY = isLive ? Math.cos(tL * 18) * 0.55 : 0;
+
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  if (expr === "relieved_squeeze" || expr === "eyes_closed") {
+    const sq = isLive ? Math.sin(tL * 3.4) * 1.1 : 0;
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 8.5;
+    ctx.beginPath();
+    if (side < 0) {
+      ctx.moveTo(-20, -14 + sq * 0.4);
+      ctx.lineTo(12 - sq * 0.4, -2);
+      ctx.lineTo(-20, 10 - sq * 0.4);
+    } else {
+      ctx.moveTo(20, -14 + sq * 0.4);
+      ctx.lineTo(-12 + sq * 0.4, -2);
+      ctx.lineTo(20, 10 - sq * 0.4);
+    }
+    ctx.stroke();
+  } else if (expr === "happy_relief") {
+    const smileDrive = Math.max(0, Math.min(1, mouthOpen * 0.85 + 0.15));
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 8.5;
+    ctx.beginPath();
+    ctx.moveTo(-16, 4);
+    ctx.bezierCurveTo(-8, -14 - smileDrive * 3, 10, -14 - smileDrive * 3, 16, 4);
+    ctx.stroke();
+    ctx.lineWidth = 6.5;
+    const by = -28 - smileDrive * 4 - browBreath;
+    ctx.beginPath();
+    ctx.moveTo(-16, by + 2);
+    ctx.quadraticCurveTo(0, by - 5, 16, by + 2);
+    ctx.stroke();
+  } else if (expr === "shock" || expr === "awe_gasp" || expr === "amazed_smile") {
+    const isAmazed = expr === "amazed_smile";
+    const isAwe = expr === "awe_gasp";
+    ctx.lineWidth = 6.5;
+    const rx = isAmazed ? 20 : isAwe ? 22 : 24;
+    const ry = isAmazed ? 22 : isAwe ? 24 : 26;
+
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = CHAR_INK;
+    ctx.beginPath();
+    ctx.moveTo(-rx, -4);
+    ctx.bezierCurveTo(-rx, -4 - ry, rx * 0.92, -6 - ry, rx, -4);
+    ctx.bezierCurveTo(rx, -4 + ry, -rx * 0.92, -2 + ry, -rx, -4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    const px = lx * 0.55 + (isAmazed ? 0 : trembleX);
+    const py = -2 + ly * 0.55 + (isAmazed ? 0 : trembleY);
+    const pr = isAmazed ? 9.5 : isAwe ? 7.5 : 6.0;
+    ctx.fillStyle = CHAR_INK;
+    ctx.beginPath();
+    ctx.moveTo(px - pr, py - 1);
+    ctx.bezierCurveTo(px - pr, py - pr * 1.15, px + pr, py - pr * 1.15, px + pr, py - 1);
+    ctx.bezierCurveTo(px + pr, py + pr * 1.05, px - pr, py + pr * 1.05, px - pr, py - 1);
+    ctx.closePath();
+    ctx.fill();
+
+    if (isAmazed || isAwe) {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(px - pr * 0.55, py - pr * 0.65, 4.8, 4.8);
+    }
+
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 7.2;
+    ctx.beginPath();
+    if (isAwe) {
+      if (side < 0) {
+        ctx.moveTo(-20, -34);
+        ctx.quadraticCurveTo(0, -49, 20, -36);
+      } else {
+        ctx.moveTo(-20, -32);
+        ctx.quadraticCurveTo(0, -40, 20, -31);
+      }
+    } else if (isAmazed) {
+      ctx.moveTo(-20, -34 - browBreath);
+      ctx.quadraticCurveTo(0, -46 - browBreath, 20, -34 - browBreath);
+    } else {
+      ctx.moveTo(-22, -38);
+      ctx.quadraticCurveTo(0, -50, 22, -38);
+    }
+    ctx.stroke();
+  } else if (expr === "deadpan" || expr === "eager_grin" || expr === "angry_scowl" || expr === "sinister_grin") {
+    const isEager = expr === "eager_grin";
+    const isScowl = expr === "angry_scowl" || expr === "sinister_grin";
+    const isSinister = expr === "sinister_grin";
+
+    ctx.save();
+    ctx.fillStyle = "#f2f4f8";
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 6;
+    const lidY = isEager ? -9 : isSinister ? -5 : isScowl ? -4 : -6;
+    ctx.beginPath();
+    ctx.moveTo(-22, lidY);
+    ctx.lineTo(22, lidY);
+    ctx.bezierCurveTo(22, 16, -22, 16, -22, lidY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.clip();
+
+    ctx.fillStyle = CHAR_INK;
+    const px = lx * 0.45;
+    ctx.beginPath();
+    ctx.moveTo(px - 10, lidY);
+    ctx.lineTo(px + 10, lidY);
+    ctx.bezierCurveTo(px + 9, 10, px - 9, 10, px - 10, lidY);
+    ctx.closePath();
+    ctx.fill();
+    if (isEager || isSinister) {
+      ctx.fillStyle = isSinister ? "#d8f4ff" : "#ffffff";
+      ctx.fillRect(px - 4, lidY + 2, 4.2, 4.2);
+    }
+    ctx.restore();
+
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    if (isScowl) {
+      const innerDown = side < 0 ? 7 : -7;
+      ctx.moveTo(-23, lidY - innerDown * 0.5);
+      ctx.lineTo(23, lidY + innerDown * 0.5);
+    } else {
+      ctx.moveTo(-23, lidY);
+      ctx.lineTo(23, lidY);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 7.5;
+    ctx.beginPath();
+    if (isScowl) {
+      if (side < 0) {
+        ctx.moveTo(-21, -29);
+        ctx.lineTo(21, -13);
+      } else {
+        ctx.moveTo(21, -29);
+        ctx.lineTo(-21, -13);
+      }
+    } else if (isEager) {
+      if (side < 0) {
+        ctx.moveTo(-19, -26);
+        ctx.quadraticCurveTo(0, -37, 19, -28);
+      } else {
+        ctx.moveTo(-19, -24);
+        ctx.quadraticCurveTo(0, -28, 19, -22);
+      }
+    } else {
+      ctx.moveTo(-20, -25);
+      ctx.lineTo(20, -25);
+    }
+    ctx.stroke();
+  } else if (blink) {
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 7.5;
+    ctx.beginPath();
+    ctx.moveTo(-15 + lx * 0.4, -2 + ly * 0.4);
+    ctx.lineTo(15 + lx * 0.4, -2 + ly * 0.4);
+    ctx.stroke();
+  } else {
+    const eh = 13 + (isLive ? Math.sin(tL * 3.1) * 0.9 : 0);
+    const cxE = lx;
+    const cyE = -4 + ly;
+    ctx.fillStyle = CHAR_INK;
+    ctx.beginPath();
+    ctx.moveTo(cxE - 9, cyE);
+    ctx.bezierCurveTo(cxE - 9, cyE - eh, cxE + 9, cyE - eh, cxE + 9, cyE);
+    ctx.bezierCurveTo(cxE + 8, cyE + eh * 0.95, cxE - 8, cyE + eh * 0.95, cxE - 9, cyE);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(cxE - 4, cyE - eh * 0.55, 4.2, 4.2);
+
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 7.5;
+    ctx.beginPath();
+    if (expr === "suspicious" || expr === "angry_panic" || expr === "furious_shout") {
+      const slope = expr === "furious_shout" ? 16 : expr === "angry_panic" ? 13 : 6;
+      if (side < 0) {
+        ctx.moveTo(-21, -26);
+        ctx.lineTo(19, -24 + slope);
+      } else {
+        ctx.moveTo(21, -26);
+        ctx.lineTo(-19, -24 + slope);
+      }
+    } else if (expr === "warm_smirk") {
+      if (side < 0) {
+        ctx.moveTo(-16, -27 - browBreath * 0.4);
+        ctx.quadraticCurveTo(0, -34 - browBreath * 0.4, 16, -27 - browBreath * 0.4);
+      } else {
+        ctx.moveTo(-16, -30 - browBreath * 0.4);
+        ctx.quadraticCurveTo(0, -38 - browBreath * 0.4, 16, -29 - browBreath * 0.4);
+      }
+    } else if (expr === "nervous" || expr === "sad_plead") {
+      if (side < 0) {
+        ctx.moveTo(-19, -20 + browBreath * 0.6);
+        ctx.lineTo(19, -32 - browBreath * 0.5);
+      } else {
+        ctx.moveTo(19, -20 + browBreath * 0.6);
+        ctx.lineTo(-19, -32 - browBreath * 0.5);
+      }
+    } else {
+      ctx.moveTo(-16, -26 + browBreath * 0.5);
+      ctx.quadraticCurveTo(0, -30 + browBreath * 0.5, 16, -26 + browBreath * 0.5);
+    }
+    ctx.stroke();
+  }
+}
+
+/**
+ * Continuous 360° anatomical hairline height `y(alpha)` around the skull (`alpha ∈ [-PI, +PI]`),
+ * where `alpha = 0` is center forehead, `±PI/2` are temples/sideburns, and `±PI` is the nape (`y ≈ +68`).
+ */
+function sampleContinuousHairlineY(cfg: ModernCharConfig, alpha: number): number {
+  const absA = Math.abs(alpha);
+  // 1. Forehead zone (|alpha| <= 1.08 rad ≈ ±62°)
+  let frontY: number;
+  if (cfg.hairStyle === "messy_crop" || cfg.hairStyle === "spiky_sweep" || cfg.hairStyle === "spiky_crown") {
+    // Crisp graphic zigzag bangs anchored strictly to anatomical forehead longitude (wraps smoothly in 3D!)
+    const u = (alpha + 1.08) / 2.16; // 0..1 across forehead
+    const stops: [number, number][] = [
+      [0.00, -40],
+      [0.12, -56],
+      [0.24, -48],
+      [0.37, -59],
+      [0.50, -47],
+      [0.63, -59],
+      [0.76, -48],
+      [0.88, -56],
+      [1.00, -40],
+    ];
+    frontY = -48;
+    for (let i = 0; i < stops.length - 1; i++) {
+      if (u >= stops[i][0] && u <= stops[i + 1][0]) {
+        const k = (u - stops[i][0]) / (stops[i + 1][0] - stops[i][0]);
+        frontY = lerpNum(stops[i][1], stops[i + 1][1], k);
+        break;
+      }
+    }
+  } else if (cfg.hairStyle === "side_part" || cfg.hairStyle === "scientist_part") {
+    // Sleek asymmetric diagonal part
+    const partDip = Math.exp(-Math.pow((alpha + 0.24) / 0.22, 2)) * -11;
+    frontY = -51 + alpha * 3.5 + partDip + Math.pow(absA / 1.08, 2) * 10;
+  } else {
+    // Soft parted bangs for bob / long_hair / bun
+    const centerPart = Math.exp(-Math.pow(alpha / 0.24, 2)) * -10;
+    frontY = -50 + centerPart + Math.pow(absA / 1.08, 2) * 12;
+  }
+
+  if (absA <= 1.08) return frontY;
+
+  // 2. Temple -> Sideburn -> Above-Ear curve (1.08..1.66 rad ≈ 62°..95°)
+  if (absA <= 1.40) {
+    const k = smoothstepRange(1.08, 1.40, absA);
+    return lerpNum(-40, 6, k);
+  }
+  if (absA <= 1.68) {
+    const k = smoothstepRange(1.40, 1.68, absA);
+    return lerpNum(6, -12, k);
+  }
+
+  // 3. Behind-ear sweep down to back nape (1.68..2.22 rad ≈ 96°..127°)
+  const backNapeY = cfg.hairStyle === "long_hair" || cfg.hairStyle === "bob" ? 112 : 68;
+  if (absA <= 2.22) {
+    const k = smoothstepRange(1.68, 2.22, absA);
+    return lerpNum(-12, backNapeY, k);
+  }
+
+  // 4. Clean warm back nape (127°..180°, full hair drape for long_hair/bob)
+  return backNapeY + Math.cos(absA) * 2.5;
+}
+
+/**
+ * Continuous 360° exterior hair silhouette (crown crest, side part, bob/long crown, bun, beanie, cap)
+ * with ZERO discrete `isProfile` / `isBack` mirror snaps!
+ */
+function drawContinuousHairExterior(
+  ctx: CanvasRenderingContext2D,
+  cfg: ModernCharConfig,
+  theta: number
+) {
+  if (cfg.hairStyle === "scientist_bald" || cfg.balaclava) return;
+  const sinT = Math.sin(theta);
+  const cosT = Math.cos(theta);
+  const absT = Math.abs(theta);
+
+  if (cfg.hairStyle === "beanie") {
+    const bCol = cfg.accentColor || "#d99b26";
+    const bDark = shadeHex(bCol, 0.78);
+    ctx.save();
+    ctx.fillStyle = bCol;
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = OUTER_INK * 0.92;
+    ctx.beginPath();
+    ctx.moveTo(-104, -44);
+    ctx.bezierCurveTo(-112, -108, -56, -142, 0, -138);
+    ctx.bezierCurveTo(56, -142, 112, -108, 104, -44);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = bDark;
+    ctx.beginPath();
+    ctx.moveTo(-106, -46);
+    ctx.bezierCurveTo(-52, -62, 52, -62, 106, -46);
+    ctx.lineTo(102, -18);
+    ctx.bezierCurveTo(48, -32, -48, -32, -102, -18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = INNER_INK * 0.85;
+    for (const ribAlpha of [-0.72, -0.24, 0.24, 0.72]) {
+      const phi = wrapAnglePi(theta + ribAlpha);
+      if (Math.cos(phi) < 0.15) continue;
+      const rx = 92 * Math.sin(phi);
+      ctx.beginPath();
+      ctx.moveTo(rx, -48);
+      ctx.lineTo(rx - Math.sin(phi) * 3, -24);
+      ctx.stroke();
+    }
+
+    const tuftAlpha = smoothstepRange(1.48, 1.05, absT);
+    if (tuftAlpha > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = tuftAlpha;
+      const tx = 66 * sinT;
+      const tsx = Math.max(0.28, Math.pow(Math.max(0, cosT), 0.6));
+      ctx.translate(tx, -22);
+      ctx.scale(tsx, 1);
+      ctx.fillStyle = cfg.hairColor;
+      ctx.strokeStyle = CHAR_INK;
+      ctx.lineWidth = INNER_INK * 1.1;
+      ctx.beginPath();
+      ctx.moveTo(-28, -2);
+      ctx.bezierCurveTo(-34, 14, -20, 18, -8, 0);
+      ctx.bezierCurveTo(4, 18, 22, 14, 28, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (cfg.hairStyle === "commander_cap" || cfg.hairStyle === "guard_cap") {
+    const capCol = cfg.hairStyle === "commander_cap" ? "#4a5d3b" : "#1c2436";
+    ctx.save();
+    ctx.fillStyle = capCol;
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = OUTER_INK * 0.9;
+    ctx.beginPath();
+    ctx.moveTo(-98, -48);
+    ctx.bezierCurveTo(-92, -124, 92, -124, 98, -48);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    const visorVis = smoothstepRange(2.1, 1.35, absT);
+    if (visorVis > 0.02) {
+      const tipX = 118 * sinT;
+      const span = 62 * Math.max(0.25, Math.abs(cosT)) + 16;
+      ctx.fillStyle = "#141822";
+      ctx.beginPath();
+      ctx.moveTo(tipX - span, -52);
+      ctx.lineTo(tipX + span, -48);
+      ctx.bezierCurveTo(tipX + span * 0.8, -28, tipX - span * 0.8, -28, tipX - span, -44);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (cfg.hairStyle === "side_part" || cfg.hairStyle === "scientist_part") {
+    ctx.save();
+    const shiftX = -10 * sinT;
+    const partShift = 18 * sinT;
+    ctx.fillStyle = cfg.hairColor;
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = OUTER_INK * 0.92;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-64 + shiftX, -94);
+    ctx.lineTo(-16 + shiftX + partShift * 0.35, -120);
+    ctx.lineTo(38 + shiftX + partShift * 0.25, -119);
+    ctx.lineTo(64 + shiftX, -100);
+    ctx.lineTo(42 + shiftX, -92);
+    ctx.lineTo(-12 + shiftX, -88);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-64 + shiftX, -94);
+    ctx.lineTo(-16 + shiftX + partShift * 0.35, -120);
+    ctx.lineTo(38 + shiftX + partShift * 0.25, -119);
+    ctx.lineTo(64 + shiftX, -100);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  if (cfg.hairStyle === "long_hair" || cfg.hairStyle === "bob" || cfg.hairStyle === "bun") {
+    ctx.save();
+    const shiftX = -8 * sinT;
+    ctx.fillStyle = cfg.hairColor;
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = OUTER_INK * 0.95;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-88 + shiftX, -72);
+    ctx.quadraticCurveTo(-80 + shiftX, -106, -54 + shiftX, -116);
+    ctx.lineTo(-12 + shiftX, -124);
+    ctx.lineTo(36 + shiftX, -122);
+    ctx.quadraticCurveTo(72 + shiftX, -108, 86 + shiftX, -76);
+    ctx.lineTo(20 + shiftX, -76);
+    ctx.lineTo(-88 + shiftX, -72);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-88 + shiftX, -72);
+    ctx.quadraticCurveTo(-80 + shiftX, -106, -54 + shiftX, -116);
+    ctx.lineTo(-12 + shiftX, -124);
+    ctx.lineTo(36 + shiftX, -122);
+    ctx.quadraticCurveTo(72 + shiftX, -108, 86 + shiftX, -76);
+    ctx.stroke();
+    // Bun orbits smoothly on back of skull (`alpha = PI`) so it glides from crown-top -> back-of-head!
+    if (cfg.hairStyle === "bun") {
+      const bunX = -68 * sinT;
+      const bunY = -126 + (1 - Math.abs(cosT)) * 10;
+      ctx.beginPath();
+      ctx.moveTo(bunX - 22, bunY + 14);
+      ctx.bezierCurveTo(bunX - 26, bunY - 14, bunX + 26, bunY - 14, bunX + 22, bunY + 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+
+  // Signature stylized crown crest (spiky_sweep / spiky_crown / messy_crop):
+  // Symmetric base crest that gently glides & foreshortens across 360° with ZERO 0°/180° flip!
+  ctx.save();
+  const shiftX = -10 * sinT;
+  const tiltTip = 6 * sinT;
+  ctx.fillStyle = cfg.hairColor;
+  ctx.strokeStyle = CHAR_INK;
+  ctx.lineWidth = OUTER_INK * 0.95;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+
+  ctx.beginPath();
+  ctx.moveTo(-86 + shiftX, -66);
+  ctx.quadraticCurveTo(-84 + shiftX, -102, -52 + shiftX + tiltTip * 0.3, -118);
+  ctx.lineTo(-36 + shiftX, -106);
+  ctx.quadraticCurveTo(-4 + shiftX + tiltTip, -130, 30 + shiftX + tiltTip * 0.6, -122);
+  ctx.lineTo(32 + shiftX, -106);
+  ctx.quadraticCurveTo(64 + shiftX + tiltTip * 0.3, -112, 84 + shiftX, -66);
+  ctx.lineTo(16 + shiftX, -68);
+  ctx.lineTo(-86 + shiftX, -66);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(-86 + shiftX, -66);
+  ctx.quadraticCurveTo(-84 + shiftX, -102, -52 + shiftX + tiltTip * 0.3, -118);
+  ctx.lineTo(-36 + shiftX, -106);
+  ctx.quadraticCurveTo(-4 + shiftX + tiltTip, -130, 30 + shiftX + tiltTip * 0.6, -122);
+  ctx.lineTo(32 + shiftX, -106);
+  ctx.quadraticCurveTo(64 + shiftX + tiltTip * 0.3, -112, 84 + shiftX, -66);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * True Continuous 360° Parametric 2.5D Head Renderer (`theta ∈ [-PI, +PI]`):
+ *  - ZERO 7.5° quantization
+ *  - ZERO ±20° mirroring snap across midline
+ *  - ZERO discrete topology pops at 82.5° / 101.25° / 161.25°
+ * Every contour, ear, hairline/bangs, eye, brow, nose, mouth, beard/stubble, glasses & crown tuft
+ * interpolates smoothly like a real 3D cartoon head while preserving 100% crisp 2D Bézier ink art!
+ */
+function drawContinuousHeadNode(
+  ctx: CanvasRenderingContext2D,
+  cfg: ModernCharConfig,
+  neckX: number,
+  neckY: number,
+  headTilt: number,
+  headShiftX: number,
+  thetaRaw: number,
+  expr: ModernExpr,
+  blink: boolean,
+  mouthOpen: number,
+  lookX: number,
+  lookY: number,
+  sweat: boolean,
+  tears: boolean,
+  liveT: number | null,
+  omitNeck = false,
+  cameraPitch = 0
+) {
+  const theta = wrapAnglePi(thetaRaw);
+  const a = Math.abs(theta); // 0..PI continuous radians
+  const dir = theta >= 0 ? 1 : -1;
+  const sinT = Math.sin(theta);
+  const cosT = Math.cos(theta);
+  const sinA = Math.sin(a);
+  const profW = sinA * sinA; // Smooth C1 bell: 0 at 0° & 180°, 1 at 90°
+  const noseBump = smoothstepRange(1.06, 1.46, a) * (1 - smoothstepRange(1.68, 2.06, a));
+
+  const hi = Math.max(0, cameraPitch);
+  const lo = Math.max(0, -cameraPitch);
+  const sc = (cfg.headScale ?? 1.0) * (1 + hi * 0.16 - lo * 0.05);
+
+  ctx.save();
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+
+  // 1. NECK NODE
+  if (!omitNeck) {
+    ctx.save();
+    ctx.translate(neckX + headShiftX * 14, neckY);
+    ctx.rotate(headTilt);
+    ctx.scale(sc, sc);
+    ctx.fillStyle = shadeHex(cfg.skin, 0.90);
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = OUTER_INK * 0.9;
+    ctx.beginPath();
+    ctx.moveTo(-24, 16);
+    ctx.lineTo(-22, -26);
+    ctx.lineTo(24, -26);
+    ctx.bezierCurveTo(26, -8, 28, 6, 26, 16);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 2. HEAD PIVOT (centered above neck joint)
+  ctx.translate(neckX + headShiftX * 14, neckY);
+  ctx.rotate(headTilt);
+  ctx.scale(sc, sc);
+  ctx.translate(0, -112);
+
+  // Back hair drape for bob / long_hair (shifts smoothly behind skull!)
+  if (cfg.hairStyle === "long_hair" || cfg.hairStyle === "bob") {
+    const hDrop = cfg.hairStyle === "long_hair" ? 138 : 88;
+    const dShift = -10 * sinT;
+    ctx.fillStyle = cfg.hairColor;
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = OUTER_INK;
+    ctx.beginPath();
+    ctx.moveTo(-102 + dShift, -20);
+    ctx.bezierCurveTo(-120 + dShift, 40, -114 + dShift, hDrop - 12, -88 + dShift, hDrop);
+    ctx.lineTo(88 + dShift, hDrop - 4);
+    ctx.bezierCurveTo(114 + dShift, hDrop - 24, 112 + dShift, 34, 100 + dShift, -20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Continuous 360° ear coordinates (`alpha = ±102° = ±1.78 rad`)
+  const earY = (6 + profW * 4) - hi * 20 + lo * 16;
+  const ears = ([-1, 1] as const).map((side) => {
+    const phi = wrapAnglePi(theta + side * 1.78);
+    const ex = 94 * Math.sin(phi);
+    const ez = Math.cos(phi); // > 0 = front/side of head, < 0 = tucked behind head
+    const outDir = Math.sin(phi) >= 0 ? 1 : -1;
+    return { side, ex, ez, outDir };
+  });
+
+  const drawEarShape = (ex: number, ez: number, outDir: number, inFront: boolean) => {
+    const vis = inFront ? 1 : smoothstepRange(-0.72, -0.05, ez);
+    if (vis <= 0.02) return;
+    const wEar = inFront ? 19 + ez * 5 : 22 * vis;
+    // Direction ear protrudes outward (when on left side, protrudes left; when on right side, protrudes right; when near center in profile, faces away from nose `-dir`)
+    const sideBlend = Math.abs(ex) > 22 ? outDir : -dir;
+    ctx.save();
+    ctx.fillStyle = cfg.balaclava ? "#1e202c" : shadeSkinHex(cfg.skin, inFront ? 0.925 : 0.905);
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = OUTER_INK * 0.85;
+    ctx.beginPath();
+    ctx.moveTo(ex - sideBlend * 4, earY - 21);
+    ctx.bezierCurveTo(
+      ex + sideBlend * wEar,
+      earY - 23,
+      ex + sideBlend * (wEar + 2),
+      earY + 23,
+      ex - sideBlend * 4,
+      earY + 21
+    );
+    if (inFront) {
+      ctx.bezierCurveTo(
+        ex - sideBlend * 11,
+        earY + 12,
+        ex - sideBlend * 11,
+        earY - 12,
+        ex - sideBlend * 4,
+        earY - 21
+      );
+    } else {
+      ctx.closePath();
+    }
+    ctx.fill();
+    ctx.stroke();
+    if (inFront) {
+      ctx.strokeStyle = CHAR_INK;
+      ctx.lineWidth = INNER_INK;
+      ctx.beginPath();
+      ctx.moveTo(ex + sideBlend * 2, earY - 9);
+      ctx.bezierCurveTo(
+        ex + sideBlend * (wEar * 0.54),
+        earY - 6,
+        ex + sideBlend * (wEar * 0.54),
+        earY + 10,
+        ex + sideBlend * 1,
+        earY + 9
+      );
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+
+  // Draw far / silhouette ears BEHIND head (`ez < 0.16`)
+  for (const e of ears) {
+    if (e.ez < 0.16) drawEarShape(e.ex, e.ez, e.outDir, false);
+  }
+
+  // ---- UNIFIED CONTINUOUS 360° BÉZIER HEAD SILHOUETTE (100% symmetric at 0° & 180°!) ----
+  const topX = dir * (-10 * profW);
+  const topY = -114;
+  const fhX = dir * lerpNum(91, 74, profW);
+  const fhY = lerpNum(-46, -48, profW);
+  const brX = dir * lerpNum(96, 84, profW);
+  const brY = -14;
+  const ntX = dir * (lerpNum(95, 86, profW) + noseBump * 19);
+  const ntY = 6;
+  const nbX = dir * lerpNum(93, 84, profW);
+  const nbY = 20;
+  const jwX = dir * lerpNum(86, 82, profW);
+  const jwY = lerpNum(52, 54, profW);
+  const chX = dir * (20 * profW);
+  const chY = lerpNum(96, 92, profW);
+  const bjX = dir * lerpNum(-86, -44, profW);
+  const bjY = lerpNum(52, 76, profW);
+  const bcX = dir * lerpNum(-96, -108, profW);
+  const bcY = lerpNum(-14, 10, profW);
+  const buX = dir * lerpNum(-91, -96, profW);
+  const buY = lerpNum(-46, -56, profW);
+
+  const headPath = () => {
+    ctx.beginPath();
+    // Crown top -> Forehead
+    ctx.moveTo(topX, topY);
+    ctx.bezierCurveTo(
+      topX + dir * lerpNum(54, 48, profW),
+      -114,
+      fhX + dir * lerpNum(4, -6, profW),
+      lerpNum(-82, -88, profW),
+      fhX,
+      fhY
+    );
+    // Forehead -> Brow bridge
+    ctx.bezierCurveTo(
+      lerpNum(fhX, brX, 0.45) + dir * lerpNum(3, 0, profW),
+      lerpNum(fhY, brY, 0.45),
+      lerpNum(fhX, brX, 0.78) + dir * lerpNum(2, 0, profW),
+      lerpNum(fhY, brY, 0.78),
+      brX,
+      brY
+    );
+    // Brow -> Nose Tip (smooth curve when noseBump = 0, crisp stylized profile nose when noseBump -> 1)
+    ctx.bezierCurveTo(
+      lerpNum(brX, ntX, 0.45),
+      lerpNum(brY, ntY, 0.45),
+      lerpNum(brX, ntX, 0.82),
+      lerpNum(brY, ntY, 0.82),
+      ntX,
+      ntY
+    );
+    // Nose Tip -> Nose Base / Upper Lip
+    ctx.bezierCurveTo(
+      ntX + dir * (noseBump * 2),
+      lerpNum(ntY, nbY, 0.55),
+      nbX + dir * (noseBump * 10),
+      nbY,
+      nbX,
+      nbY
+    );
+    // Nose Base -> Lower Cheek / Jaw Corner
+    ctx.bezierCurveTo(
+      lerpNum(nbX, jwX, 0.4),
+      lerpNum(nbY, jwY, 0.4),
+      lerpNum(nbX, jwX, 0.75),
+      lerpNum(nbY, jwY, 0.75),
+      jwX,
+      jwY
+    );
+    // Jaw Corner -> Chin Bottom
+    ctx.bezierCurveTo(
+      jwX - dir * lerpNum(6, 4, profW),
+      lerpNum(80, 82, profW),
+      chX + dir * lerpNum(42, 34, profW),
+      lerpNum(96, 92, profW),
+      chX,
+      chY
+    );
+    // Chin Bottom -> Back Jaw / Nape Corner
+    ctx.bezierCurveTo(
+      lerpNum(chX - dir * 42, chX - dir * 22, profW),
+      lerpNum(96, 88, profW),
+      lerpNum(bjX + dir * 6, bjX + dir * 18, profW),
+      lerpNum(80, 80, profW),
+      bjX,
+      bjY
+    );
+    // Back Jaw -> Back Cranium Mid
+    ctx.bezierCurveTo(
+      lerpNum(bjX - dir * 10, bcX - dir * 4, profW),
+      lerpNum(26, 56, profW),
+      bcX,
+      lerpNum(6, 34, profW),
+      bcX,
+      bcY
+    );
+    // Back Cranium Mid -> Upper Back Skull
+    ctx.bezierCurveTo(
+      bcX,
+      lerpNum(-30, -20, profW),
+      buX - dir * lerpNum(4, 10, profW),
+      lerpNum(-38, -42, profW),
+      buX,
+      buY
+    );
+    // Upper Back Skull -> Crown Top
+    ctx.bezierCurveTo(
+      buX - dir * lerpNum(4, -8, profW),
+      lerpNum(-82, -92, profW),
+      topX - dir * lerpNum(54, 48, profW),
+      -114,
+      topX,
+      topY
+    );
+    ctx.closePath();
+  };
+
+  // Fill continuous painterly face skin volume
+  headPath();
+  if (cfg.balaclava) {
+    ctx.fillStyle = "#1e202c";
+  } else {
+    const lx = 22 * sinT;
+    const grad = ctx.createRadialGradient(lx, -22, 18, 0, 7, 136);
+    grad.addColorStop(0.0, shadeSkinHex(cfg.skin, 1.04));
+    grad.addColorStop(0.54, cfg.skin);
+    grad.addColorStop(0.82, shadeSkinHex(cfg.skin, 0.91));
+    grad.addColorStop(1.0, shadeSkinHex(cfg.skin, 0.79));
+    ctx.fillStyle = grad;
+  }
+  ctx.fill();
+
+  // ---- CLIP ALL INTERIOR HEAD DETAILS (chin wash, beard/stubble, balaclava, facial features, 360° hairline!) ----
+  ctx.save();
+  ctx.clip();
+
+  if (!cfg.balaclava) {
+    const chinWash = ctx.createLinearGradient(0, 32, 0, 102);
+    chinWash.addColorStop(0.0, "rgba(118, 52, 46, 0.0)");
+    chinWash.addColorStop(0.59, "rgba(118, 52, 46, 0.065)");
+    chinWash.addColorStop(1.0, "rgba(86, 36, 42, 0.17)");
+    ctx.fillStyle = chinWash;
+    ctx.fillRect(-130, 26, 260, 90);
+  }
+
+  // Balaclava smooth 360° eye window cutout
+  if (cfg.balaclava) {
+    const cosM = Math.cos(theta);
+    if (cosM > -0.15) {
+      const bx = 74 * sinT;
+      const bsx = Math.max(0.24, Math.pow(Math.max(0, cosM), 0.68));
+      const traceCutout = () => {
+        ctx.beginPath();
+        ctx.moveTo(bx - 64 * bsx, -22);
+        ctx.bezierCurveTo(bx - 38 * bsx, -44, bx + 38 * bsx, -44, bx + 64 * bsx, -22);
+        ctx.bezierCurveTo(bx + 68 * bsx, 2, bx + 44 * bsx, 18, bx, 16);
+        ctx.bezierCurveTo(bx - 44 * bsx, 18, bx - 68 * bsx, 2, bx - 64 * bsx, -22);
+        ctx.closePath();
+      };
+      traceCutout();
+      ctx.fillStyle = cfg.skin;
+      ctx.fill();
+      traceCutout();
+      ctx.strokeStyle = "#0e0f17";
+      ctx.lineWidth = 5.5;
+      ctx.stroke();
+    }
+  }
+
+  // Continuous 360° stubble / beard (projected on front jaw hemisphere so nape stays clean at 180°!)
+  const facePitchY = hi * 30 - lo * 26;
+  const facePitchScaleY = 1 - hi * 0.14 - lo * 0.05;
+  if (!cfg.balaclava && cfg.stubble && cfg.stubble !== "none") {
+    if (cfg.stubble === "beard") {
+      // Beard wraps smoothly around front jaw |alpha| <= 1.52 rad (±87°, ending cleanly at the ear!)
+      const frontHemVis = smoothstepRange(2.38, 1.88, a);
+      if (frontHemVis > 0.02) {
+        ctx.save();
+        ctx.fillStyle = cfg.hairColor;
+        ctx.beginPath();
+        const bSteps = 32;
+        let started = false;
+        let firstX = 0;
+        let lastX = 0;
+        for (let i = 0; i <= bSteps; i++) {
+          const phi = -Math.PI * 0.5 + (i / bSteps) * Math.PI;
+          const alpha = wrapAnglePi(phi - theta);
+          if (Math.abs(alpha) > 1.54) continue;
+          const px = 114 * Math.sin(phi);
+          const cheekY = 22 + Math.cos(alpha) * 14 + facePitchY * 0.6;
+          if (!started) {
+            ctx.moveTo(px, cheekY);
+            firstX = px;
+            started = true;
+          } else {
+            ctx.lineTo(px, cheekY);
+          }
+          lastX = px;
+        }
+        if (started) {
+          ctx.lineTo(lastX, 118);
+          ctx.lineTo(firstX, 118);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    } else if (cfg.stubble === "light") {
+      ctx.fillStyle = "rgba(52, 32, 41, 0.72)";
+      const count = 18;
+      for (let i = 0; i < count; i++) {
+        const u = i / (count - 1);
+        const alpha = -1.25 + u * 2.5;
+        const phi = wrapAnglePi(theta + alpha);
+        if (Math.cos(phi) < 0.12) continue;
+        const sx = 90 * Math.sin(phi);
+        const curveY = 64 + Math.cos(alpha * 1.2) * 20 + facePitchY * 0.5;
+        const jx = ((i * 29) % 7) - 3;
+        const jy = ((i * 19) % 7) - 3;
+        ctx.fillRect(sx + jx, curveY + jy, 4.0, 4.0);
+        if (i % 2 === 0) {
+          ctx.fillRect(sx + jx * 0.6, curveY - 10 + jy, 3.2, 3.2);
+        }
+      }
+    } else if (cfg.stubble === "full") {
+      const frontHemVis = smoothstepRange(2.35, 1.85, a);
+      if (frontHemVis > 0.02) {
+        ctx.save();
+        ctx.fillStyle = "rgba(44, 30, 38, 0.28)";
+        ctx.beginPath();
+        const bSteps = 24;
+        let started = false;
+        let firstX = 0;
+        let lastX = 0;
+        for (let i = 0; i <= bSteps; i++) {
+          const phi = -Math.PI * 0.5 + (i / bSteps) * Math.PI;
+          const alpha = wrapAnglePi(phi - theta);
+          if (Math.abs(alpha) > 1.62) continue;
+          const px = 114 * Math.sin(phi);
+          const sy = 30 + Math.cos(alpha * 1.3) * 8 + facePitchY * 0.5;
+          if (!started) {
+            ctx.moveTo(px, sy);
+            firstX = px;
+            started = true;
+          } else {
+            ctx.lineTo(px, sy);
+          }
+          lastX = px;
+        }
+        if (started) {
+          ctx.lineTo(lastX, 114);
+          ctx.lineTo(firstX, 114);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.strokeStyle = "rgba(32, 20, 28, 0.72)";
+        ctx.lineCap = "round";
+        const rows = [
+          { yOff: 44, count: 22, len: 5.5, lw: 3.4 },
+          { yOff: 58, count: 26, len: 6.2, lw: 3.8 },
+          { yOff: 72, count: 24, len: 6.8, lw: 4.0 },
+          { yOff: 84, count: 16, len: 6.0, lw: 3.8 },
+        ];
+        for (let r = 0; r < rows.length; r++) {
+          const row = rows[r];
+          ctx.lineWidth = row.lw;
+          for (let i = 0; i < row.count; i++) {
+            const u = i / Math.max(1, row.count - 1);
+            const alpha = -1.35 + u * 2.7;
+            const phi = wrapAnglePi(theta + alpha);
+            if (Math.cos(phi) < 0.14) continue;
+            const sx = 92 * Math.sin(phi);
+            const sy = row.yOff + Math.cos(alpha) * (r < 2 ? 10 : 14) + facePitchY * 0.5;
+            // Clean mouth breathing pocket anchored around alpha = 0!
+            if (Math.abs(alpha) < 0.36 && sy > 40 + facePitchY * 0.5 && sy < 66 + facePitchY * 0.5) continue;
+            const jx = (((i * 37 + r * 17) % 9) - 4) * 1.0;
+            const jy = (((i * 23 + r * 31) % 7) - 3) * 0.9;
+            ctx.beginPath();
+            ctx.moveTo(sx + jx, sy + jy);
+            ctx.lineTo(sx + jx + Math.sin(phi) * 1.8, sy + jy + row.len);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+    }
+  }
+
+  // ---- CONTINUOUS 360° FACIAL FEATURES (INSIDE HEAD CLIP — ZERO CHEEK OVERFLOW OR POP!) ----
+  const faceY = 2 + facePitchY;
+
+  // 1. Interior 3/4 angular nose (cross-fades cleanly out over 54°..69° right as profile silhouette nose emerges!)
+  if (!cfg.balaclava) {
+    const noseAlpha = smoothstepRange(1.20, 0.94, a);
+    if (noseAlpha > 0.02) {
+      const nx = 72 * sinT;
+      const hook = 15 * sinT; // Exact 0 at 0°, smoothly extends to ±13 at 3/4!
+      ctx.save();
+      ctx.globalAlpha = noseAlpha;
+      ctx.translate(nx, faceY);
+      ctx.scale(1, facePitchScaleY);
+      ctx.strokeStyle = CHAR_INK;
+      ctx.lineWidth = INNER_INK * 1.18;
+      ctx.beginPath();
+      ctx.moveTo(hook * 0.18, -8);
+      ctx.lineTo(hook, 12);
+      ctx.lineTo(hook * 0.12, 17);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // 2. Per-Eye Spherical Projection (Left & Right eyes glide smoothly around skull curvature!)
+  const projectedEyes: Array<{ side: -1 | 1; ex: number; sx: number; cosP: number }> = [];
+  for (const side of [-1, 1] as const) {
+    if (cfg.balaclava && cosT <= -0.12) continue;
+    const alphaEye = side * 0.53; // ±30.4°
+    const phi = wrapAnglePi(theta + alphaEye);
+    const cosP = Math.cos(phi);
+    if (cosP <= -0.06) continue;
+    const ex = 68 * Math.sin(phi);
+    const sx = Math.max(0.12, Math.pow(Math.max(0, cosP), 0.68));
+    const eAlpha = smoothstepRange(-0.06, 0.10, cosP);
+    projectedEyes.push({ side, ex, sx, cosP });
+
+    ctx.save();
+    ctx.globalAlpha = eAlpha;
+    ctx.translate(ex, faceY);
+    ctx.scale(sx, facePitchScaleY);
+    drawSingleEyeAndBrow(ctx, side, expr, blink, mouthOpen, lookX, lookY, liveT);
+    ctx.restore();
+  }
+
+  // 3. Mouth Spherical Projection (glides smoothly from front -> 3/4 -> profile front lip!)
+  if (!cfg.balaclava) {
+    const cosM = Math.cos(theta);
+    if (cosM > -0.15) {
+      const mAlpha = smoothstepRange(-0.15, 0.06, cosM);
+      const mx = 74 * sinT;
+      const msx = Math.max(0.32, Math.pow(Math.max(0, cosM), 0.62));
+      ctx.save();
+      ctx.globalAlpha = mAlpha;
+      ctx.translate(mx, faceY);
+      ctx.scale(msx, facePitchScaleY);
+      drawMouthNode(ctx, expr, mouthOpen, liveT);
+      ctx.restore();
+    }
+  } else if (expr === "shock" || expr === "awe_gasp" || expr === "happy_relief" || expr === "eager_grin") {
+    const cosM = Math.cos(theta);
+    if (cosM > 0.05) {
+      const mx = 74 * sinT;
+      const msx = Math.max(0.32, Math.pow(cosM, 0.62));
+      ctx.save();
+      ctx.translate(mx, faceY);
+      ctx.scale(msx, facePitchScaleY);
+      ctx.strokeStyle = "rgba(130, 150, 198, 0.34)";
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      if (expr === "happy_relief" || expr === "eager_grin") {
+        ctx.moveTo(-20, 40);
+        ctx.bezierCurveTo(-4, 54, 16, 54, 28, 38);
+      } else {
+        ctx.moveTo(-14, 46);
+        ctx.bezierCurveTo(-4, 38, 10, 38, 18, 46);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // 4. Optional Continuous 360° Glasses / Sunglasses (lenses + nose bridge + temple arms to ears!)
+  if (cfg.glasses || cfg.sunglasses) {
+    ctx.save();
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 6;
+    if (cfg.sunglasses) ctx.fillStyle = "rgba(18, 22, 34, 0.88)";
+    for (const pe of projectedEyes) {
+      if (pe.cosP < 0.08) continue;
+      ctx.save();
+      ctx.translate(pe.ex, faceY);
+      ctx.scale(pe.sx, facePitchScaleY);
+      ctx.beginPath();
+      ctx.moveTo(-24, -14);
+      ctx.lineTo(24, -14);
+      ctx.bezierCurveTo(28, 12, 18, 22, 0, 22);
+      ctx.bezierCurveTo(-18, 22, -28, 12, -24, -14);
+      ctx.closePath();
+      if (cfg.sunglasses) ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Temple arm back to matching ear when side of head is visible
+      const ear = ears.find((e) => e.side === pe.side);
+      if (ear && ear.ez > 0.20) {
+        const edgeX = pe.ex + pe.side * 22 * pe.sx;
+        ctx.beginPath();
+        ctx.moveTo(edgeX, faceY - 4 * facePitchScaleY);
+        ctx.lineTo(ear.ex, earY - 4);
+        ctx.stroke();
+      }
+    }
+    if (projectedEyes.length === 2 && projectedEyes[0].cosP > 0.14 && projectedEyes[1].cosP > 0.14) {
+      const lEdge = projectedEyes[0].ex + 22 * projectedEyes[0].sx;
+      const rEdge = projectedEyes[1].ex - 22 * projectedEyes[1].sx;
+      ctx.beginPath();
+      ctx.moveTo(lEdge, faceY - 4 * facePitchScaleY);
+      ctx.quadraticCurveTo((lEdge + rEdge) * 0.5, faceY - 8 * facePitchScaleY, rEdge, faceY - 4 * facePitchScaleY);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 5. Continuous 360° Interior Hair Cap, Bangs, Sideburns & Back-of-Head Hair!
+  if (!cfg.balaclava && cfg.hairStyle !== "scientist_bald" && cfg.hairStyle !== "beanie") {
+    ctx.save();
+    const hairPitchScaleY = hi > 0.01 ? 1 + hi * 0.42 : lo > 0.01 ? Math.max(0.68, 1 - lo * 0.28) : 1;
+    ctx.shadowColor = "rgba(62, 26, 32, 0.22)";
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetX = 1.0;
+    ctx.shadowOffsetY = 6;
+    ctx.fillStyle = cfg.hairColor;
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = OUTER_INK * 0.78;
+    ctx.lineJoin = "round";
+
+    const hSteps = 56;
+    ctx.beginPath();
+    ctx.moveTo(-125, -135);
+    ctx.lineTo(125, -135);
+    for (let i = hSteps; i >= 0; i--) {
+      const phi = -Math.PI * 0.5 + (i / hSteps) * Math.PI;
+      const x = 114 * Math.sin(phi);
+      const alpha = wrapAnglePi(phi - theta);
+      const rawY = sampleContinuousHairlineY(cfg, alpha);
+      const y = -108 + (rawY + 108) * hairPitchScaleY;
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowColor = "transparent";
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.stroke();
+
+    // Subtle warm crown sheen
+    const crownGlow = ctx.createRadialGradient(-12 + sinT * 14, -88, 10, 0, -82, 86);
+    crownGlow.addColorStop(0.0, "rgba(255, 224, 196, 0.105)");
+    crownGlow.addColorStop(0.65, "rgba(255, 224, 196, 0.032)");
+    crownGlow.addColorStop(1.0, "rgba(255, 224, 196, 0.0)");
+    ctx.fillStyle = crownGlow;
+    ctx.fillRect(-120, -130, 240, 96);
+    ctx.restore();
+  }
+
+  // Subtle underside jaw shadow plane on dramatic low-angle shots
+  if (lo > 0.25 && !cfg.balaclava) {
+    ctx.fillStyle = "rgba(43, 30, 77, 0.20)";
+    ctx.beginPath();
+    ctx.moveTo(-92, 66);
+    ctx.bezierCurveTo(-20, 78 - lo * 14, 20, 78 - lo * 14, 92, 66);
+    ctx.lineTo(96, 114);
+    ctx.lineTo(-96, 114);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.restore(); // end head clip
+
+  // Bold outer head silhouette ink (drawn cleanly over clipped features!)
+  headPath();
+  ctx.strokeStyle = CHAR_INK;
+  ctx.lineWidth = OUTER_INK;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.stroke();
+
+  // Exterior hair crown / bun / beanie / cap
+  const hairSway = liveT !== null ? Math.sin(liveT * 2.4 + 0.7) * 0.024 : 0;
+  ctx.save();
+  if (hairSway !== 0) {
+    ctx.translate(0, -82);
+    ctx.rotate(hairSway);
+    ctx.translate(0, 82);
+  }
+  if (hi > 0.01) {
+    ctx.translate(0, hi * 14);
+    ctx.scale(1 + hi * 0.05, 1 + hi * 0.14);
+  }
+  drawContinuousHairExterior(ctx, cfg, theta);
+  ctx.restore();
+
+  // Draw near ear(s) IN FRONT of head silhouette (`ez >= 0.16`)
+  for (const e of ears) {
+    if (e.ez >= 0.16) drawEarShape(e.ex, e.ez, e.outDir, true);
+  }
+
+  // Optional Sweat Drop anchored to temple longitude (`alpha = +0.92 rad`)
+  if (sweat) {
+    const phiS = wrapAnglePi(theta + 0.92);
+    const cosS = Math.cos(phiS);
+    if (cosS > 0.05) {
+      const sx = 86 * Math.sin(phiS);
+      const sy = -44 + (liveT !== null ? Math.sin(liveT * 4.5) * 3.5 : 0);
+      ctx.save();
+      ctx.globalAlpha = smoothstepRange(0.05, 0.25, cosS);
+      ctx.fillStyle = "#8ce4ff";
+      ctx.strokeStyle = CHAR_INK;
+      ctx.lineWidth = 4.6;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - 16);
+      ctx.bezierCurveTo(sx + 13, sy + 2, sx + 11, sy + 18, sx, sy + 18);
+      ctx.bezierCurveTo(sx - 11, sy + 18, sx - 13, sy + 2, sx, sy - 16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // Optional Tears anchored below each visible eye
+  if (tears) {
+    ctx.save();
+    ctx.fillStyle = "rgba(130, 212, 255, 0.88)";
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 3.8;
+    for (const pe of projectedEyes) {
+      if (pe.cosP < 0.15) continue;
+      const tx = pe.ex;
+      const ty = faceY + 18 * facePitchScaleY;
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.bezierCurveTo(tx + 9 * pe.sx, ty + 16, tx + 7 * pe.sx, ty + 28, tx, ty + 28);
+      ctx.bezierCurveTo(tx - 7 * pe.sx, ty + 28, tx - 9 * pe.sx, ty + 16, tx, ty);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  ctx.restore(); // end head pivot
+}
+
+/** Modular Head & Face Node (100% Bézier silhouette + modular hair, eyes, mouth sub-nodes!) */
 function drawHeadNode(
   ctx: CanvasRenderingContext2D,
   cfg: ModernCharConfig,
@@ -3579,6 +4804,8 @@ export function drawModernChar(
     mugState,
     cameraPitch = 0,
     cameraYaw,
+    signedCameraYaw,
+    headYaw = 0,
     partMask = "all",
     skipPitchLayoutShift = false,
     shoulderSpanOverride,
@@ -3597,11 +4824,16 @@ export function drawModernChar(
   const pitchHi = Math.max(0, pitch);
   const pitchLo = Math.max(0, -pitch);
 
-  // Fine 48-step (7.5°) procedural turnaround when `cameraYaw` (0..PI) is provided!
-  const hasContinuousYaw = cameraYaw !== undefined;
-  const yawDegRaw = hasContinuousYaw ? (Math.max(0, Math.min(Math.PI, cameraYaw)) * 180) / Math.PI : 0;
-  const yawDegQ = hasContinuousYaw ? Math.round(yawDegRaw / 7.5) * 7.5 : 0;
-  const yawRadQ = (yawDegQ * Math.PI) / 180;
+  // Fully continuous floating-point 360° turnaround (ZERO 7.5° quantization!)
+  const hasSignedYaw = signedCameraYaw !== undefined;
+  const hasContinuousYaw = hasSignedYaw || cameraYaw !== undefined;
+  const absYawRad = hasSignedYaw
+    ? Math.min(Math.PI, Math.abs(wrapAnglePi(signedCameraYaw)))
+    : cameraYaw !== undefined
+      ? Math.max(0, Math.min(Math.PI, cameraYaw))
+      : 0;
+  const yawDegRaw = (absYawRad * 180) / Math.PI;
+  const yawRadSmooth = absYawRad;
 
   const hasLive = liveTime !== undefined;
   const lt = hasLive ? liveTime + liveSeed * 1.73 : 0;
@@ -3624,11 +4856,11 @@ export function drawModernChar(
   const isCrawling = posture === "crawling";
   const isLying = posture === "lying";
 
-  const isProfile = hasContinuousYaw ? yawDegQ >= 82.5 && yawDegQ <= 101.25 : view === "profile";
-  const isBack = hasContinuousYaw ? yawDegQ > 161.25 : view === "back";
-  const isBack34 = hasContinuousYaw ? yawDegQ > 101.25 && yawDegQ <= 161.25 : view === "back_three_quarter";
-  const isThreeQuarter = hasContinuousYaw ? yawDegQ > 0 && yawDegQ < 82.5 : view === "three_quarter";
-  // Continuous turn34 (0.0 at 0° dead-front -> 0.96 at 82.5° deep 3/4), profileBlend (sin^1.4), and backT (0..1)!
+  const isProfile = hasContinuousYaw ? yawDegRaw >= 82.5 && yawDegRaw <= 101.25 : view === "profile";
+  const isBack = hasContinuousYaw ? yawDegRaw > 161.25 : view === "back";
+  const isBack34 = hasContinuousYaw ? yawDegRaw > 101.25 && yawDegRaw <= 161.25 : view === "back_three_quarter";
+  const isThreeQuarter = hasContinuousYaw ? yawDegRaw > 0 && yawDegRaw < 82.5 : view === "three_quarter";
+  // Continuous turn34, profileBlend, and backT (for legacy 2D body layers; head uses full 360° continuous theta!)
   const turn34 = hasContinuousYaw
     ? isProfile
       ? 1.0
@@ -3636,17 +4868,21 @@ export function drawModernChar(
         ? 0.0
         : isBack34
           ? 0.68
-          : (yawDegQ / 82.5) * 0.96
+          : (yawDegRaw / 82.5) * 0.96
     : isProfile
       ? 1.0
       : isThreeQuarter || isBack34
         ? 0.68
         : 0.34;
-  const profileBlend = hasContinuousYaw ? Math.pow(Math.sin(yawRadQ), 1.4) : isProfile ? 1 : 0;
-  const backT = hasContinuousYaw && isBack34 ? Math.max(0, Math.min(1, (yawDegQ - 101.25) / 60)) : 0.5;
+  const profileBlend = hasContinuousYaw ? Math.pow(Math.sin(yawRadSmooth), 1.4) : isProfile ? 1 : 0;
+  const backT = hasContinuousYaw && isBack34 ? Math.max(0, Math.min(1, (yawDegRaw - 101.25) / 60)) : 0.5;
+
+  // When rendering `partMask === "head_neck"` with `signedCameraYaw`, skip outer canvas mirror flip so
+  // headTilt, headShiftX, lookX, hair part & sweat stay 100% un-flipped across 0°!
+  const skipOuterFlip = partMask === "head_neck" && hasSignedYaw;
 
   ctx.save();
-  if ((hasContinuousYaw || isProfile || isThreeQuarter || isBack34) && facing === -1) {
+  if (!skipOuterFlip && (hasContinuousYaw || isProfile || isThreeQuarter || isBack34) && facing === -1) {
     ctx.translate(600, 0);
     ctx.scale(-1, 1);
   }
@@ -4042,7 +5278,16 @@ export function drawModernChar(
   const hipY = (isSeated && isProfile ? 708 : 756 - bob + (isSeated ? 44 : 0) + kneelDrop * 0.62) + pitchHipShift;
   const torsoTop = (isSeated && isProfile ? 334 : 362 - bob + (isSeated ? 44 : 0)) + kneelDrop - breathLift + pitchTorsoTopShift;
   const torsoBot = (isSeated && isProfile ? 698 : 762 - bob + (isSeated ? 44 : 0)) + kneelDrop * 0.85 + pitchTorsoBotShift;
-  const neckX = cx + (isBack ? 0 : turn34 * (skipPitchLayoutShift ? 4 : 10));
+  // Continuous neck X shift (smooth sin(theta) so crossing 0° or 161° NEVER snaps the head horizontally!)
+  const continuousBaseTheta = hasSignedYaw
+    ? wrapAnglePi(signedCameraYaw!)
+    : hasContinuousYaw
+      ? absYawRad
+      : 0;
+  const continuousHeadTheta = wrapAnglePi(continuousBaseTheta + headYaw + headShiftX * 0.14);
+  const neckX = hasContinuousYaw
+    ? cx + Math.sin(continuousBaseTheta) * (skipPitchLayoutShift ? 4 : 10)
+    : cx + (isBack ? 0 : turn34 * (skipPitchLayoutShift ? 4 : 10));
   const neckY = torsoTop - 4 + (skipPitchLayoutShift ? 0 : pitchHi * 22 - pitchLo * 8);
 
   // Pelvis displacement in floor space for grounded standing IK (restrained, anatomical ranges!)
@@ -4610,33 +5855,55 @@ export function drawModernChar(
 
   // ---- 5. HEAD NODE (MEDIUM: ~25% height, pivoted at NECK BASE `(neckX, neckY)`!) ----
   if (drawHeadNeck) {
-  drawHeadNode(
-    ctx,
-    cfg,
-    neckX,
-    neckY,
-    effHeadTilt,
-    headShiftX,
-    isProfile,
-    isBack,
-    turn34,
-    expr,
-    effBlink,
-    mouthOpen,
-    effLookX,
-    effLookY,
-    sweat,
-    tears,
-    hasLive ? lt : null,
-    undefined,
-    hasHoodieSandwich, // Neck already sandwiched cleanly between back hood/body and front collar!
-    false,
-    false,
-    pitch,
-    isBack34,
-    backT,
-    hasContinuousYaw
-  );
+    if (hasContinuousYaw) {
+      drawContinuousHeadNode(
+        ctx,
+        cfg,
+        neckX,
+        neckY,
+        effHeadTilt,
+        headShiftX,
+        continuousHeadTheta,
+        expr,
+        effBlink,
+        mouthOpen,
+        effLookX,
+        effLookY,
+        sweat,
+        tears,
+        hasLive ? lt : null,
+        hasHoodieSandwich,
+        pitch
+      );
+    } else {
+      drawHeadNode(
+        ctx,
+        cfg,
+        neckX,
+        neckY,
+        effHeadTilt,
+        headShiftX,
+        isProfile,
+        isBack,
+        turn34,
+        expr,
+        effBlink,
+        mouthOpen,
+        effLookX,
+        effLookY,
+        sweat,
+        tears,
+        hasLive ? lt : null,
+        undefined,
+        hasHoodieSandwich, // Neck already sandwiched cleanly between back hood/body and front collar!
+        false,
+        false,
+        pitch,
+        isBack34,
+        backT,
+        hasContinuousYaw
+      );
+    }
   } // end drawHeadNeck
 
   // ---- 6. FOREGROUND CONTACT LAYER (lifted near-arm mug/hand passing cleanly IN FRONT of chin/collar!) ----
