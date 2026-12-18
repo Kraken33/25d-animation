@@ -21,6 +21,10 @@ import { Ep13HackerGeist, EP13_FRAMES } from "./episodes/ep13-hacker-geist/Ep13H
 import { Ep14Bunker69, EP14_FRAMES } from "./episodes/ep14-bunker-69/Ep14Bunker69";
 import { Ep15SpeerUndSchild, EP15_FRAMES } from "./episodes/ep15-speer-und-schild/Ep15SpeerUndSchild";
 import { Ep16DerSchatten, EP16_FRAMES } from "./episodes/ep16-der-schatten/Ep16DerSchatten";
+import { Ep17Schlafexperiment, EP17_FRAMES } from "./episodes/ep17-schlafexperiment/Ep17Schlafexperiment";
+import { Ep18Aufzug07, EP18_FRAMES } from "./episodes/ep18-aufzug-07/Ep18Aufzug07";
+import { Ep19EtageMinusEins, EP19_FRAMES } from "./episodes/ep19-etage-minus-eins/Ep19EtageMinusEins";
+import { Ep20Banktresor, EP20_FRAMES } from "./episodes/ep20-banktresor/Ep20Banktresor";
 import { UpgradeTest, UPGRADE_TEST_FRAMES } from "./episodes/upgrade-test/UpgradeTest";
 import { Char3DTest, CHAR3D_TEST_FRAMES } from "./episodes/char3d-test/Char3DTest";
 import { PrinciplesDemo, PRINCIPLES_DEMO_FRAMES } from "./episodes/principles-demo/PrinciplesDemo";
@@ -337,6 +341,62 @@ export const RemotionRoot: React.FC = () => {
         id="Ep16DerSchatten"
         component={Ep16DerSchatten}
         durationInFrames={EP16_FRAMES}
+        fps={VIDEO_SPEC.fps}
+        width={VIDEO_SPEC.width}
+        height={VIDEO_SPEC.height}
+        defaultProps={
+          {
+            safeZone: "off",
+            subtitles: true,
+          } satisfies EpisodeRenderProps
+        }
+      />
+      <Composition
+        id="Ep17Schlafexperiment"
+        component={Ep17Schlafexperiment}
+        durationInFrames={EP17_FRAMES}
+        fps={VIDEO_SPEC.fps}
+        width={VIDEO_SPEC.width}
+        height={VIDEO_SPEC.height}
+        defaultProps={
+          {
+            safeZone: "off",
+            subtitles: true,
+          } satisfies EpisodeRenderProps
+        }
+      />
+      <Composition
+        id="Ep18Aufzug07"
+        component={Ep18Aufzug07}
+        durationInFrames={EP18_FRAMES}
+        fps={VIDEO_SPEC.fps}
+        width={VIDEO_SPEC.width}
+        height={VIDEO_SPEC.height}
+        defaultProps={
+          {
+            safeZone: "off",
+            subtitles: true,
+          } satisfies EpisodeRenderProps
+        }
+      />
+      <Composition
+        id="Ep19EtageMinusEins"
+        component={Ep19EtageMinusEins}
+        durationInFrames={EP19_FRAMES}
+        fps={VIDEO_SPEC.fps}
+        width={VIDEO_SPEC.width}
+        height={VIDEO_SPEC.height}
+        defaultProps={
+          {
+            safeZone: "off",
+            subtitles: true,
+          } satisfies EpisodeRenderProps
+        }
+      />
+      <Composition
+        id="Ep20Banktresor"
+        component={Ep20Banktresor}
+        durationInFrames={EP20_FRAMES}
         fps={VIDEO_SPEC.fps}
         width={VIDEO_SPEC.width}
         height={VIDEO_SPEC.height}

@@ -52,8 +52,8 @@ Distill from `episodes/<ep>/SCRIPT.md`:
    - **Mode B — Pure Visual Clash / Diegetic Sign Only (~25% of episodes):** Best when the visual standoff itself is instantly iconic without floating text (e.g., `ep15` Spear vs. Shield clash) OR when a glowing in-world LED counter/sign (`BUNKER 69`, `100°C`, `101 / 100`) sits natively in the scene.
 
 ### Step 1C — Generate 100% Original `@Кадры404`-Rule `9:16` Poster via `image-generator`
-Pass **ONLY our own character references**: `out/branding/youtube_avatar_1024x1024.png` (canonical recurring channel main character face, messy spiky dark-brown hair, chin stubble dots — ALWAYS keep the exact same main character across every episode cover!) + `out/<Composition>/hero_white_ref.png` (exact episode outfit colors/garment from `cast.ts`). Pass ZERO external thumbnails — invent a fresh, original composition tailored to `SCRIPT.md` enforcing every written `@Кадры404` rule:
-- **Same Recurring Main Character, Every Episode:** Always render the **exact same channel protagonist** (identical round peach face, messy spiky dark-brown hair `#3d2518`, subtle chin stubble dots, bold-ink cartoon identity from `out/branding/youtube_avatar_1024x1024.png`), dressed in the episode's specific outfit from `hero_white_ref.png`, drawn with thick crisp black ink outlines (`#0a0a0f`), expressive chunky cartoon hands, and cel-shaded highlights.
+Pass **ONLY our own character references**: `out/branding/canonical_hero_sheet.png` (our locked pure-white expressive comic model sheet establishing the exact face geometry, spiky dark-brown hair tufts `#3d2518`, nose, ears, eyebrows, chin stubble dots, chunky 4-finger hands, and torso/body proportions — **NEVER** drift face or body structure across episodes!) + `out/<Composition>/hero_white_ref.png` (exact episode outfit colors/garment from `cast.ts`). If `out/branding/canonical_hero_sheet.png` does not exist yet, generate it ONCE first on a pure `#ffffff` white background (1 full-body proportion anchor + 4 emotional busts) before creating any cover. Pass ZERO external thumbnails — invent a fresh, original composition tailored to `SCRIPT.md` enforcing every written `@Кадры404` rule:
+- **Exact Same Character Identity, Different Pose & Emotion:** Paint the **exact same person** from `out/branding/canonical_hero_sheet.png` (identical head contour, spiky dark-brown hair silhouette, nose, ears, chin stubble, and body structure), adapted into the episode's specific pose, extreme emotion, and outfit from `hero_white_ref.png`, drawn with thick crisp black ink outlines (`#0a0a0f`) and cel-shaded highlights.
 - **Dense 3-Layer Edge-to-Edge Drama (Zero Dead Space):**
   - `y: 48%–100%` (**Foreground**): Oversized close-up protagonist (head ~35–50% of frame width, bust/chest-up — never tiny full-body) in extreme reaction or sly scheming pose + signature tactile prop.
   - `y: 25%–58%` (**Midground**): Explosive visual conflict, standoff, crowd reaction, or glowing dilemma prop with crisp energy sparks/light blooms.
@@ -66,8 +66,19 @@ Pass **ONLY our own character references**: `out/branding/youtube_avatar_1024x10
   - **2 short ultra-bold italicized heavy cartoon uppercase German lines (`2–4` words total):** Line 1 pure **White (`#ffffff`)**; Line 2 vivid **Electric Yellow-Gold (`#ffe600` → `#ffb800`)**, slightly larger — both with ultra-thick black stroke + hard 3D drop shadow.
 - **Strict `3:4` Safe Band (`y: 13%–87%`):** Keep the headline badge (Mode A), central midground conflict, and foreground hero's full head + expressive hands/prop cleanly inside `y: 13%–87%`. Reserve `0%–13%` for top architecture/banners/sky and `87%–100%` for lower chest/table/anvil/floor continuation.
 
-### Step 1D — Export Both Formats & Visually Verify
-Resize the chosen poster to `1080×1920` (`out/<Comp>/cover.png`) and center-crop `y: 240..1680` to `1080×1440` (`out/<Comp>/cover_3x4.png`), then visually inspect **both** files via `read_file` to verify zero clipped text, zero Russian/typo artifacts, zero clipped head/hands/props in `3:4`, exact cast match, and unmistakable `@Кадры404` visual pop.
+### Step 1D — Export Both Formats, Stamp Trilogy Bar (If Series) & Visually Verify
+- **Standalone episodes:** Resize the chosen poster to `1080×1920` (`out/<Comp>/cover.png`) and center-crop `y: 240..1680` to `1080×1440` (`out/<Comp>/cover_3x4.png`).
+- **Connected multi-part series / trilogies (NEVER use `"Teil 1 / Teil 2 / Teil 3"` in titles or headlines!):** Keep a clean un-stamped copy as `out/<Comp>/cover_raw.jpg`, then stamp our pixel-identical bold-ink riveted brass-and-steel bottom series nameplate bar cleanly below the hero's chin (`y: 1546..1670`, right at the bottom edge of the `3:4` crop so it is unmistakable even at ~110px mobile profile grid width!) using `scripts/stamp_series_bar.py`:
+  ```bash
+  python3 scripts/stamp_series_bar.py \
+    --src out/<Comp>/cover_raw.jpg \
+    --out-dir out/<Comp> \
+    --series "AUFZUG 07" \
+    --tag "ETAGE 40" \
+    --accent red   # red | cyan | gold | green — shift color across the 3-column row!
+  ```
+  This exports both `out/<Comp>/cover.png` (`1080×1920`) and `out/<Comp>/cover_3x4.png` (`1080×1440`) automatically so all 3 thumbnails snap into one matching box-set row on TikTok and YouTube Shorts profile grids.
+- Visually inspect **both** `cover.png` and `cover_3x4.png` via `read_file` to verify zero clipped text, zero Russian/typo artifacts, zero overlap over the hero's chin/face/hands in `3:4`, exact canonical hero match with `out/branding/canonical_hero_sheet.png`, and unmistakable `@Кадры404` visual pop.
 
 ---
 

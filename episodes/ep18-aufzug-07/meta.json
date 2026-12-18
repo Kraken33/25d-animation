@@ -1,0 +1,23 @@
+{
+  "id": "ep18-aufzug-07",
+  "composition": "Ep18Aufzug07",
+  "series": {
+    "name": "AUFZUG 07",
+    "part": 1,
+    "role": "main",
+    "total_planned": 3,
+    "standalone": true
+  },
+  "title": "10 Menschen im Aufzug für 9… doch die Waage lügt 😨",
+  "character_rig": "2d_bezier_modernChar",
+  "target_duration_sec": 105.0,
+  "fps": 30,
+  "shots": 52,
+  "acts": [
+    { "act": 1, "name": "Hook & Übergewicht (680 KG)", "shots": "s01-s09", "start_s": 0.0, "end_s": 16.0 },
+    { "act": 2, "name": "Der logische Plan scheitert", "shots": "s10-s19", "start_s": 16.0, "end_s": 36.5 },
+    { "act": 3, "name": "Die Mittel-Anomalie (580 KG)", "shots": "s20-s28", "start_s": 36.5, "end_s": 53.0 },
+    { "act": 4, "name": "Verrat, Luke & Sturz", "shots": "s29-s39", "start_s": 53.0, "end_s": 75.5 },
+    { "act": 5, "name": "Halle, Labor & Etage -1 (8 Stühle)", "shots": "s40-s52", "start_s": 75.5, "end_s": 105.0 }
+  ]
+}

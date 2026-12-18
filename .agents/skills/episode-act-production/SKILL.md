@@ -24,6 +24,11 @@ Consult [references/animation-and-camera-patterns.md](./references/animation-and
   - Use `autoViewFromCamera(charPos, charFacingYaw, camPos)` (or explicit `cameraYaw` / `cameraPitch`) under steep high/low/orbiting cameras so 2D cards never look like tilted flat cardboard.
   - Omit `liveTime` / use `idlePersonality(t, "frozen")` on paralyzed/frozen characters.
   - Use `view: "profile"` + `facing: 1 | -1` for sideways movement; set `walkPhase: 0` whenever stationary.
+- **Dense Architectural Set Detailing — Zero Bare Gray Walls (MANDATORY):**
+  - Never build empty monochrome/flat-gray rooms where 40–70% of a frame reads as blank concrete or void. Bake rich multi-depth set dressing into every 3D set from the initial build:
+    - **Walls & Ceilings:** Synchronous procedural Canvas2D wall textures (panel seams, concrete joints, stenciled room/sector signage, contrasting lower wainscot/dado + hazard stripes), vertical steel I-beams/columns, wall-mounted pipes/conduits, ducts, cable trays, and recessed ceiling lights.
+    - **Midground & Floor Props:** Crates, safety cones, desks with swivel chairs, glowing LED server/telemetry racks, dossiers/monitors, handrails, and control consoles placed so wide reveals AND tight character shots always have atmospheric architectural depth behind the subject.
+  - **Self-Check Gate:** During Act still inspection, immediately flag and dress any shot where `> 35%` of the frame reads as plain bare wall before rendering `actN.mp4`.
 - **3D Geometry, Lighting & Texture Hygiene (Pre-Flight):**
   - **Zero Z-Fighting Shimmer:** Trim abutting room floors cleanly at thresholds (never overlap two floors at `y = 0`); place glass panels & decals `≥ 0.03 m` proud of doorframes/walls.
   - **Zero Clipping:** Seat characters `≥ 0.25 m` behind table back edges; keep moving belts/props `≥ 0.8 m` clear of characters; verify hat/toque attachment Y via still (`~1.38` on standard rigs).
