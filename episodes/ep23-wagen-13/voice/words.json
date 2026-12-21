@@ -1,0 +1,1478 @@
+[
+  {
+    "w": "Die",
+    "s": 0.08,
+    "e": 0.285,
+    "accent": false
+  },
+  {
+    "w": "Glastür",
+    "s": 0.285,
+    "e": 0.715,
+    "accent": false
+  },
+  {
+    "w": "knallt",
+    "s": 0.715,
+    "e": 0.983,
+    "accent": false
+  },
+  {
+    "w": "zu.",
+    "s": 0.983,
+    "e": 1.167,
+    "accent": false
+  },
+  {
+    "w": "Rot",
+    "s": 1.167,
+    "e": 1.371,
+    "accent": false
+  },
+  {
+    "w": "blinkt",
+    "s": 1.371,
+    "e": 1.639,
+    "accent": false
+  },
+  {
+    "w": "auf:",
+    "s": 1.639,
+    "e": 1.844,
+    "accent": false
+  },
+  {
+    "w": "GESPERRT.",
+    "s": 1.844,
+    "e": 2.296,
+    "accent": true
+  },
+  {
+    "w": "Zuguhr:",
+    "s": 2.46,
+    "e": 3.384,
+    "accent": false
+  },
+  {
+    "w": "02:14.",
+    "s": 3.384,
+    "e": 4.15,
+    "accent": true
+  },
+  {
+    "w": "Dein",
+    "s": 4.36,
+    "e": 4.65,
+    "accent": false
+  },
+  {
+    "w": "letzter",
+    "s": 4.65,
+    "e": 5.203,
+    "accent": false
+  },
+  {
+    "w": "Nacht-ICE",
+    "s": 5.203,
+    "e": 5.965,
+    "accent": false
+  },
+  {
+    "w": "rast",
+    "s": 5.965,
+    "e": 6.255,
+    "accent": false
+  },
+  {
+    "w": "ins",
+    "s": 6.255,
+    "e": 6.518,
+    "accent": false
+  },
+  {
+    "w": "Dunkel.",
+    "s": 6.518,
+    "e": 7.044,
+    "accent": false
+  },
+  {
+    "w": "Dein",
+    "s": 7.36,
+    "e": 7.589,
+    "accent": false
+  },
+  {
+    "w": "Handy",
+    "s": 7.589,
+    "e": 7.982,
+    "accent": false
+  },
+  {
+    "w": "brummt:",
+    "s": 7.982,
+    "e": 8.253,
+    "accent": false
+  },
+  {
+    "w": "Nachtzug-Chat",
+    "s": 8.253,
+    "e": 8.939,
+    "accent": false
+  },
+  {
+    "w": "von",
+    "s": 8.939,
+    "e": 9.147,
+    "accent": false
+  },
+  {
+    "w": "Platz",
+    "s": 9.147,
+    "e": 9.397,
+    "accent": false
+  },
+  {
+    "w": "41.",
+    "s": 9.397,
+    "e": 9.626,
+    "accent": false
+  },
+  {
+    "w": "Regel",
+    "s": 9.86,
+    "e": 10.398,
+    "accent": true
+  },
+  {
+    "w": "1:",
+    "s": 10.398,
+    "e": 10.711,
+    "accent": true
+  },
+  {
+    "w": "Sprich",
+    "s": 10.711,
+    "e": 11.082,
+    "accent": false
+  },
+  {
+    "w": "kein",
+    "s": 11.082,
+    "e": 11.395,
+    "accent": false
+  },
+  {
+    "w": "Wort",
+    "s": 11.395,
+    "e": 11.708,
+    "accent": false
+  },
+  {
+    "w": "laut.",
+    "s": 11.708,
+    "e": 12.021,
+    "accent": false
+  },
+  {
+    "w": "Gegenüber",
+    "s": 12.46,
+    "e": 13.293,
+    "accent": false
+  },
+  {
+    "w": "sitzt",
+    "s": 13.293,
+    "e": 13.566,
+    "accent": false
+  },
+  {
+    "w": "Clara.",
+    "s": 13.566,
+    "e": 13.994,
+    "accent": false
+  },
+  {
+    "w": "Stumm",
+    "s": 14.86,
+    "e": 15.07,
+    "accent": false
+  },
+  {
+    "w": "zeigt",
+    "s": 15.07,
+    "e": 15.281,
+    "accent": false
+  },
+  {
+    "w": "sie",
+    "s": 15.281,
+    "e": 15.455,
+    "accent": false
+  },
+  {
+    "w": "die",
+    "s": 15.455,
+    "e": 15.629,
+    "accent": false
+  },
+  {
+    "w": "Türkamera",
+    "s": 15.629,
+    "e": 16.272,
+    "accent": false
+  },
+  {
+    "w": "auf",
+    "s": 16.272,
+    "e": 16.447,
+    "accent": false
+  },
+  {
+    "w": "ihrem",
+    "s": 16.447,
+    "e": 16.777,
+    "accent": false
+  },
+  {
+    "w": "Tablet.",
+    "s": 16.777,
+    "e": 17.126,
+    "accent": false
+  },
+  {
+    "w": "Hinter",
+    "s": 17.36,
+    "e": 17.763,
+    "accent": false
+  },
+  {
+    "w": "dir",
+    "s": 17.763,
+    "e": 17.964,
+    "accent": false
+  },
+  {
+    "w": "ruft",
+    "s": 17.964,
+    "e": 18.187,
+    "accent": false
+  },
+  {
+    "w": "Felix",
+    "s": 18.187,
+    "e": 18.569,
+    "accent": false
+  },
+  {
+    "w": "panisch:",
+    "s": 18.569,
+    "e": 18.993,
+    "accent": false
+  },
+  {
+    "w": "„Hallo?",
+    "s": 18.993,
+    "e": 19.375,
+    "accent": false
+  },
+  {
+    "w": "Hört",
+    "s": 19.375,
+    "e": 19.597,
+    "accent": false
+  },
+  {
+    "w": "uns",
+    "s": 19.597,
+    "e": 19.799,
+    "accent": false
+  },
+  {
+    "w": "jemand?“",
+    "s": 19.799,
+    "e": 20.202,
+    "accent": false
+  },
+  {
+    "w": "Das",
+    "s": 20.46,
+    "e": 20.739,
+    "accent": false
+  },
+  {
+    "w": "Licht",
+    "s": 20.739,
+    "e": 21.075,
+    "accent": false
+  },
+  {
+    "w": "zuckt",
+    "s": 21.075,
+    "e": 21.411,
+    "accent": false
+  },
+  {
+    "w": "rot.",
+    "s": 21.411,
+    "e": 21.69,
+    "accent": false
+  },
+  {
+    "w": "3",
+    "s": 21.86,
+    "e": 21.999,
+    "accent": false
+  },
+  {
+    "w": "Sekunden",
+    "s": 21.999,
+    "e": 22.364,
+    "accent": false
+  },
+  {
+    "w": "später",
+    "s": 22.364,
+    "e": 22.616,
+    "accent": false
+  },
+  {
+    "w": "antwortet",
+    "s": 22.616,
+    "e": 22.994,
+    "accent": false
+  },
+  {
+    "w": "Felix’",
+    "s": 22.994,
+    "e": 23.233,
+    "accent": false
+  },
+  {
+    "w": "eigene",
+    "s": 23.233,
+    "e": 23.572,
+    "accent": false
+  },
+  {
+    "w": "Stimme",
+    "s": 23.572,
+    "e": 23.824,
+    "accent": false
+  },
+  {
+    "w": "von",
+    "s": 23.824,
+    "e": 23.95,
+    "accent": false
+  },
+  {
+    "w": "draußen:",
+    "s": 23.95,
+    "e": 24.215,
+    "accent": false
+  },
+  {
+    "w": "„Hallo?",
+    "s": 24.215,
+    "e": 24.453,
+    "accent": false
+  },
+  {
+    "w": "Hört",
+    "s": 24.453,
+    "e": 24.592,
+    "accent": false
+  },
+  {
+    "w": "uns",
+    "s": 24.592,
+    "e": 24.718,
+    "accent": false
+  },
+  {
+    "w": "jemand?“",
+    "s": 24.718,
+    "e": 24.97,
+    "accent": false
+  },
+  {
+    "w": "Regel",
+    "s": 25.28,
+    "e": 25.689,
+    "accent": true
+  },
+  {
+    "w": "2:",
+    "s": 25.689,
+    "e": 25.927,
+    "accent": true
+  },
+  {
+    "w": "Schau",
+    "s": 25.927,
+    "e": 26.188,
+    "accent": false
+  },
+  {
+    "w": "draußen",
+    "s": 26.188,
+    "e": 26.642,
+    "accent": false
+  },
+  {
+    "w": "nie",
+    "s": 26.642,
+    "e": 26.858,
+    "accent": false
+  },
+  {
+    "w": "ins",
+    "s": 26.858,
+    "e": 27.073,
+    "accent": false
+  },
+  {
+    "w": "Gesicht,",
+    "s": 27.073,
+    "e": 27.527,
+    "accent": false
+  },
+  {
+    "w": "nur",
+    "s": 27.527,
+    "e": 27.743,
+    "accent": false
+  },
+  {
+    "w": "auf",
+    "s": 27.743,
+    "e": 27.959,
+    "accent": false
+  },
+  {
+    "w": "die",
+    "s": 27.959,
+    "e": 28.175,
+    "accent": false
+  },
+  {
+    "w": "Uhr.",
+    "s": 28.175,
+    "e": 28.39,
+    "accent": false
+  },
+  {
+    "w": "Stroboskoplicht.",
+    "s": 28.66,
+    "e": 29.331,
+    "accent": false
+  },
+  {
+    "w": "Herr",
+    "s": 29.331,
+    "e": 29.503,
+    "accent": false
+  },
+  {
+    "w": "Brandt",
+    "s": 29.503,
+    "e": 29.707,
+    "accent": false
+  },
+  {
+    "w": "hämmert",
+    "s": 29.707,
+    "e": 30.034,
+    "accent": false
+  },
+  {
+    "w": "ans",
+    "s": 30.034,
+    "e": 30.19,
+    "accent": false
+  },
+  {
+    "w": "Glas.",
+    "s": 30.19,
+    "e": 30.362,
+    "accent": false
+  },
+  {
+    "w": "Klopf.",
+    "s": 30.362,
+    "e": 30.55,
+    "accent": true
+  },
+  {
+    "w": "Klopf.",
+    "s": 30.55,
+    "e": 30.738,
+    "accent": true
+  },
+  {
+    "w": "Rumms.",
+    "s": 30.738,
+    "e": 30.926,
+    "accent": true
+  },
+  {
+    "w": "„Hilfe!",
+    "s": 31.16,
+    "e": 31.976,
+    "accent": true
+  },
+  {
+    "w": "Es",
+    "s": 31.976,
+    "e": 32.361,
+    "accent": false
+  },
+  {
+    "w": "brennt!“",
+    "s": 32.361,
+    "e": 32.925,
+    "accent": true
+  },
+  {
+    "w": "Du",
+    "s": 33.66,
+    "e": 33.888,
+    "accent": false
+  },
+  {
+    "w": "starrst",
+    "s": 33.888,
+    "e": 34.248,
+    "accent": false
+  },
+  {
+    "w": "stur",
+    "s": 34.248,
+    "e": 34.529,
+    "accent": false
+  },
+  {
+    "w": "auf",
+    "s": 34.529,
+    "e": 34.784,
+    "accent": false
+  },
+  {
+    "w": "sein",
+    "s": 34.784,
+    "e": 35.065,
+    "accent": false
+  },
+  {
+    "w": "Display:",
+    "s": 35.065,
+    "e": 35.6,
+    "accent": false
+  },
+  {
+    "w": "02:14.",
+    "s": 35.6,
+    "e": 36.022,
+    "accent": true
+  },
+  {
+    "w": "Über",
+    "s": 36.26,
+    "e": 36.737,
+    "accent": false
+  },
+  {
+    "w": "ihm",
+    "s": 36.737,
+    "e": 37.003,
+    "accent": false
+  },
+  {
+    "w": "springt",
+    "s": 37.003,
+    "e": 37.38,
+    "accent": false
+  },
+  {
+    "w": "die",
+    "s": 37.38,
+    "e": 37.646,
+    "accent": false
+  },
+  {
+    "w": "Zuguhr",
+    "s": 37.646,
+    "e": 38.178,
+    "accent": false
+  },
+  {
+    "w": "auf",
+    "s": 38.86,
+    "e": 39.585,
+    "accent": false
+  },
+  {
+    "w": "02:15.",
+    "s": 39.585,
+    "e": 40.786,
+    "accent": true
+  },
+  {
+    "w": "Regel",
+    "s": 42.08,
+    "e": 42.393,
+    "accent": true
+  },
+  {
+    "w": "3:",
+    "s": 42.393,
+    "e": 42.574,
+    "accent": true
+  },
+  {
+    "w": "Zähl",
+    "s": 42.574,
+    "e": 42.756,
+    "accent": false
+  },
+  {
+    "w": "die",
+    "s": 42.756,
+    "e": 42.921,
+    "accent": false
+  },
+  {
+    "w": "Menschen.",
+    "s": 42.921,
+    "e": 43.285,
+    "accent": false
+  },
+  {
+    "w": "Fehlt",
+    "s": 43.285,
+    "e": 43.483,
+    "accent": false
+  },
+  {
+    "w": "einer,",
+    "s": 43.483,
+    "e": 43.796,
+    "accent": false
+  },
+  {
+    "w": "bleib",
+    "s": 43.796,
+    "e": 43.995,
+    "accent": false
+  },
+  {
+    "w": "weg",
+    "s": 43.995,
+    "e": 44.16,
+    "accent": false
+  },
+  {
+    "w": "vom",
+    "s": 44.16,
+    "e": 44.324,
+    "accent": false
+  },
+  {
+    "w": "Fenster",
+    "s": 44.324,
+    "e": 44.671,
+    "accent": false
+  },
+  {
+    "w": "–",
+    "s": 44.671,
+    "e": 44.716,
+    "accent": false
+  },
+  {
+    "w": "halt",
+    "s": 44.716,
+    "e": 44.898,
+    "accent": false
+  },
+  {
+    "w": "den",
+    "s": 44.898,
+    "e": 45.063,
+    "accent": false
+  },
+  {
+    "w": "Riegel",
+    "s": 45.063,
+    "e": 45.393,
+    "accent": false
+  },
+  {
+    "w": "fest!",
+    "s": 45.393,
+    "e": 45.574,
+    "accent": false
+  },
+  {
+    "w": "Du,",
+    "s": 45.86,
+    "e": 46.087,
+    "accent": false
+  },
+  {
+    "w": "Clara,",
+    "s": 46.087,
+    "e": 46.566,
+    "accent": false
+  },
+  {
+    "w": "Felix",
+    "s": 46.566,
+    "e": 47.046,
+    "accent": false
+  },
+  {
+    "w": "–",
+    "s": 47.046,
+    "e": 47.116,
+    "accent": false
+  },
+  {
+    "w": "3.",
+    "s": 47.116,
+    "e": 47.395,
+    "accent": false
+  },
+  {
+    "w": "Eine",
+    "s": 48.26,
+    "e": 48.577,
+    "accent": false
+  },
+  {
+    "w": "Sekunde",
+    "s": 48.577,
+    "e": 49.07,
+    "accent": false
+  },
+  {
+    "w": "stockdunkel.",
+    "s": 49.07,
+    "e": 49.636,
+    "accent": false
+  },
+  {
+    "w": "Licht",
+    "s": 49.86,
+    "e": 50.234,
+    "accent": false
+  },
+  {
+    "w": "an.",
+    "s": 50.234,
+    "e": 50.512,
+    "accent": false
+  },
+  {
+    "w": "Zuguhr:",
+    "s": 50.512,
+    "e": 51.132,
+    "accent": false
+  },
+  {
+    "w": "02:16.",
+    "s": 51.132,
+    "e": 51.646,
+    "accent": true
+  },
+  {
+    "w": "Nur",
+    "s": 51.86,
+    "e": 52.231,
+    "accent": false
+  },
+  {
+    "w": "noch",
+    "s": 52.231,
+    "e": 52.641,
+    "accent": false
+  },
+  {
+    "w": "2.",
+    "s": 52.641,
+    "e": 53.051,
+    "accent": false
+  },
+  {
+    "w": "Auf",
+    "s": 53.66,
+    "e": 53.809,
+    "accent": false
+  },
+  {
+    "w": "Felix’",
+    "s": 53.809,
+    "e": 54.092,
+    "accent": false
+  },
+  {
+    "w": "Sitz",
+    "s": 54.092,
+    "e": 54.256,
+    "accent": false
+  },
+  {
+    "w": "liegt",
+    "s": 54.256,
+    "e": 54.436,
+    "accent": false
+  },
+  {
+    "w": "bloß",
+    "s": 54.436,
+    "e": 54.601,
+    "accent": false
+  },
+  {
+    "w": "noch",
+    "s": 54.601,
+    "e": 54.765,
+    "accent": false
+  },
+  {
+    "w": "sein",
+    "s": 54.765,
+    "e": 54.93,
+    "accent": false
+  },
+  {
+    "w": "roter",
+    "s": 54.93,
+    "e": 55.213,
+    "accent": false
+  },
+  {
+    "w": "Rucksack.",
+    "s": 55.213,
+    "e": 55.542,
+    "accent": true
+  },
+  {
+    "w": "Clara",
+    "s": 55.76,
+    "e": 56.011,
+    "accent": true
+  },
+  {
+    "w": "presst",
+    "s": 56.011,
+    "e": 56.185,
+    "accent": false
+  },
+  {
+    "w": "die",
+    "s": 56.185,
+    "e": 56.317,
+    "accent": false
+  },
+  {
+    "w": "Lippen",
+    "s": 56.317,
+    "e": 56.582,
+    "accent": false
+  },
+  {
+    "w": "zusammen.",
+    "s": 56.582,
+    "e": 56.965,
+    "accent": false
+  },
+  {
+    "w": "Regel",
+    "s": 57.28,
+    "e": 57.605,
+    "accent": true
+  },
+  {
+    "w": "4:",
+    "s": 57.605,
+    "e": 57.795,
+    "accent": true
+  },
+  {
+    "w": "Verlier",
+    "s": 57.795,
+    "e": 58.155,
+    "accent": false
+  },
+  {
+    "w": "den",
+    "s": 58.155,
+    "e": 58.327,
+    "accent": false
+  },
+  {
+    "w": "roten",
+    "s": 58.327,
+    "e": 58.652,
+    "accent": false
+  },
+  {
+    "w": "Türriegel",
+    "s": 58.652,
+    "e": 59.167,
+    "accent": false
+  },
+  {
+    "w": "nie",
+    "s": 59.167,
+    "e": 59.338,
+    "accent": false
+  },
+  {
+    "w": "aus",
+    "s": 59.338,
+    "e": 59.51,
+    "accent": false
+  },
+  {
+    "w": "den",
+    "s": 59.51,
+    "e": 59.681,
+    "accent": false
+  },
+  {
+    "w": "Augen.",
+    "s": 59.681,
+    "e": 60.006,
+    "accent": false
+  },
+  {
+    "w": "Ohne",
+    "s": 60.26,
+    "e": 60.701,
+    "accent": false
+  },
+  {
+    "w": "echte",
+    "s": 60.701,
+    "e": 61.167,
+    "accent": false
+  },
+  {
+    "w": "Dienstkarte",
+    "s": 61.167,
+    "e": 61.955,
+    "accent": false
+  },
+  {
+    "w": "bleibt",
+    "s": 61.955,
+    "e": 62.277,
+    "accent": false
+  },
+  {
+    "w": "er",
+    "s": 62.277,
+    "e": 62.497,
+    "accent": false
+  },
+  {
+    "w": "zu.",
+    "s": 62.497,
+    "e": 62.718,
+    "accent": false
+  },
+  {
+    "w": "Die",
+    "s": 62.96,
+    "e": 63.21,
+    "accent": false
+  },
+  {
+    "w": "Klinke",
+    "s": 63.21,
+    "e": 63.711,
+    "accent": false
+  },
+  {
+    "w": "ruckelt",
+    "s": 63.711,
+    "e": 64.237,
+    "accent": false
+  },
+  {
+    "w": "wild.",
+    "s": 64.237,
+    "e": 64.513,
+    "accent": false
+  },
+  {
+    "w": "Das",
+    "s": 65.16,
+    "e": 65.41,
+    "accent": false
+  },
+  {
+    "w": "Schloss",
+    "s": 65.41,
+    "e": 65.764,
+    "accent": false
+  },
+  {
+    "w": "flackert",
+    "s": 65.764,
+    "e": 66.316,
+    "accent": false
+  },
+  {
+    "w": "gelb.",
+    "s": 66.316,
+    "e": 66.592,
+    "accent": false
+  },
+  {
+    "w": "Clara",
+    "s": 67.06,
+    "e": 67.469,
+    "accent": true
+  },
+  {
+    "w": "stürzt",
+    "s": 67.469,
+    "e": 67.751,
+    "accent": false
+  },
+  {
+    "w": "vor",
+    "s": 67.751,
+    "e": 67.966,
+    "accent": false
+  },
+  {
+    "w": "und",
+    "s": 67.966,
+    "e": 68.182,
+    "accent": false
+  },
+  {
+    "w": "reißt",
+    "s": 68.182,
+    "e": 68.442,
+    "accent": false
+  },
+  {
+    "w": "den",
+    "s": 68.442,
+    "e": 68.657,
+    "accent": false
+  },
+  {
+    "w": "Bolzen",
+    "s": 68.657,
+    "e": 69.088,
+    "accent": false
+  },
+  {
+    "w": "hoch.",
+    "s": 69.088,
+    "e": 69.326,
+    "accent": false
+  },
+  {
+    "w": "Klick.",
+    "s": 69.56,
+    "e": 69.984,
+    "accent": true
+  },
+  {
+    "w": "Wieder",
+    "s": 69.984,
+    "e": 70.687,
+    "accent": false
+  },
+  {
+    "w": "rot.",
+    "s": 70.687,
+    "e": 71.038,
+    "accent": false
+  },
+  {
+    "w": "Regel",
+    "s": 71.28,
+    "e": 71.686,
+    "accent": true
+  },
+  {
+    "w": "5:",
+    "s": 71.686,
+    "e": 71.923,
+    "accent": true
+  },
+  {
+    "w": "Zählt",
+    "s": 71.923,
+    "e": 72.181,
+    "accent": false
+  },
+  {
+    "w": "jemand",
+    "s": 72.181,
+    "e": 72.61,
+    "accent": false
+  },
+  {
+    "w": "bis",
+    "s": 72.61,
+    "e": 72.824,
+    "accent": false
+  },
+  {
+    "w": "null,",
+    "s": 72.824,
+    "e": 73.06,
+    "accent": false
+  },
+  {
+    "w": "prüf",
+    "s": 73.06,
+    "e": 73.297,
+    "accent": false
+  },
+  {
+    "w": "die",
+    "s": 73.297,
+    "e": 73.511,
+    "accent": false
+  },
+  {
+    "w": "Uhr,",
+    "s": 73.511,
+    "e": 73.725,
+    "accent": false
+  },
+  {
+    "w": "bevor",
+    "s": 73.725,
+    "e": 74.132,
+    "accent": false
+  },
+  {
+    "w": "du",
+    "s": 74.132,
+    "e": 74.324,
+    "accent": false
+  },
+  {
+    "w": "gehst!",
+    "s": 74.324,
+    "e": 74.582,
+    "accent": false
+  },
+  {
+    "w": "Piep!",
+    "s": 74.86,
+    "e": 75.062,
+    "accent": true
+  },
+  {
+    "w": "Eine",
+    "s": 75.062,
+    "e": 75.39,
+    "accent": false
+  },
+  {
+    "w": "grüne",
+    "s": 75.39,
+    "e": 75.738,
+    "accent": false
+  },
+  {
+    "w": "Karte",
+    "s": 75.738,
+    "e": 76.085,
+    "accent": false
+  },
+  {
+    "w": "entriegelt",
+    "s": 76.085,
+    "e": 76.653,
+    "accent": false
+  },
+  {
+    "w": "die",
+    "s": 76.653,
+    "e": 76.836,
+    "accent": false
+  },
+  {
+    "w": "Glastür.",
+    "s": 76.836,
+    "e": 77.222,
+    "accent": false
+  },
+  {
+    "w": "Eine",
+    "s": 77.46,
+    "e": 77.887,
+    "accent": false
+  },
+  {
+    "w": "echte",
+    "s": 77.887,
+    "e": 78.339,
+    "accent": false
+  },
+  {
+    "w": "Karte!",
+    "s": 78.339,
+    "e": 78.791,
+    "accent": false
+  },
+  {
+    "w": "Weber",
+    "s": 79.26,
+    "e": 79.675,
+    "accent": true
+  },
+  {
+    "w": "ruft:",
+    "s": 79.675,
+    "e": 79.917,
+    "accent": false
+  },
+  {
+    "w": "„Raus!",
+    "s": 79.917,
+    "e": 80.158,
+    "accent": true
+  },
+  {
+    "w": "Abkopplung",
+    "s": 80.158,
+    "e": 80.838,
+    "accent": false
+  },
+  {
+    "w": "in",
+    "s": 80.838,
+    "e": 81.034,
+    "accent": false
+  },
+  {
+    "w": "10",
+    "s": 81.034,
+    "e": 81.276,
+    "accent": true
+  },
+  {
+    "w": "Sekunden!“",
+    "s": 81.276,
+    "e": 81.91,
+    "accent": false
+  },
+  {
+    "w": "Funken",
+    "s": 82.16,
+    "e": 82.776,
+    "accent": false
+  },
+  {
+    "w": "sprühen.",
+    "s": 82.776,
+    "e": 83.423,
+    "accent": false
+  },
+  {
+    "w": "Klopf.",
+    "s": 83.96,
+    "e": 84.258,
+    "accent": true
+  },
+  {
+    "w": "Klopf.",
+    "s": 84.258,
+    "e": 84.556,
+    "accent": true
+  },
+  {
+    "w": "Rumms.",
+    "s": 84.556,
+    "e": 84.854,
+    "accent": true
+  },
+  {
+    "w": "Derselbe",
+    "s": 84.854,
+    "e": 85.569,
+    "accent": false
+  },
+  {
+    "w": "Takt.",
+    "s": 85.569,
+    "e": 85.842,
+    "accent": true
+  },
+  {
+    "w": "Ihr",
+    "s": 86.06,
+    "e": 86.397,
+    "accent": false
+  },
+  {
+    "w": "Tablet",
+    "s": 86.397,
+    "e": 87.072,
+    "accent": false
+  },
+  {
+    "w": "zeigt:",
+    "s": 87.072,
+    "e": 87.479,
+    "accent": false
+  },
+  {
+    "w": "02:14.",
+    "s": 87.479,
+    "e": 88.038,
+    "accent": true
+  },
+  {
+    "w": "Die",
+    "s": 88.26,
+    "e": 88.644,
+    "accent": false
+  },
+  {
+    "w": "Zuguhr:",
+    "s": 88.644,
+    "e": 89.411,
+    "accent": false
+  },
+  {
+    "w": "02:19.",
+    "s": 89.411,
+    "e": 90.046,
+    "accent": true
+  },
+  {
+    "w": "Was",
+    "s": 90.26,
+    "e": 90.678,
+    "accent": false
+  },
+  {
+    "w": "tust",
+    "s": 90.678,
+    "e": 91.139,
+    "accent": false
+  },
+  {
+    "w": "du?",
+    "s": 91.139,
+    "e": 91.514,
+    "accent": false
+  },
+  {
+    "w": "A:",
+    "s": 92.26,
+    "e": 92.384,
+    "accent": true
+  },
+  {
+    "w": "Mit",
+    "s": 92.384,
+    "e": 92.539,
+    "accent": false
+  },
+  {
+    "w": "Weber",
+    "s": 92.539,
+    "e": 92.835,
+    "accent": true
+  },
+  {
+    "w": "raus,",
+    "s": 92.835,
+    "e": 93.007,
+    "accent": false
+  },
+  {
+    "w": "bevor",
+    "s": 93.007,
+    "e": 93.303,
+    "accent": false
+  },
+  {
+    "w": "Wagen",
+    "s": 93.303,
+    "e": 93.598,
+    "accent": false
+  },
+  {
+    "w": "13",
+    "s": 93.598,
+    "e": 93.77,
+    "accent": false
+  },
+  {
+    "w": "abkoppelt.",
+    "s": 93.77,
+    "e": 94.238,
+    "accent": false
+  },
+  {
+    "w": "Oder",
+    "s": 94.46,
+    "e": 94.819,
+    "accent": false
+  },
+  {
+    "w": "B:",
+    "s": 94.819,
+    "e": 94.93,
+    "accent": true
+  },
+  {
+    "w": "Bei",
+    "s": 94.93,
+    "e": 95.13,
+    "accent": false
+  },
+  {
+    "w": "Clara",
+    "s": 95.13,
+    "e": 95.51,
+    "accent": true
+  },
+  {
+    "w": "bleiben,",
+    "s": 95.51,
+    "e": 95.931,
+    "accent": false
+  },
+  {
+    "w": "weil",
+    "s": 95.931,
+    "e": 96.152,
+    "accent": false
+  },
+  {
+    "w": "Webers",
+    "s": 96.152,
+    "e": 96.552,
+    "accent": false
+  },
+  {
+    "w": "Uhr",
+    "s": 96.552,
+    "e": 96.753,
+    "accent": false
+  },
+  {
+    "w": "steht.",
+    "s": 96.753,
+    "e": 96.994,
+    "accent": true
+  }
+]

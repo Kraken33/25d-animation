@@ -10,7 +10,7 @@ Checks:
 - Over-tagging (>2 tags per sentence or overly long bracket cues)
 - Bare digits or symbols that may mispronounce in German TTS
 - Excess ALL-CAPS runs
-- Spoken word count and estimated duration against the 65-95s Shorts target (>60s TikTok DE rule)
+- Spoken word count and estimated duration against the 65-110s Shorts target (>60s TikTok DE rule)
 
 Usage:
     python3 validate_voice_script.py path/to/SCRIPT.md
@@ -46,16 +46,14 @@ SSML_PATTERN = re.compile(r"<\s*/?\s*(break|prosody|emphasis|speak|phoneme|say-a
 
 def extract_script_from_markdown(md_text: str) -> str:
     """Extract the most relevant ```text fenced block from a SCRIPT.md file."""
-    # Prefer a ```text block under an ElevenLabs / Sprechertext heading
-    section_match = re.search(
-        r"(?im)^##[^\n]*(?:elevenlabs|sprechertext|voice|performance)[^\n]*\n(.*?)(?=^##\s|\Z)",
-        md_text,
-        flags=re.S,
-    )
-    search_area = section_match.group(1) if section_match else md_text
-    block = re.search(r"```(?:text|txt)?\s*\n(.*?)\n```", search_area, flags=re.S)
-    if block:
-        return block.group(1).strip()
+    sections = list(re.finditer(r"(?im)^##\s+([^\n]+)\n(.*?)(?=^##\s|\Z)", md_text, flags=re.S))
+    for m in sections:
+        heading = m.group(1).lower()
+        body = m.group(2)
+        if any(k in heading for k in ("performance", "sprechertext", "voice script", "elevenlabs")):
+            block = re.search(r"```(?:text|txt)?\s*\n(.*?)\n```", body, flags=re.S)
+            if block:
+                return block.group(1).strip()
     # Fallback: first fenced block anywhere
     block = re.search(r"```(?:text|txt)?\s*\n(.*?)\n```", md_text, flags=re.S)
     if block:
@@ -190,9 +188,9 @@ def validate(text: str) -> tuple[list[str], list[str], dict]:
             f"Estimated duration ({est_fast:.0f}–{est_slow:.0f}s for {word_count} words) is under 60s "
             "(TikTok Creator Rewards DE requires >60s)."
         )
-    elif est_fast > 105:
+    elif est_fast > 115:
         warnings.append(
-            f"Estimated duration ({est_fast:.0f}–{est_slow:.0f}s for {word_count} words) exceeds the 65–95s sweet spot."
+            f"Estimated duration ({est_fast:.0f}–{est_slow:.0f}s for {word_count} words) exceeds the 65–110s sweet spot."
         )
 
     stats = {
@@ -233,7 +231,7 @@ def main() -> int:
     print("=== ElevenLabs Voice Script Validation ===")
     print(f"Spoken words : {stats['word_count']}")
     print(f"Audio tags   : {stats['tag_count']} (pauses: {stats['pause_tags']})")
-    print(f"Est. duration: {stats['est_fast_s']:.0f}–{stats['est_slow_s']:.0f}s (target: 65–95s, strictly >60s)")
+    print(f"Est. duration: {stats['est_fast_s']:.0f}–{stats['est_slow_s']:.0f}s (target: 65–110s, strictly >60s)")
     if stats["tags_used"]:
         unique_tags = list(dict.fromkeys(f"[{t.strip()}]" for t in stats["tags_used"]))
         print(f"Tags used    : {', '.join(unique_tags)}")

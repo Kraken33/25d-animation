@@ -11,12 +11,16 @@ Extracted from all **61** channel previews downloaded from `https://www.youtube.
   2. **Midground (`y: 25%–58%`):** High-stakes visual conflict, standoff, crowd reaction, or glowing dilemma object (clashing rivals with spark burst, angry crowd + ballot box, numbered trap doors, glowing paywall).
   3. **Upper Zone (`y: 0%–34%`):** Rich atmospheric architecture (throne room + banners + braziers, dark bunker corridor, neon skyline, dimly lit room) behind either the Headline Badge (Mode A) or pure visual storytelling / diegetic sign (Mode B).
 
-## 2. Character Acting, Expressions & Signature Comic Motifs
-- **Never Passive:** Never show a calm neutral smile staring straight ahead.
-- **Extreme Unmistakable Emotion:**
-  - *Panic / Shock / Dilemma (~80% of covers):* Huge white oval cartoon eyes with tiny pupils, wide-open gasping/screaming mouth showing teeth & tongue, tense angled eyebrows, **1–3 glossy cyan sweat drops (`💧`)** on temple/cheek, chunky 4-finger cartoon hands grabbing head or reaching dramatically toward the focal prop.
-  - *Sly Mastermind / Irony Reveal (e.g. `#35` Spear & Shield, `#02` security guard):* Half-lidded mischievous side-eye, wide toothy smirk, cocked brows, hand stroking chin or gripping signature tool/prop.
-- **Signature Yellow Comic Action Dashes (`\ | /`):** 2–3 bold tapered bright-yellow (`#ffe033`) exclamation burst lines with thick black ink outlines popping beside the hero's head or the shocking focal object (plus mini dashes above shocked background crowds where appropriate).
+## 2. Character Acting, Context-Matched Expressions & Signature Comic Motifs
+- **Never Passive & Never Repetitive:** Never show a calm neutral smile staring straight ahead, AND never default blindly to the same "wide-eyed screaming hands-on-head" panic face across consecutive covers. Always read `SCRIPT.md` and check the last 2–3 covers so the channel grid stays emotionally varied.
+- **6 Context-Matched High-Impact Emotions (choose from the story's core tension):**
+  - *Furious Defiance / Cold Standoff:* Deeply furrowed V-brows, sharp narrowed eyes glaring at rival or viewer, clenched teeth/jaw, fist slammed on table/podium or accusing point (*ultimatums, greed duels, standoffs*).
+  - *Sly Mastermind / Ice-Cold Smirk:* Half-lidded mischievous side-eye, confident toothy smirk, cocked brows, hand stroking chin or calmly revealing a hidden trump-card prop (*counter-traps, heists, outsmarting*).
+  - *Suspicious / Detective Paranoia:* One eyebrow arched, narrowed sideways glance, tight skeptical mouth, peering around a door or inspecting a suspicious clue (*whodunits, secret floors, anomalies*).
+  - *Agonizing Torn Dilemma / Quiet Dread:* Worried angled brows, gritted/wavy tense mouth (NOT goofy cartoon screaming), 1–2 sweat drops, trembling hand hovering above two buttons/doors (*ticking-clock moral dilemmas*).
+  - *Awe / Greedy Temptation:* Bright eyes reflecting glowing gold/cash/treasure, stunned parted mouth leaning toward a dazzling prize (*billion-dollar hooks, vaults, auctions*).
+  - *True Survival Panic / Terror (max ~25% of covers, NEVER two episodes in a row):* Wide oval eyes, gasping/screaming mouth, cyan sweat drops (`💧`), hands bracing against danger or reaching desperately (*fires, monsters, collapsing traps — vary hand poses!*).
+- **Signature Yellow Comic Action Motifs (`\ | /`):** 2–3 bold tapered bright-yellow (`#ffe033`) exclamation burst lines (or sharp comic anger/tension marks) with thick black ink outlines popping beside the hero's head or the focal conflict object.
 - **Locked Canonical Character Model Sheet Across Every Cover:** Always anchor EVERY episode preview to our single permanent pure-white expressive comic model sheet (`out/branding/canonical_hero_sheet.png`: full-body proportion anchor + 4 emotional busts with identical face contour, spiky dark-brown hair `#3d2518`, nose, ears, chin stubble dots, and chunky 4-finger cartoon hands). On each episode cover, paint **that exact same face and body structure** in a new episode-specific pose, emotion, and outfit taken from `hero_white_ref.png` (`cast.ts`) so viewers recognize our channel protagonist immediately in every feed.
 
 ## 3. Lighting, Color Contrast & Rim-Light Pop

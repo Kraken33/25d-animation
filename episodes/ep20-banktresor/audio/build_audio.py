@@ -199,11 +199,13 @@ def main():
     sfx = np.zeros((2, N), dtype=np.float32)
 
     # === ACT 1: 1-Second Vault-Door Slam Hook & Blood-Red Alarm ===
-    add(sfx, 0.08, plinkfx_sfx("whoosh", pitch=+1.5), gain_db=-4.5, pan=-0.15)           # Lukas dives in!
-    add(sfx, 0.62, plinkfx_sfx("step-heavy", variant=0), gain_db=-6.5, pan=0.05)          # Boots hit vault steel floor
-    add(sfx, 0.88, plinkfx_sfx("door-heavy", pitch=-3.5), gain_db=-0.5, pan=0.0)          # 40-ton steel vault door SLAMS!
-    add(sfx, 0.94, plinkfx_sfx("hit-heavy", pitch=-3.0), gain_db=-1.0, pan=0.0)           # Sub-bass metallic thump
-    add(sfx, 1.15, plinkfx_sfx("locked", pitch=-2.5), gain_db=-3.0, pan=0.0)              # Heavy locking bolts engage
+    s01_dur = max(1.0, B["s02"] - B["s01"])
+    door_slam_t = B["s01"] + s01_dur * 0.54
+    add(sfx, B["s01"] + s01_dur * 0.08, plinkfx_sfx("whoosh", pitch=+1.5), gain_db=-4.5, pan=-0.15)  # Lukas dives in!
+    add(sfx, B["s01"] + s01_dur * 0.34, plinkfx_sfx("step-heavy", variant=0), gain_db=-6.5, pan=0.05) # Boots hit steel floor
+    add(sfx, door_slam_t, plinkfx_sfx("door-heavy", pitch=-3.5), gain_db=-0.5, pan=0.0)               # 40-ton steel door SLAMS!
+    add(sfx, door_slam_t + 0.06, plinkfx_sfx("hit-heavy", pitch=-3.0), gain_db=-1.0, pan=0.0)         # Sub-bass metallic thump
+    add(sfx, door_slam_t + 0.28, plinkfx_sfx("locked", pitch=-2.5), gain_db=-3.0, pan=0.0)            # Heavy locking bolts engage
     add(sfx, B["s03"] + 0.12, plinkfx_sfx("click-hard", variant=0, pitch=+1.0), gain_db=-8.5, pan=-0.2)
     add(sfx, B["s04"] + 0.18, plinkfx_sfx("type", variant=0), gain_db=-9.0, pan=0.2)      # Money scanner counting
     add(sfx, B["s04"] + 0.55, plinkfx_sfx("type", variant=1), gain_db=-9.0, pan=0.2)
@@ -256,11 +258,12 @@ def main():
     add(sfx, B["s35"] + 0.08, plinkfx_sfx("wind", pitch=+4.0), gain_db=-4.0, pan=-0.25)
     add(sfx, B["s35"] + 0.25, plinkfx_sfx("wind", pitch=+3.0), gain_db=-4.5, pan=0.25)
     add(sfx, B["s36"] + 0.06, plinkfx_sfx("countdown", pitch=+0.0), gain_db=-5.0, pan=0.0)
-    # Heartbeat + countdown 5. 4. 3. (s37)
-    for k, dt in enumerate([0.08, 0.62, 1.16]):
-        add(sfx, B["s37"] + dt, plinkfx_sfx("countdown", pitch=+2.0 + k), gain_db=-4.5, pan=0.0)
-        add(sfx, B["s37"] + dt, plinkfx_sfx("heartbeat", variant=k % 4), gain_db=-5.0, pan=0.0)
-    add(sfx, B["s37"] + 1.65, plinkfx_sfx("ratchet", pitch=+1.5), gain_db=-6.0, pan=0.0)
+    # Heartbeat + countdown 5. 4. 3. (s37, dynamically locked to 1/3 shot thirds)
+    s37_dur = max(1.2, B["s38"] - B["s37"])
+    for k, frac in enumerate([0.07, 0.42, 0.78]):
+        add(sfx, B["s37"] + s37_dur * frac, plinkfx_sfx("countdown", pitch=+2.0 + k), gain_db=-4.5, pan=0.0)
+        add(sfx, B["s37"] + s37_dur * frac, plinkfx_sfx("heartbeat", variant=k % 4), gain_db=-5.0, pan=0.0)
+    add(sfx, B["s37"] + s37_dur * 0.92, plinkfx_sfx("ratchet", pitch=+1.5), gain_db=-6.0, pan=0.0)
 
     # === ACT 5: Sunlit Garage Color-Shock, €10M Trunk & Police Sirens ===
     add(sfx, B["s39"] + 0.04, plinkfx_sfx("door-open", pitch=+1.0), gain_db=-3.0, pan=0.0)  # Bottom hatch opens to sunlight!

@@ -65,7 +65,13 @@ export type ArmPose =
   | "hold_mug"
   | "grip_rail"
   | "pull_overhead"
-  | "climb_ladder";
+  | "climb_ladder"
+  | "hold_briefcase_side"
+  | "hold_briefcase_chest"
+  | "use_inhaler"
+  | "hold_chip"
+  | "cuffed_front"
+  | "apply_cuffs";
 
 export type CharPosture = "standing" | "seated" | "crawling" | "kneeling" | "lying";
 
@@ -111,6 +117,7 @@ export type ModernCharConfig = {
   glasses?: boolean;
   sunglasses?: boolean;
   balaclava?: boolean;
+  gasMask?: boolean;
   wristband?: string | null;
   headScale?: number;
   chestText?: string;
@@ -1495,6 +1502,306 @@ function drawArmNode(
     ctx.restore();
   }
 
+  ctx.restore();
+}
+
+/**
+ * Stylized 2D Bézier Silver 15 KG Briefcase (matches 3D SilverBriefcase3D design: brushed aluminum ribs,
+ * reinforced dark corners, brass latches & glowing red tamper-seal LED) anchored directly to character's 2D hand!
+ */
+function draw2DSilverBriefcase(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  tilt = 0,
+  handleOnTop = true
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(tilt);
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+
+  const hw = w * 0.5;
+  const hh = h * 0.5;
+
+  // Handle arch
+  if (handleOnTop) {
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.19, -hh + 2);
+    ctx.bezierCurveTo(-w * 0.19, -hh - 28, w * 0.19, -hh - 28, w * 0.19, -hh + 2);
+    ctx.stroke();
+    ctx.strokeStyle = "#485468";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.19, -hh + 2);
+    ctx.bezierCurveTo(-w * 0.19, -hh - 26, w * 0.19, -hh - 26, w * 0.19, -hh + 2);
+    ctx.stroke();
+  }
+
+  // Main brushed-silver aluminum shell
+  const grad = ctx.createLinearGradient(-hw, -hh, hw, hh);
+  grad.addColorStop(0.0, "#dce5f2");
+  grad.addColorStop(0.45, "#b7c4d6");
+  grad.addColorStop(1.0, "#8593a8");
+  ctx.fillStyle = grad;
+  ctx.strokeStyle = CHAR_INK;
+  ctx.lineWidth = OUTER_INK * 0.85;
+  ctx.beginPath();
+  ctx.roundRect(-hw, -hh, w, h, 14);
+  ctx.fill();
+  ctx.stroke();
+
+  // Horizontal brushed metallic reinforcement ribs
+  ctx.strokeStyle = "rgba(42, 54, 72, 0.42)";
+  ctx.lineWidth = 4.5;
+  for (const ry of [-hh * 0.42, 0, hh * 0.42]) {
+    ctx.beginPath();
+    ctx.moveTo(-hw + 18, ry);
+    ctx.lineTo(hw - 18, ry);
+    ctx.stroke();
+  }
+  // Crisp top specular highlight slash
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(-hw + 22, -hh + 11);
+  ctx.lineTo(hw - 22, -hh + 11);
+  ctx.stroke();
+
+  // Dark reinforced corner bumpers
+  ctx.fillStyle = "#2b3342";
+  ctx.strokeStyle = CHAR_INK;
+  ctx.lineWidth = 5;
+  const cw = 22;
+  const ch = 20;
+  for (const [cxSign, cySign] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const bx = cxSign < 0 ? -hw : hw - cw;
+    const by = cySign < 0 ? -hh : hh - ch;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, cw, ch, 5);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Dual brass security latches + glowing red tamper LED
+  ctx.fillStyle = "#deb152";
+  ctx.strokeStyle = CHAR_INK;
+  ctx.lineWidth = 4.5;
+  for (const lx of [-hw * 0.46, hw * 0.46]) {
+    ctx.beginPath();
+    ctx.roundRect(lx - 11, -hh + 2, 22, 16, 4);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#ff2b2b";
+  ctx.beginPath();
+  ctx.arc(0, -hh + 12, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = CHAR_INK;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+/**
+ * Stylized 2D Bézier Blue-White Asthma-Spray Inhaler held directly at the character's mouth!
+ */
+function draw2DAsthmaInhaler(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  tilt = 0,
+  puffAmt = 0
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(tilt);
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+
+  // Silver pressurized canister protruding from top
+  ctx.fillStyle = "#cdd8e6";
+  ctx.strokeStyle = CHAR_INK;
+  ctx.lineWidth = 6.5;
+  ctx.beginPath();
+  ctx.roundRect(-11, -56, 22, 24, 5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Blue L-shaped medical inhaler boot body
+  ctx.fillStyle = "#2898ff";
+  ctx.beginPath();
+  ctx.moveTo(-16, -36);
+  ctx.lineTo(16, -36);
+  ctx.lineTo(18, 22);
+  ctx.bezierCurveTo(18, 34, 8, 38, -6, 36);
+  ctx.lineTo(-16, 32);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // White angled mouthpiece pointing LEFT (-X) directly into the character's mouth!
+  ctx.fillStyle = "#f2f7fd";
+  ctx.beginPath();
+  ctx.moveTo(-14, 4);
+  ctx.lineTo(-42, 8);
+  ctx.bezierCurveTo(-48, 12, -48, 28, -40, 32);
+  ctx.lineTo(-12, 32);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Subtle white specular stripe on blue body
+  ctx.strokeStyle = "rgba(255,255,255,0.65)";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(6, -28);
+  ctx.lineTo(6, 18);
+  ctx.stroke();
+
+  // Soft pressurized aerosol mist puff emerging from mouthpiece!
+  if (puffAmt > 0.02 && puffAmt < 0.98) {
+    const a = Math.sin(puffAmt * Math.PI) * 0.72;
+    const rad = 14 + puffAmt * 28;
+    const g = ctx.createRadialGradient(-48 - puffAmt * 18, 18, 2, -48 - puffAmt * 18, 18, rad);
+    g.addColorStop(0, `rgba(235, 248, 255, ${a.toFixed(3)})`);
+    g.addColorStop(1, "rgba(210, 238, 255, 0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(-48 - puffAmt * 18, 18, rad, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Stylized 2D Steel Handcuffs (two bold-inked steel loops + chain links + metallic specular flash)
+ * drawn directly across a character's front-held wrists or in a police officer's hand!
+ */
+function draw2DHandcuffs(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  spread = 0, // 0 = locked tight, 1 = open wide
+  flash = 0
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+
+  const sep = 26 + spread * 14;
+  // Center chain links
+  ctx.strokeStyle = CHAR_INK;
+  ctx.lineWidth = 11;
+  ctx.beginPath();
+  ctx.moveTo(-sep + 14, 0);
+  ctx.lineTo(sep - 14, 0);
+  ctx.stroke();
+  ctx.strokeStyle = "#cbd6e6";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(-sep + 14, 0);
+  ctx.lineTo(sep - 14, 0);
+  ctx.stroke();
+
+  // Left & Right steel cuff rings
+  for (const side of [-1, 1]) {
+    const rx = side * sep;
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 15;
+    ctx.beginPath();
+    ctx.arc(rx, 0, 21, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = "#d8e3f2";
+    ctx.lineWidth = 7.5;
+    ctx.beginPath();
+    ctx.arc(rx, 0, 21, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Bright chrome highlight arc
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(rx, 0, 21, -2.3, -0.9);
+    ctx.stroke();
+
+    // Keyhole hinge block
+    ctx.fillStyle = "#6c7a90";
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(rx - 6, -25, 12, 10, 3);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Crisp metallic click glint lines on lock moment!
+  if (flash > 0.05) {
+    ctx.strokeStyle = `rgba(255, 252, 224, ${Math.min(1, flash).toFixed(3)})`;
+    ctx.lineWidth = 5;
+    for (const [ax, ay, bx, by] of [
+      [-16, -26, -32, -46],
+      [0, -30, 0, -54],
+      [16, -26, 32, -46],
+      [-26, 22, -42, 36],
+      [26, 22, 42, 36],
+    ]) {
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+    }
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Compact gripping 2D hand cap (identical to `drawArmNode` skin/ink style) drawn OVER a briefcase handle or prop!
+ */
+function draw2DGrippingHandOverlay(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  angle: number,
+  skinColor: string,
+  scale = 1.0
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = skinColor;
+  ctx.strokeStyle = CHAR_INK;
+  ctx.lineWidth = OUTER_INK * 0.82;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-14, -10);
+  ctx.lineTo(14, -10);
+  ctx.bezierCurveTo(22, -6, 22, 9, 13, 12);
+  ctx.lineTo(-13, 12);
+  ctx.bezierCurveTo(-21, 9, -21, -6, -14, -10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // Subtle knuckle crease lines
+  ctx.lineWidth = INNER_INK * 0.85;
+  ctx.beginPath();
+  ctx.moveTo(-4, -8);
+  ctx.lineTo(-4, 10);
+  ctx.moveTo(5, -8);
+  ctx.lineTo(5, 10);
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -3104,6 +3411,15 @@ function drawContinuousHeadNode(
     ctx.restore();
   }
 
+  // 4b. Optional Continuous 360° Stylized 2D Bézier Tactical Gas Mask (100% locked to face!)
+  if (cfg.gasMask && cosT > -0.15) {
+    ctx.save();
+    ctx.translate(74 * sinT, faceY + 4 * facePitchScaleY);
+    ctx.scale(Math.max(0.58, cosT), facePitchScaleY);
+    drawBezierGasMask(ctx, cosT < 0.45);
+    ctx.restore();
+  }
+
   // 5. Continuous 360° Interior Hair Cap, Bangs, Sideburns & Back-of-Head Hair!
   if (!cfg.balaclava && cfg.hairStyle !== "scientist_bald" && cfg.hairStyle !== "beanie") {
     ctx.save();
@@ -3931,6 +4247,11 @@ function drawHeadNode(
     ctx.bezierCurveTo(-3, -15, 3, -15, 8, -12);
     ctx.stroke();
     ctx.restore();
+  }
+
+  // Optional 2D Bézier Tactical Gas Mask (dual amber-banded filter canisters + glowing tactical goggles)
+  if (cfg.gasMask) {
+    drawBezierGasMask(ctx, isProfile);
   }
   ctx.restore();
 
@@ -5479,6 +5800,19 @@ export function drawModernChar(
     const wrX = cx + 82;
     const wrY = shY - 160 - cArm * 92;
     drawArmNode(ctx, farShX, shY, elX, elY, wrX, wrY, cfg.topColor, cfg.skin, true, cfg.wristband);
+  } else if (armPose === "hold_briefcase_side") {
+    // Far arm swings naturally opposite stride while near arm carries the heavy silver briefcase at side
+    const sw = walkPhase > 0 ? Math.sin(walkPhase * Math.PI * 2) * 52 : 0;
+    drawArmNode(ctx, farShX, shY, farShX + 42 + sw * 0.5, shY + 124, farShX + 48 + sw, shY + 236, cfg.topColor, cfg.skin, true, cfg.wristband);
+  } else if (armPose === "hold_briefcase_chest" || armPose === "cuffed_front") {
+    // Deferred to Layer 6 FOREGROUND CONTACT LAYER so BOTH arms render cleanly OVER the torso (never clipped behind body!)
+  } else if (armPose === "use_inhaler" || armPose === "hold_chip") {
+    // Relaxed supporting far arm hanging naturally at side while near arm lifts inhaler/chip in Layer 6!
+    drawArmNode(ctx, farShX, shY, farShX + 36, shY + 124, farShX + 26, shY + 236, cfg.topColor, cfg.skin, true, cfg.wristband);
+  } else if (armPose === "apply_cuffs") {
+    // Police officer's far arm reaches firmly forward toward the suspect's shoulder/wrists
+    const reach = Math.max(0, Math.min(1, actionPhase / 0.50));
+    drawArmNode(ctx, farShX, shY, farShX + 54 + reach * 34, shY + 96 - reach * 28, farShX + 92 + reach * 74, shY + 148 - reach * 42, cfg.topColor, cfg.skin, true, cfg.wristband);
   } else if (runAmt > 0.01 && isProfile) {
     // Contralateral bent pumping sprint arm (far arm swings opposite near leg!)
     const pump = Math.cos(walkPhase * Math.PI * 2); // +1 = forward drive, -1 = back pull
@@ -5828,6 +6162,19 @@ export function drawModernChar(
     const wrX = cx - 82;
     const wrY = shY - 160 + cArm * 92;
     drawArmNode(ctx, nearShX, shY + 4, elX, elY, wrX, wrY, cfg.topColor, cfg.skin, false, null);
+  } else if (armPose === "hold_briefcase_side") {
+    // Heavy silver 15 KG briefcase physically carried by near hand (zero floating!)
+    const sw = walkPhase > 0 ? Math.sin(walkPhase * Math.PI * 2) * 26 : 0;
+    const elX = nearShX - (isProfile ? 10 : 28) - sw * 0.45;
+    const elY = shY + 126;
+    const wrX = nearShX - (isProfile ? -14 : 24) - sw * 0.85;
+    const wrY = shY + 238 - Math.abs(sw) * 0.25;
+    // Briefcase hangs cleanly from wrist/handle, then arm + curled fingers wrap right over the handle!
+    draw2DSilverBriefcase(ctx, wrX + 4, wrY + 76, 152, 108, -sw * 0.004, true);
+    drawArmNode(ctx, nearShX, shY + 4, elX, elY, wrX, wrY, cfg.topColor, cfg.skin, false, null, true);
+    draw2DGrippingHandOverlay(ctx, wrX + 4, wrY + 6, 0.05, cfg.skin, 1.0);
+  } else if (armPose === "hold_briefcase_chest" || armPose === "use_inhaler" || armPose === "hold_chip" || armPose === "cuffed_front" || armPose === "apply_cuffs") {
+    // Deferred to Layer 6 FOREGROUND CONTACT LAYER so hands/briefcase/inhaler/chip/handcuffs layer cleanly OVER chest & collar!
   } else if (runAmt > 0.01 && isProfile) {
     // Contralateral bent pumping sprint arm (near arm swings opposite far arm!)
     const pump = -Math.cos(walkPhase * Math.PI * 2); // +1 = forward drive, -1 = back pull
@@ -5906,9 +6253,114 @@ export function drawModernChar(
     }
   } // end drawHeadNeck
 
-  // ---- 6. FOREGROUND CONTACT LAYER (lifted near-arm mug/hand passing cleanly IN FRONT of chin/collar!) ----
+  // ---- 6. FOREGROUND CONTACT LAYER (lifted near-arm props passing cleanly IN FRONT of torso/chin/collar!) ----
   if (drawNearArm && armPose === "hold_mug" && mugState && mugState.handSide !== "far" && mugState.y < torsoTop + 55) {
     drawCeramicMugContact(ctx, nearShX, shY + 6, mugState, cfg.topColor, cfg.skin, false, null);
+  } else if (drawNearArm && armPose === "hold_briefcase_chest") {
+    // BOTH arms rendered cleanly OVER the torso (zero arm-through-body clipping!) clutching the 15 KG silver briefcase!
+    const lift = Math.max(0, Math.min(1, actionPhase)) * 38;
+    const caseX = cx + (isProfile ? 52 : 2);
+    const caseY = shY + 148 - lift;
+    // 1. Briefcase resting cleanly against front of chest
+    draw2DSilverBriefcase(ctx, caseX, caseY, 178, 126, isProfile ? 0.08 : -0.02, true);
+    // 2. BOTH arms (right/far + left/near) layered cleanly OVER the torso so neither sleeve ever disappears behind body!
+    const fWrX = caseX + 76;
+    const fWrY = caseY - 6;
+    if (!isProfile && drawFarArm) {
+      drawArmNode(ctx, farShX, shY + 4, farShX + 42, shY + 114 - lift * 0.4, fWrX, fWrY, cfg.topColor, cfg.skin, false, cfg.wristband, true);
+      draw2DGrippingHandOverlay(ctx, fWrX - 6, fWrY + 4, -0.32, cfg.skin, 0.98);
+    }
+    const nWrX = caseX - 76;
+    const nWrY = caseY - 6;
+    drawArmNode(ctx, nearShX, shY + 4, nearShX - 42, shY + 114 - lift * 0.4, nWrX, nWrY, cfg.topColor, cfg.skin, false, null, true);
+    draw2DGrippingHandOverlay(ctx, nWrX + 6, nWrY + 4, 0.32, cfg.skin, 1.0);
+  } else if (drawNearArm && armPose === "use_inhaler") {
+    // Near arm raises blue-white Asthma-Spray directly to the corner of the open mouth (keeping eyes 100% unobstructed!)
+    const lift = Math.max(0, Math.min(1, actionPhase));
+    const mouthX = neckX + (isProfile ? 42 : 16);
+    const mouthY = neckY - 32;
+    const restX = cx + 76;
+    const restY = shY + 142;
+    const inhX = restX + (mouthX + 54 - restX) * lift;
+    const inhY = restY + (mouthY + 4 - restY) * lift;
+    const puffAmt = lift > 0.85 ? (actionPhase - 0.85) / 0.15 : 0;
+    // 1. Blue-white inhaler angled slightly outward so mouthpiece touches mouth while canister stays clear of the eye!
+    draw2DAsthmaInhaler(ctx, inhX, inhY, 0.28 - lift * 0.04, puffAmt);
+    // 2. Near arm reaching cleanly up from shoulder to grip the inhaler body
+    const elX = nearShX - 10 + lift * 28;
+    const elY = shY + 132 - lift * 38;
+    drawArmNode(ctx, nearShX, shY + 4, elX, elY, inhX + 14, inhY + 18, cfg.topColor, cfg.skin, false, null, true);
+    draw2DGrippingHandOverlay(ctx, inhX + 10, inhY + 12, -0.22, cfg.skin, 0.90);
+  } else if (drawNearArm && armPose === "hold_chip") {
+    // Near arm raises gleaming 3g cyan-gold microchip right beside face!
+    const lift = Math.max(0, Math.min(1, actionPhase > 0 ? actionPhase : 1));
+    const wrX = cx - 96 + (1 - lift) * 32;
+    const wrY = neckY - 26 + (1 - lift) * 140;
+    const elX = nearShX - 58;
+    const elY = shY + 84 - lift * 26;
+    drawArmNode(ctx, nearShX, shY + 4, elX, elY, wrX, wrY, cfg.topColor, cfg.skin, false, null);
+    // Glowing 3g cyan-gold microchip pinched right at fingertips!
+    ctx.save();
+    ctx.translate(wrX - 12, wrY - 24);
+    ctx.rotate(-0.18);
+    // Cyan aura halo
+    const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 42);
+    g.addColorStop(0, "rgba(110, 240, 255, 0.72)");
+    g.addColorStop(1, "rgba(44, 212, 255, 0.0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, 42, 0, Math.PI * 2);
+    ctx.fill();
+    // Gold pins
+    ctx.fillStyle = "#deb152";
+    for (const px of [-12, 0, 12]) {
+      ctx.fillRect(px - 2.5, -23, 5, 46);
+      ctx.fillRect(-23, px - 2.5, 46, 5);
+    }
+    // Dark silicon carrier + glowing cyan core
+    ctx.fillStyle = "#1c2433";
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.roundRect(-18, -18, 36, 36, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#5cf2ff";
+    ctx.fillRect(-10, -10, 20, 20);
+    ctx.restore();
+  } else if (drawNearArm && armPose === "cuffed_front") {
+    // BOTH arms rendered cleanly OVER the torso (both sleeves & hands 100% visible!), brought together at mid-chest & 2D-cuffed!
+    const raise = Math.max(0, Math.min(1, actionPhase / 0.45));
+    const midY = shY + 234 - raise * 124;
+    // Right/far arm folding cleanly OVER torso toward right-center wrist
+    if (drawFarArm) {
+      const fElX = farShX + 38 - raise * 10;
+      const fElY = shY + 122 - raise * 34;
+      const fWrX = farShX + 26 - raise * (farShX + 26 - (cx + 22));
+      drawArmNode(ctx, farShX, shY + 4, fElX, fElY, fWrX, midY, cfg.topColor, cfg.skin, false, cfg.wristband);
+    }
+    // Left/near arm folding cleanly OVER torso toward left-center wrist
+    const nElX = nearShX - 38 + raise * 10;
+    const nElY = shY + 122 - raise * 34;
+    const nWrX = nearShX - 26 + raise * ((cx - 22) - (nearShX - 26));
+    drawArmNode(ctx, nearShX, shY + 4, nElX, nElY, nWrX, midY, cfg.topColor, cfg.skin, false, null);
+    if (actionPhase >= 0.48) {
+      const snapP = Math.max(0, Math.min(1, (actionPhase - 0.48) / 0.14));
+      const flash = actionPhase >= 0.50 && actionPhase < 0.74 ? 1 - (actionPhase - 0.50) / 0.24 : 0;
+      draw2DHandcuffs(ctx, cx, midY + 4, 1 - snapP, flash);
+    }
+  } else if (drawNearArm && armPose === "apply_cuffs") {
+    // Police officer extends arm holding open 2D steel handcuffs at mid-chest toward suspect, transferring them at actionPhase = 0.50!
+    const reach = Math.max(0, Math.min(1, actionPhase / 0.50));
+    const elX = nearShX + (isProfile ? 48 : 38) + reach * 36;
+    const elY = shY + 102 - reach * 24;
+    const wrX = nearShX + (isProfile ? 116 : 102) + reach * 96;
+    const wrY = shY + 118 - reach * 16;
+    drawArmNode(ctx, nearShX, shY + 4, elX, elY, wrX, wrY, cfg.topColor, cfg.skin, false, null);
+    if (actionPhase < 0.50) {
+      // Open steel handcuffs visibly carried forward in police officer's hand!
+      draw2DHandcuffs(ctx, wrX + 26, wrY + 2, 0.9 - reach * 0.45, 0);
+    }
   }
 
   if (useGroundedStandingIK) {
@@ -6336,6 +6788,214 @@ export function drawModernHeadWrapTexture(
     ctx.restore();
   }
 
+  if (cfg.gasMask) {
+    drawBezierGasMask(ctx, false);
+  }
+
   ctx.restore();
+  ctx.restore();
+}
+
+/**
+ * Stylized 100% asymmetric cubic-Bézier 2D Tactical Gas Mask (ZERO arcs/ellipses!).
+ * Renders rubber respirator face-shield, twin glowing ice-cyan tactical goggle lenses,
+ * central ribbed breathing valve, and dual amber-banded side filter canisters cleanly
+ * inside the character's head space so every walk/turn/lean stays 100% locked.
+ */
+function drawBezierGasMask(ctx: CanvasRenderingContext2D, isProfile: boolean): void {
+  ctx.save();
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+
+  if (isProfile) {
+    // Rubber head strap sweeping back across temple
+    ctx.strokeStyle = "#181d28";
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(-16, -8);
+    ctx.bezierCurveTo(-52, -10, -82, -4, -104, 8);
+    ctx.stroke();
+
+    // Sculpted side-profile rubber respirator mask shell protruding cleanly past jaw
+    ctx.fillStyle = "#2c3444";
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 7.5;
+    ctx.beginPath();
+    ctx.moveTo(-12, -26);
+    ctx.bezierCurveTo(18, -32, 42, -24, 52, -4);
+    ctx.bezierCurveTo(64, 16, 70, 38, 62, 58);
+    ctx.bezierCurveTo(46, 76, 12, 78, -14, 62);
+    ctx.bezierCurveTo(-24, 34, -22, 4, -12, -26);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing ice-cyan tactical goggle lens (profile)
+    const traceProfLens = () => {
+      ctx.beginPath();
+      ctx.moveTo(-6, -24);
+      ctx.bezierCurveTo(12, -28, 30, -24, 38, -10);
+      ctx.bezierCurveTo(38, 8, 22, 16, 4, 14);
+      ctx.bezierCurveTo(-12, 12, -14, -10, -6, -24);
+      ctx.closePath();
+    };
+    traceProfLens();
+    ctx.fillStyle = "#9fe8ff";
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = "rgba(255,255,255,0.68)";
+    ctx.beginPath();
+    ctx.moveTo(4, -26);
+    ctx.lineTo(18, -26);
+    ctx.lineTo(2, 16);
+    ctx.lineTo(-10, 16);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    traceProfLens();
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 6.5;
+    ctx.stroke();
+
+    // Side filter canister with amber-yellow industrial hazard band!
+    ctx.fillStyle = "#242a36";
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(12, 24);
+    ctx.bezierCurveTo(38, 16, 62, 24, 64, 46);
+    ctx.bezierCurveTo(64, 68, 38, 76, 14, 68);
+    ctx.bezierCurveTo(2, 56, 2, 34, 12, 24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Hazard yellow stripe on filter canister
+    ctx.fillStyle = "#f0aa2e";
+    ctx.beginPath();
+    ctx.moveTo(32, 22);
+    ctx.bezierCurveTo(42, 22, 48, 26, 50, 32);
+    ctx.lineTo(48, 66);
+    ctx.bezierCurveTo(42, 70, 34, 70, 28, 68);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    ctx.restore();
+    return;
+  }
+
+  // === FRONT / 3/4 VIEW 2D BÉZIER GAS MASK ===
+  // 1. Twin angled side filter canisters (left & right — drawn first behind snout!)
+  for (const side of [-1, 1] as const) {
+    const cx = side * 66;
+    ctx.save();
+    ctx.translate(cx, 44);
+    ctx.rotate(side * 0.22);
+    // Dark graphite filter barrel
+    const traceCan = () => {
+      ctx.beginPath();
+      ctx.moveTo(-22, -24);
+      ctx.bezierCurveTo(-8, -30, 12, -30, 24, -22);
+      ctx.bezierCurveTo(30, -4, 30, 14, 22, 26);
+      ctx.bezierCurveTo(8, 32, -10, 32, -24, 24);
+      ctx.bezierCurveTo(-30, 8, -28, -10, -22, -24);
+      ctx.closePath();
+    };
+    traceCan();
+    ctx.fillStyle = "#2b3342";
+    ctx.fill();
+    // Crisp amber-yellow industrial warning band across canister!
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = "#f2ac2e";
+    ctx.fillRect(-30, -10, 60, 20);
+    ctx.fillStyle = "#181d26";
+    ctx.fillRect(-30, -14, 60, 4);
+    ctx.fillRect(-30, 10, 60, 4);
+    ctx.restore();
+    traceCan();
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 7.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 2. Sculpted rubber full-face mask body bridging goggles and lower respirator
+  ctx.fillStyle = "#252c3a";
+  ctx.strokeStyle = CHAR_INK;
+  ctx.lineWidth = 7.5;
+  ctx.beginPath();
+  ctx.moveTo(-66, -24);
+  ctx.bezierCurveTo(-36, -38, 36, -38, 66, -24);
+  ctx.bezierCurveTo(78, -2, 74, 38, 52, 62);
+  ctx.bezierCurveTo(26, 84, -26, 84, -52, 62);
+  ctx.bezierCurveTo(-74, 38, -78, -2, -66, -24);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // 3. Twin glowing ice-cyan tactical goggle lenses with bright diagonal specular glint!
+  for (const side of [-1, 1] as const) {
+    const gx = side * 34;
+    const traceLens = () => {
+      ctx.beginPath();
+      ctx.moveTo(gx - 27, -20);
+      ctx.bezierCurveTo(gx - 10, -26, gx + 12, -26, gx + 27, -18);
+      ctx.bezierCurveTo(gx + 31, -2, gx + 24, 15, gx + 4, 16);
+      ctx.bezierCurveTo(gx - 18, 17, gx - 31, 4, gx - 27, -20);
+      ctx.closePath();
+    };
+    traceLens();
+    ctx.fillStyle = "#a2ecff";
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    // Bright upper-left reflection slash
+    ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+    ctx.beginPath();
+    ctx.moveTo(gx - 18, -28);
+    ctx.lineTo(gx - 3, -28);
+    ctx.lineTo(gx - 20, 18);
+    ctx.lineTo(gx - 32, 18);
+    ctx.closePath();
+    ctx.fill();
+    // Subtle lower cyan-blue inner depth
+    ctx.fillStyle = "rgba(38, 142, 210, 0.34)";
+    ctx.fillRect(gx - 32, 4, 64, 18);
+    ctx.restore();
+    traceLens();
+    ctx.strokeStyle = CHAR_INK;
+    ctx.lineWidth = 7.0;
+    ctx.stroke();
+  }
+
+  // 4. Central angular respirator snout dome + horizontal intake grille slats
+  ctx.fillStyle = "#191e29";
+  ctx.strokeStyle = CHAR_INK;
+  ctx.lineWidth = 7.0;
+  ctx.beginPath();
+  ctx.moveTo(-26, 18);
+  ctx.bezierCurveTo(-10, 10, 10, 10, 26, 18);
+  ctx.bezierCurveTo(34, 34, 32, 60, 20, 74);
+  ctx.bezierCurveTo(8, 82, -8, 82, -20, 74);
+  ctx.bezierCurveTo(-32, 60, -34, 34, -26, 18);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Horizontal vent grille lines on central snout
+  ctx.strokeStyle = "#6c7a94";
+  ctx.lineWidth = 4.2;
+  for (const vy of [34, 46, 58]) {
+    ctx.beginPath();
+    ctx.moveTo(-14, vy);
+    ctx.bezierCurveTo(-5, vy + 2, 5, vy + 2, 14, vy);
+    ctx.stroke();
+  }
+
   ctx.restore();
 }

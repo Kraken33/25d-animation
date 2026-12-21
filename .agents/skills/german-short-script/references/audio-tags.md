@@ -6,25 +6,25 @@
 
 ## 1. Emotions & Psychological Tone
 
-Best for Sci-Fi, Psychothriller, Dystopia, and Mystery narration:
+Best for thriller, mystery, game-theory, heist, dark-comedy, and psychological drama narration:
 
 | Tag | Vocal Effect | Good Moments in a Short |
 |---|---|---|
-| `[tense]` | Tight, suspenseful energy | Alarm starts, suspicion rises |
-| `[uneasy]` | Subtle discomfort, wary delivery | First strange detail noticed |
-| `[curious]` | Intrigued, leaning-in tone | Hook, discovering a clue |
-| `[puzzled]` | Confused, questioning cadence | Paradox / numbers don't add up |
-| `[anxious]` | Restless, faster breath, worry | Timer ticking down |
-| `[urgent]` | Driving forward, high stakes | Escalation, running out of time |
-| `[panicked]` | High stress, frantic edge | Crowd turns, trapped in airlock |
+| `[tense]` | Tight, suspenseful energy | Stakes tighten, suspicion rises |
+| `[uneasy]` | Subtle discomfort, wary delivery | First detail doesn't quite fit |
+| `[curious]` | Intrigued, leaning-in tone | Hook, inspecting an odd detail |
+| `[puzzled]` | Confused, questioning cadence | Contradiction or unexpected move |
+| `[anxious]` | Restless, faster breath, worry | Options narrowing fast |
+| `[urgent]` | Driving forward, high stakes | Escalation, critical move |
+| `[panicked]` | High stress, frantic edge | Crisis moment, plan collapsing |
 | `[fearful]` / `[scared]` | Vulnerable, shaken | Facing immediate danger |
-| `[dread]` / `[ominous]` | Dark, foreboding weight | Realizing a trap or sinister truth |
-| `[chilling]` | Cold, unsettling calm | Final twist / closing hook question |
-| `[calm]` / `[softly]` | Grounded, open, gentle | False sense of safety / sudden blue sky |
-| `[stunned]` / `[disbelieving]` | Breathless shock, slow processing | Twist reveal ("Doch es passiert nichts.") |
-| `[somber]` / `[grim]` | Heavy, serious gravity | Consequences, isolation |
-| `[sarcastic]` / `[ironic]` | Dry, biting undertone | Absurd dystopian rules |
-| `[relieved]` | Exhaling tension | Brief false relief before Twist 2 |
+| `[dread]` / `[ominous]` | Dark, foreboding weight | Realizing the real cost of a choice |
+| `[chilling]` | Cold, unsettling calm | Quiet realization or final reframe |
+| `[calm]` / `[softly]` | Grounded, open, gentle | Deceptive warmth or quiet aftermath |
+| `[stunned]` / `[disbelieving]` | Breathless shock, slow processing | Sudden reversal of assumptions |
+| `[somber]` / `[grim]` | Heavy, serious gravity | Consequence, moral weight, loss |
+| `[sarcastic]` / `[ironic]` | Dry, biting undertone | Sharp wit, hubris, dark humor |
+| `[relieved]` | Exhaling tension | Brief breathing room before a turn |
 
 ---
 
@@ -36,14 +36,14 @@ Control projection and tempo inline (especially important on `eleven_v4`, where 
 |---|---|---|
 | `[whispers]` | Close, quiet, secretive | Use for eerie reveals, crowds whispering, or final hook |
 | `[quietly]` | Lowered volume without full whisper | Great for stunned aftermath or intimate moments |
-| `[low voice]` | Deeper, serious, intimate | Strong opener for POV thriller hooks or mid-story dread |
-| `[slowly]` | Deliberate, stretched cadence | Countdown beats, twist realizations |
+| `[low voice]` | Deeper, serious, intimate | Strong opener for quiet dread or intimate confession |
+| `[slowly]` | Deliberate, stretched cadence | Weighing a choice, quiet realizations |
 | `[rushed]` / `[quickly]` | Accelerated tempo | Chaos, sudden action, trying to explain under pressure |
-| `[breathless]` | Short of air, high physical tension | Pounding on a door, running, climax |
-| `[flatly]` / `[deadpan]` | Emotionless, stripped of warmth | Clinical notes, bureaucratic horror |
-| `[matter-of-fact]` | Neutral, observational | Scientists taking notes in the twist |
-| `[cold, mechanical]` | Detached computer/system voice | Intercom, terminal, or AI announcements |
-| `[authoritative]` | Firm, commanding | Commander giving orders |
+| `[breathless]` | Short of air, high physical tension | Running, confrontation, high-pressure climax |
+| `[flatly]` / `[deadpan]` | Emotionless, stripped of warmth | Bureaucratic lines, deadpan comedy |
+| `[matter-of-fact]` | Neutral, observational | Plain facts that let subtext hit harder |
+| `[cold, mechanical]` | Detached computer/system voice | Intercom, terminal, or automated voice |
+| `[authoritative]` | Firm, commanding | Leader, judge, or rival laying down terms |
 
 ---
 
@@ -68,11 +68,11 @@ Use **sparingly** (at most 1–2 per 90-second video) so they land as authentic 
 
 | Technique | Effect | Example |
 |---|---|---|
-| `[pause]` | Short dramatic beat (~0.4–0.7 s) | `Doch es passiert nichts. [pause] Du öffnest die Augen.` |
-| `[long pause]` | Heavy silence before a twist (~1.0–1.5 s) | `Fünf. Vier. Drei. [long pause] [quietly] Die Außenschleuse öffnet sich.` |
-| `…` (ellipsis) | Trailing thought, hesitation | `Im Bunker sind wirklich… genau fünfzig Menschen.` |
-| `—` (em-dash) | Sudden cut or sharp pivot | `Fünfzig Plätze — alle belegt.` |
-| `CAPITALS` | Vocal stress on 1–2 key words | `Kein EINZIGER mehr.` / `Es gibt KEINE Katastrophe.` |
+| `[pause]` | Short dramatic beat (~0.4–0.7 s) | `Der Schmied zögert nicht. [pause] Er gibt beiden dieselbe Antwort.` |
+| `[long pause]` | Heavy silence before a turn (~1.0–1.5 s) | `Er hebt die Karte. [long pause] [quietly] Auf der Rückseite steht sein eigener Name.` |
+| `…` (ellipsis) | Trailing thought, hesitation | `Erst jetzt fällt ihr auf… das Foto hängt schief.` |
+| `—` (em-dash) | Sudden cut or sharp pivot | `Zwei Könige — und kein einziger Tropfen Blut.` |
+| `CAPITALS` | Vocal stress on 1–2 key words | `Niemand zahlt MEHR als den Einsatz.` / `Es war NIE sein Brief.` |
 | Paragraph break | Natural breath reset between beats | Separate each narrative beat with a blank line |
 
 ---

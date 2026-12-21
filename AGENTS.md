@@ -15,7 +15,7 @@ Follow these rules automatically on every episode or edit. Detailed recipes live
 - **100% German Localization:** Whenever adapting a foreign/Russian reference video, replace **every** character name, phone contact, room sign, chart label, and prop text with natural modern German names (`Hannah`, `Sophie`, `Emma`, `Mia`, `Laura`, `Clara`, `Lukas`, `Jonas`, etc.) — zero Slavic or untranslated leftover strings on screen.
 
 ## 2. Episode Production Pipeline
-1. **Script & Audio:** Use `german-short-script` to write/polish/direct `SCRIPT.md` → generate voiceover + `words.json` + `timeline.json` → mix `mix.wav` with `plinkfx-sfx`.
+1. **Script & Audio:** Use `german-short-script` (Premise Selection / Viral Pattern Reuse → Blueprint & Epistemic Ledger → Spoken German Draft → Blind Spoiler & 3-Critic Audit via `blind_script_review.py` → `validate_voice_script.py`) → generate voiceover + `words.json` + `timeline.json` → mix `mix.wav` with `plinkfx-sfx`.
 2. **Reference Breakdown (optional — only when adapting a reference video):** Run `reference-shotlist-breakdown` before writing scene code.
 3. **Characters & Look:** Use `bezier-character-design` for new/edited character rigs and `klaus-hd2d-rendering` for shaders, lighting moods, and `PostStack`.
 4. **Act-by-Act Production (`episode-act-production`):** Never render the full episode upfront. Spot-check shots in ~1–2 s with `npx remotion still <Comp> <out.png> --frame=<N> --gl=angle`, then render **one Act at a time** (~15–22 s) with:
@@ -54,9 +54,15 @@ Every episode cover (`out/<Composition>/cover.png`, `1080×1920` + `cover_3x4.pn
   - **Midground (`y: 25%–58%`):** High-stakes visual conflict, standoff, crowd reaction, or glowing dilemma object with energy sparks/blooms.
   - **Upper Zone (`y: 0%–34%`):** Rich architectural context behind either the Headline Badge or pure visual standoff.
   - **Glowing Rim-Light Halo:** Trace the outer black ink contours of the hero, key rivals, and props with luminous warm-gold/orange (`#ffbe2e`/`#ff6b00`) vs. electric cyan-blue (`#2ce8ff`/`#2088ff`) rim glows against darker deep-indigo/slate backgrounds so every silhouette pops explosively.
-- **Hyper-Expressive Acting & Signature Comic Motifs:**
-  - **NEVER passive neutral smiles.** Use either **extreme shock/panic** (huge wide oval eyes, open screaming/gasping mouth, **1–3 glossy cyan sweat drops `💧`** on cheek, expressive hands) OR **sly mastermind smirk** (half-lidded side-eye, toothy grin, chin-rubbing/scheming pose).
-  - Add **2–3 bright yellow tapered comic exclamation dashes (`\ | /`, `#ffe033` with black outline)** popping near the hero's head or focal shock element.
+- **Context-Driven Expressive Acting & Anti-Repetition Rule (CRITICAL):**
+  - **NEVER passive neutral smiles, and NEVER default blindly to wide-eyed screaming panic on every cover!** Read `SCRIPT.md`'s emotional core AND check the last 2–3 episode covers (`out/*/cover_3x4.png`) so consecutive covers NEVER repeat the same face or pose. Match both `render_hero_white.mjs --expr` and the `image-generator` brief to the story's true mood from the **6-Emotion Matrix** (`short-launch-pack`):
+    1. **Furious Defiance / Cold Standoff** (deep V-brows, clenched jaw/teeth, intense glare, fist on podium/pointing — *ultimatums, greed/bully standoffs, revenge*)
+    2. **Sly Mastermind / Ice-Cold Smirk** (half-lidded side-eye, confident grin, chin-touch or calm trump-card reveal — *counter-traps, heists, outsmarting*)
+    3. **Suspicious / Detective Paranoia** (one brow cocked, skeptical narrowed side-glance, peering/inspecting prop — *whodunits, anomalies, secret floors*)
+    4. **Agonizing Torn Dilemma / Quiet Dread** (furrowed worried brows, gritted/wavy tense mouth — NOT cartoon screaming — trembling hand hovering over 2 choices — *ticking-clock moral traps*)
+    5. **Awe / Greedy Temptation** (glowing eyes reflecting treasure/cash, stunned parted mouth leaning toward prize — *billion-dollar hooks, auctions*)
+    6. **True Survival Panic / Terror** *(use ONLY for physical survival/horror — max ~25% of covers, NEVER two episodes in a row, vary hand poses instead of repeating hands-on-head)*
+  - Add **2–3 bright yellow tapered comic exclamation dashes (`\ | /`, `#ffe033` with black outline)** popping near the focal tension element (or sharp anger/lightning marks for defiance/standoff covers).
 - **Two Proven Headline Modes (100% German — NEVER use static dark trapezoid ribbons):**
   - **Mode A — Jagged Fiery-Orange Brush-Slash Badge (Default ~75% of episodes):** Placed at `y: 13%–34%` (`≥ 6%` side margins, `-4°` to `-6°` tilt) on a ragged fiery-orange (`#ff6a00`→`#ff3b00`) torn comic brush splash with bold black ink border *(crimson `#e51919` for horror/bans, cyan `#18d8ff` for cryo/sci-fi)*. **2 short ultra-bold italicized uppercase German lines (`2–4` words max):** Line 1 pure **White `#ffffff`**; Line 2 vivid **Electric Yellow-Gold `#ffe600`→`#ffb800`** (slightly larger), both with ultra-thick black outline + hard 3D drop shadow.
   - **Mode B — Pure Visual Clash / Diegetic Sign Mode (~25% of episodes, e.g., `ep15` Spear vs. Shield):** Zero floating headline banner when the visual conflict itself is self-explanatory (or only an in-world glowing LED sign/counter built into the architecture).

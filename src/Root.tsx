@@ -25,6 +25,9 @@ import { Ep17Schlafexperiment, EP17_FRAMES } from "./episodes/ep17-schlafexperim
 import { Ep18Aufzug07, EP18_FRAMES } from "./episodes/ep18-aufzug-07/Ep18Aufzug07";
 import { Ep19EtageMinusEins, EP19_FRAMES } from "./episodes/ep19-etage-minus-eins/Ep19EtageMinusEins";
 import { Ep20Banktresor, EP20_FRAMES } from "./episodes/ep20-banktresor/Ep20Banktresor";
+import { Ep21AufzugRaub, EP21_FRAMES } from "./episodes/ep21-aufzug-raub/Ep21AufzugRaub";
+import { Ep22EinDollarZuViel, EP22_FRAMES } from "./episodes/ep22-ein-dollar-zu-viel/Ep22EinDollarZuViel";
+import { Ep23Wagen13, EP23_FRAMES } from "./episodes/ep23-wagen-13/Ep23Wagen13";
 import { UpgradeTest, UPGRADE_TEST_FRAMES } from "./episodes/upgrade-test/UpgradeTest";
 import { Char3DTest, CHAR3D_TEST_FRAMES } from "./episodes/char3d-test/Char3DTest";
 import { PrinciplesDemo, PRINCIPLES_DEMO_FRAMES } from "./episodes/principles-demo/PrinciplesDemo";
@@ -397,6 +400,48 @@ export const RemotionRoot: React.FC = () => {
         id="Ep20Banktresor"
         component={Ep20Banktresor}
         durationInFrames={EP20_FRAMES}
+        fps={VIDEO_SPEC.fps}
+        width={VIDEO_SPEC.width}
+        height={VIDEO_SPEC.height}
+        defaultProps={
+          {
+            safeZone: "off",
+            subtitles: true,
+          } satisfies EpisodeRenderProps
+        }
+      />
+      <Composition
+        id="Ep21AufzugRaub"
+        component={Ep21AufzugRaub}
+        durationInFrames={EP21_FRAMES}
+        fps={VIDEO_SPEC.fps}
+        width={VIDEO_SPEC.width}
+        height={VIDEO_SPEC.height}
+        defaultProps={
+          {
+            safeZone: "off",
+            subtitles: true,
+          } satisfies EpisodeRenderProps
+        }
+      />
+      <Composition
+        id="Ep22EinDollarZuViel"
+        component={Ep22EinDollarZuViel}
+        durationInFrames={EP22_FRAMES}
+        fps={VIDEO_SPEC.fps}
+        width={VIDEO_SPEC.width}
+        height={VIDEO_SPEC.height}
+        defaultProps={
+          {
+            safeZone: "off",
+            subtitles: true,
+          } satisfies EpisodeRenderProps
+        }
+      />
+      <Composition
+        id="Ep23Wagen13"
+        component={Ep23Wagen13}
+        durationInFrames={EP23_FRAMES}
         fps={VIDEO_SPEC.fps}
         width={VIDEO_SPEC.width}
         height={VIDEO_SPEC.height}

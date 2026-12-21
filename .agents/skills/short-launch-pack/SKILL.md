@@ -27,14 +27,25 @@ Full visual reference library (61 downloaded channel thumbnails + contact sheets
 - **NEVER** leave sparse empty skies, static full-body poses, neutral smiles, or dark obsidian trapezoid headline ribbons.
 - **NEVER** mix a 2D cartoon hero with a 3D CGI or photorealistic background — every pixel must share thick black comic ink outlines (`#0a0a0f`) and vibrant cel-shaded 2D illustration.
 
-### Step 1A — Render Clean Hero Reference on Pure White Background
-Generate the episode's exact protagonist from `cast.ts` cleanly centered on pure `#ffffff` white:
+### Step 1A — Choose Context-Matched Emotion & Render White-BG Hero Reference
+First read `episodes/<ep>/SCRIPT.md` AND inspect the last 2–3 covers in `out/*/cover_3x4.png` so consecutive thumbnails **never repeat the same expression or hand pose**. Pick the single best-fitting emotion from the **6-Emotion Context Matrix** (never default to wide-eyed screaming panic!):
+
+| Story Context | Emotion Archetype | `render_hero_white.mjs --expr` | Facial & Hand Acting on Cover |
+|---|---|---|---|
+| **Greed standoff, ultimatum, bully duel, revenge** | **Furious Defiance / Cold Standoff** | `angry_scowl` | Deep V-furrowed brows, blazing narrowed glare locked on rival/viewer, clenched jaw or grimace, fist slamming console/table or sharp pointing hand |
+| **Counter-trap, heist, secret mastermind, bluff** | **Sly Mastermind / Ice-Cold Smirk** | `warm_smirk` | Half-lidded side-eye, confident toothy smirk, cocked brow, calm hand on chin or holding hidden trump-card prop |
+| **Whodunit, hidden mole, eerie room, secret rule** | **Suspicious / Detective Paranoia** | `suspicious` | One eyebrow arched high, narrowed sideways glance, tight skeptical mouth, leaning in cautiously with clue/flashlight/key |
+| **Moral trap, ticking countdown choice, sacrifice** | **Agonizing Torn Dilemma / Quiet Dread** | `nervous` | Worried angled brows, gritted or tense wavy mouth *(NOT cartoon screaming)*, 1–2 subtle sweat drops, hand hovering trembling millimeter above choice |
+| **Giant cash prize, vault, auction, miracle hook** | **Awe / Greedy Temptation** | `amazed_smile` / `awe_gasp` | Wide dazzling eyes reflecting golden light/cash, amazed parted mouth, leaning eagerly toward prize |
+| **Fire, collapsing trap, monster, pure horror** *(max ~25% of covers, NEVER 2 in a row!)* | **True Survival Panic / Terror** | `shock` | Wide eyes, gasping shout, cyan sweat drops, hands bracing/shielding/reaching *(vary hand poses — never repeat "both hands on head")* |
+
+Generate the episode's exact protagonist from `cast.ts` cleanly centered on pure `#ffffff` white using the chosen `--expr`:
 ```bash
 node scripts/render_hero_white.mjs \
   --cast src/episodes/<ep>/cast.ts \
   --export <HERO_CFG_EXPORT> \
-  --expr <shock|amazed_smile|warm_smirk|nervous> \
-  --armPose <idle|hips|raise_right> \
+  --expr <angry_scowl|warm_smirk|suspicious|nervous|amazed_smile|shock> \
+  --armPose <idle|hips|point|reach_button|raise_right> \
   --out out/<Composition>/hero_white_ref.png
 ```
 Inspect `out/<Composition>/hero_white_ref.png` via `read_file` to verify crisp Bézier ink contours, exact outfit colors, hair, and stubble.
@@ -46,7 +57,7 @@ python3 scripts/extract_episode_palette.py --video out/<Composition>/final.mp4
 ```
 Distill from `episodes/<ep>/SCRIPT.md`:
 1. **Core Visual Conflict (Midground Hook):** The single explosive action, dilemma, or standoff that tells the premise in 0.5 seconds.
-2. **Hero Emotion & Tactile Prop (Foreground):** Either **Extreme Panic/Shock** (wide white oval eyes, wide screaming/gasping mouth, 1–3 glossy cyan sweat drops `💧`, chunky 4-finger hands grabbing head or reaching for prop) OR **Sly Mastermind Smirk** (half-lidded side-eye grin, hand on chin, holding signature tool/prop).
+2. **Hero Emotion & Tactile Prop (Foreground):** Apply the exact emotion archetype chosen in **Step 1A** (Furious Defiance, Sly Mastermind, Suspicious Paranoia, Torn Dilemma, Awe/Temptation, or True Survival Panic) — NEVER fall back to generic wide-eyed screaming when anger, grit, suspicion, or cold determination fits the premise better.
 3. **Headline Mode (100% German — pick one):**
    - **Mode A — Jagged Fiery-Orange Brush-Slash Badge (Default ~75% of episodes):** Best when 2–4 punchy German words multiply curiosity (e.g., `VERRAT FÜR` / `15.000 €?`, `AUSGANG` / `KOSTET 5 €?!`, `WELCHE` / `TÜR?!`).
    - **Mode B — Pure Visual Clash / Diegetic Sign Only (~25% of episodes):** Best when the visual standoff itself is instantly iconic without floating text (e.g., `ep15` Spear vs. Shield clash) OR when a glowing in-world LED counter/sign (`BUNKER 69`, `100°C`, `101 / 100`) sits natively in the scene.
@@ -95,9 +106,9 @@ Use **ElevenLabs Music** (not Suno) whenever the story shifts through distinct e
 
 ## 3. TikTok & YouTube Shorts Publishing Kit (German)
 
-Deliver ready-to-paste copy tailored to the episode's hook and comment-trigger ending:
-1. **YouTube Shorts Titles (3–5 options, `≤ 60` chars):** Curiosity-gap / numbers-first German hooks with 0–1 high-contrast emoji, no spoilers of the final twist.
+Deliver ready-to-paste copy tailored to the episode's premise and ending:
+1. **YouTube Shorts Titles (3–5 options, `≤ 60` chars):** Curiosity-gap / high-stakes German hooks with 0–1 high-contrast emoji, zero spoilers of the ending.
 2. **TikTok Description:**
-   - 1 punchy hook line (`1 sentence` echoing the premise without spoiling the twist).
-   - 1 direct **comment-trigger CTA** matching the ending (e.g., *"👇 Was glaubst du, was er ihm zugeflüstert hat? Schreib’s in die Kommentare!"*).
+   - 1 punchy hook line (`1 sentence` echoing the premise without spoiling the turn).
+   - 1 natural engagement prompt matching the episode's actual ending (moral debate, strategy question, or rewatch clue — skip forced gimmicks when the ending already hits cleanly).
    - 5–7 focused German + niche animation/storytelling hashtags (`#storytime #animation #kurzgeschichte #waswärewenn #shorts #deutsch` + 1–2 topic-specific tags).
